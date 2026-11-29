@@ -44,7 +44,7 @@
       ${lista.map((r) => `<tr><td><a href="#" data-a="proc" data-id="${r.projeto_id}">${esc(nomeProj(r.projeto_id))}</a><br><small>${esc(P.clienteDe(P.porId("projetos", r.projeto_id))?.nome || "")}</small></td>
         <td>${esc(r.descricao)}</td><td class="${r.situacao === "aberto" && r.vencimento && r.vencimento < P.hojeISO() ? "txt-alerta" : ""}">${esc(P.dataBR(r.vencimento))}</td><td>${esc(P.moeda(r.valor))}</td>
         <td>${r.situacao === "recebido" ? `Recebido ${esc(P.dataBR(r.recebido_em))}` : esc(r.situacao === "aberto" ? "A receber" : "Cancelado")}</td>
-        <td>${gerir ? `${r.situacao === "aberto" ? `<button type="button" class="botao pequeno" data-a="baixar" data-id="${r.id}">✓ Recebi</button> ` : ""}<button type="button" class="link-botao" data-a="editarParcela" data-id="${r.id}">editar</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="6">${P.vazio("Nada aqui.")}</td></tr>`}
+        <td>${gerir ? `${r.situacao === "aberto" ? `<button type="button" class="botao pequeno" data-a="baixar" data-id="${r.id}">✓ Recebi</button> ` : ""}<button type="button" class="link-botao" data-a="editarParcela" data-id="${r.id}">editar</button>` : ""}${P.extRecebivel ? P.extRecebivel(r) : ""}</td></tr>`).join("") || `<tr><td colspan="6">${P.vazio("Nada aqui.")}</td></tr>`}
       </tbody></table></div></div>`;
   }
   function custas() {
@@ -81,16 +81,20 @@
 
   function render(el) {
     const ver = P.pode("ver_financeiro");
-    const abas = [ ...(ver ? [ [ "resumo", "Resumo" ], [ "receber", "A receber" ] ] : []), [ "custas", "Custas e reembolsos" ], ...(ver ? [ [ "notas", "Notas emitidas" ] ] : []) ];
+    const abas = [ ...(ver ? [ [ "resumo", "Resumo" ], [ "receber", "A receber" ] ] : []), [ "custas", "Custas e reembolsos" ], ...(ver ? [ [ "notas", "Notas emitidas" ] ] : []),
+      ...(P.abasFinanceiro ? P.abasFinanceiro() : []) ];
     if (!abas.some(([ k ]) => k === aba)) aba = abas[0][0];
-    const corpo = { resumo, receber: aReceber, custas, notas }[aba]();
+    const fn = { resumo, receber: aReceber, custas, notas }[aba];
+    const corpo = fn ? fn() : `<div id="finExtra"></div>`;
     el.innerHTML = `<div class="abas">${abas.map(([ k, t ]) => `<button type="button" data-aba="${k}" class="${k === aba ? "ativo" : ""}">${t}</button>`).join("")}</div>${corpo}`;
     const b = el.querySelector("#finBusca");
     if (b) b.oninput = (e) => { filtro.busca = e.target.value; const pos = e.target.selectionStart; render(el); const n = el.querySelector("#finBusca"); n.focus(); n.setSelectionRange(pos, pos); };
     el.querySelector("#finRec")?.addEventListener("change", (e) => { filtro.rec = e.target.value; render(el); });
     el.querySelector("#finCustas")?.addEventListener("change", (e) => { filtro.custas = e.target.value; render(el); });
+    if (!fn && P.renderAbaFinanceiro) P.renderAbaFinanceiro(aba, el.querySelector("#finExtra"));
     el.onclick = async (e) => {
       const t = e.target.closest("[data-aba]"); if (t) { aba = t.dataset.aba; render(el); return; }
+      if (!fn) return; // aba extra trata os próprios cliques
       const pr = e.target.closest("[data-proc]"); if (pr) { P.abrirProjeto(pr.dataset.proc, "financeiro"); return; }
       const bt = e.target.closest("[data-a]"); if (!bt) return;
       if (bt.tagName === "A") e.preventDefault();
@@ -106,6 +110,7 @@
           case "reembolsado": { const c = P.porId("custas", id); await P.salvar("custas", { id: c.id, version: c.version, reembolsado_em: P.hojeISO() }); return P.redesenhar(); }
           case "novaNota": return P.formNota(null);
           case "editarNota": return P.formNota(null, P.porId("notas", id));
+          default: if (P.acaoExtra) return P.acaoExtra(bt.dataset.a, id, null);
         }
       } catch (err) { P.toast(P.msgErro(err)); }
     };

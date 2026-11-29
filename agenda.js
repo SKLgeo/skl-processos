@@ -72,7 +72,7 @@
         ${x.data < h ? `<div class="quando atrasado">${esc(P.dataBR(x.data))}</div>` : ""}</li>`;
     };
     el.innerHTML = `<div class="barra-filtros"><label class="check"><input type="checkbox" id="agMeus" ${soMeus ? "checked" : ""}> Só o meu</label><span class="espaco"></span>
-        ${P.pode("editar_processos") ? `<button type="button" class="botao-principal" id="agNovo">+ Compromisso</button>` : ""}</div>
+        ${P.extAgendaBarra ? P.extAgendaBarra() : ""}${P.pode("editar_processos") ? `<button type="button" class="botao-principal" id="agNovo">+ Compromisso</button>` : ""}</div>
       ${atrasados.length ? `<div class="cartao alerta-borda"><h3>Atrasados (${atrasados.length})</h3><ul class="lista-itens">${atrasados.map(linha).join("")}</ul></div>` : ""}
       ${[ ...porDia.entries() ].map(([ d, xs ]) => {
         const dt = new Date(d + "T12:00:00"); const rot = d === h ? "Hoje" : d === P.somarDias(h, 1) ? "Amanhã" : dt.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" });
@@ -81,6 +81,7 @@
     el.querySelector("#agMeus").onchange = (e) => { soMeus = e.target.checked; render(el); };
     el.querySelector("#agNovo")?.addEventListener("click", () => P.formCompromisso());
     el.onclick = (e) => {
+      if (P.acaoAgenda && P.acaoAgenda(e)) return;
       const c = e.target.closest("[data-comp]"); if (c) { P.formCompromisso(P.porId("compromissos", c.dataset.comp)); return; }
       const pr = e.target.closest("[data-proc]"); if (pr?.dataset.proc) P.abrirProjeto(pr.dataset.proc, pr.dataset.aba || undefined);
     };

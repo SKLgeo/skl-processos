@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://*.supabase.co https://server.arcgisonline.com https://*.tile.openstreetmap.org; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'">
   <meta name="theme-color" content="#1F4D2E">
   <title>SKL Processos</title>
   <link rel="icon" href="icone.png">
   <link rel="apple-touch-icon" href="icone.png">
   <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="telas.css">
 </head>
@@ -90,6 +91,9 @@
 
   <script src="config.js"></script>
   <script src="vendor/supabase/supabase.js"></script>
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="vendor/xlsx/xlsx.mini.min.js"></script>
+  <script src="rural.js"></script>
   <script src="app.js"></script>
   <script src="hoje.js"></script>
   <script src="processos.js"></script>
@@ -101,6 +105,13 @@
   <script src="busca.js"></script>
   <script src="avisos.js"></script>
   <script src="marca.js"></script>
+  <script src="extras.js"></script>
+  <script src="orcamentos.js"></script>
+  <script src="mapa.js"></script>
+  <script src="indicadores.js"></script>
+  <script src="importar.js"></script>
+  <script src="extrato.js"></script>
   <script src="inicio.js"></script>
+  <div id="areaImpressao"></div>
 </body>
 </html>

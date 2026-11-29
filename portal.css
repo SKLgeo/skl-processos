@@ -1,0 +1,51 @@
+/* Portal do cliente: cores vêm da marca do escritório (--cor / --destaque, aplicadas pelo portal.js) */
+:root { --cor: #1f4d2e; --cor-escura: #173a22; --cor-clara: #e9efe9; --destaque: #d9a21b; --texto: #26301f; --suave: #6a6f60;
+  --borda: #e2d6b8; --fundo: #faf6ec; --branco: #fff; --alerta: #b3261e; --atencao: #9a5b00; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--fundo); color: var(--texto); font: 16px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+.topo { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--cor); color: #fff; border-bottom: 4px solid var(--destaque); }
+.topo img { width: 44px; height: 44px; border-radius: 10px; object-fit: contain; background: #fff; }
+.topo strong { display: block; font-size: 18px; }
+.topo span { display: block; opacity: .85; font-size: 14px; }
+main { max-width: 760px; margin: 0 auto; padding: 16px; }
+.carregando { text-align: center; color: var(--suave); padding: 40px 0; }
+.cartao { background: var(--branco); border: 1px solid var(--borda); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+.cartao.aviso h2 { margin-top: 0; color: var(--cor); }
+.proc-cab, .servico-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.proc-cab h2 { margin: 0; font-size: 19px; color: var(--cor-escura); }
+.proc-cab small { color: var(--suave); }
+.selo { flex: none; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--cor-clara); color: var(--cor-escura); white-space: nowrap; }
+.selo.concluido { background: #e3f1e3; color: #1f6b2a; }
+.selo.pausado, .selo.aguardando { background: #fff1d6; color: var(--atencao); }
+.sub { color: var(--suave); margin: 6px 0; font-size: 14px; }
+.alerta { color: var(--alerta); font-weight: 600; margin: 6px 0; font-size: 14px; }
+.atencao { color: var(--atencao); font-weight: 600; margin: 6px 0; font-size: 14px; }
+.servico { border-top: 1px solid var(--borda); margin-top: 12px; padding-top: 12px; }
+.progresso { margin: 8px 0; }
+.barra { height: 8px; background: #eee6d2; border-radius: 99px; overflow: hidden; }
+.barra span { display: block; height: 100%; background: var(--cor); width: 0; }
+.progresso small { color: var(--suave); }
+details summary { cursor: pointer; color: var(--cor); font-weight: 600; padding: 4px 0; font-size: 14px; }
+.etapas { margin: 6px 0 0; padding-left: 22px; font-size: 14px; }
+.etapas li { margin: 3px 0; color: var(--suave); }
+.etapas li.concluida { color: #1f6b2a; }
+.etapas li.andamento { color: var(--texto); font-weight: 600; }
+.faltam { background: #fff7e6; border: 1px solid #f0d9a4; border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: 14px; }
+.faltam ul { margin: 6px 0 0; padding-left: 20px; }
+ul.ok { list-style: none; padding-left: 4px; color: #1f6b2a; font-size: 14px; margin: 4px 0; }
+.protocolos { font-size: 14px; margin-top: 8px; }
+.protocolos ul { margin: 4px 0 0; padding-left: 20px; }
+.parcelas { margin-top: 12px; border-top: 1px solid var(--borda); padding-top: 8px; }
+.parcelas table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 6px; }
+.parcelas td { padding: 6px 4px; border-bottom: 1px solid #f0e8d4; }
+.parcelas tr.vencida td { color: var(--alerta); }
+.concluidos > summary { font-size: 16px; }
+.concluidos .processo { border: 0; padding: 12px 0 0; margin: 0; border-top: 1px solid var(--borda); border-radius: 0; }
+footer { max-width: 760px; margin: 0 auto; padding: 8px 16px 32px; color: var(--suave); font-size: 14px; text-align: center; }
+footer p { margin: 4px 0; }
+footer .mini { font-size: 12px; }
+@media (max-width: 480px) {
+  .parcelas td:nth-child(2) { white-space: nowrap; }
+  .proc-cab h2 { font-size: 17px; }
+}

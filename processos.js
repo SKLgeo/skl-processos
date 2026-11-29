@@ -206,6 +206,7 @@
     const nAss = (P.dados.partes || []).filter((x) => sids.has(x.servico_id) && [ "pendente", "recusou", "notificar_cartorio" ].includes(x.anuencia)).length;
     const pode = P.pode("editar_processos");
     const contagem = { pendencias: nPend, protocolos: nExig, assinaturas: nAss };
+    const extraFicha = P.extFichaProjeto ? P.extFichaProjeto(p) : "";
     el.innerHTML = `
       <button type="button" class="link-botao" data-a="voltar">‹ Processos</button>
       <div class="cartao ficha-cab">
@@ -224,6 +225,7 @@
           <button type="button" class="botao" data-a="pasta">📁 Pasta do processo</button>
           ${pode ? `<button type="button" class="botao" data-a="editar">Editar</button><button type="button" class="botao" data-a="novoServico">+ Serviço</button>` : ""}
           ${P.estado.perm.papel !== "consulta" ? `<button type="button" class="botao" data-a="anotar">Anotar no histórico</button>` : ""}
+          ${extraFicha}
         </div>
       </div>
       <div class="abas">${ABAS.filter(([ k ]) => k !== "financeiro" || P.pode("ver_financeiro") || P.pode("lancar_custas")).map(([ k, t ]) => `<button type="button" data-aba="${k}" class="${k === aba ? "ativo" : ""}">${t}${contagem[k] ? ` <span class="contador">${contagem[k]}</span>` : ""}</button>`).join("")}</div>
@@ -250,7 +252,8 @@
         else if (a === "tirarImovel") {
           const pi = (P.dados.projeto_imoveis || []).find((x) => x.projeto_id === p.id && x.imovel_id === idb);
           if (pi && confirm("Tirar este imóvel do processo? (o cadastro do imóvel continua)")) { await P.excluir("projeto_imoveis", pi.id, [ "projeto_imoveis" ]); P.redesenhar(); }
-        } else await acaoAba(a, idb, p, b);
+        } else if (P.acaoFichaProjeto && await P.acaoFichaProjeto(a, idb, p)) return;
+        else await acaoAba(a, idb, p, b);
       } catch (err) { P.toast(P.msgErro(err)); }
     };
     el.onchange = (e) => mudancaAba(e, p);
@@ -297,6 +300,7 @@
       { id: "documento_emitido", rotulo: "Número / descrição", placeholder: "Ex.: LO nº 1122/2025" },
       { id: "vence_em", rotulo: "Vence em", tipo: "date", ajuda: "Aparece no Hoje 90 dias antes de vencer." },
       P.campoAvisos("vence", "Avisar no celular antes de vencer"),
+      ...(P.camposRenovacao ? P.camposRenovacao() : []),
       { id: "observacoes", rotulo: "Observações", tipo: "textarea" },
     ];
     const avisarVencimento = (r) => P.salvarAvisos({ tabela: "servicos", registroId: r.id, tipo: "vence", base: r.vence_em, valor: r._avisos,
@@ -311,7 +315,7 @@
         if (novo) {
           const { data, error } = await P.sb.rpc("proc_abrir_servico", { p_projeto: p.id, p_dados: d });
           if (error) throw new Error(P.msgErro(error));
-          if (d.documento_emitido || d.vence_em || d.observacoes) await P.salvar("servicos", { id: data.id, documento_emitido: d.documento_emitido, vence_em: d.vence_em, observacoes: d.observacoes }, { recarregar: false });
+          if (d.documento_emitido || d.vence_em || d.observacoes || d.renovar) await P.salvar("servicos", { id: data.id, documento_emitido: d.documento_emitido, vence_em: d.vence_em, observacoes: d.observacoes, renovar: d.renovar, renovar_dias: d.renovar_dias }, { recarregar: false });
           await P.carregar([ "servicos", "servico_etapas" ]);
           await avisarVencimento({ ...data, ...d, id: data.id, _avisos });
           return data;
@@ -347,6 +351,7 @@
           ${(e.checklist || []).length ? `<ul class="checklist">${e.checklist.map((c, i) => `<li><label class="check"><input type="checkbox" data-check="${e.id}" data-i="${i}" ${c.feito ? "checked" : ""} ${pode ? "" : "disabled"}> ${esc(c.texto)}</label></li>`).join("")}</ul>` : ""}
         </li>`).join("")}</ol>
         ${pode ? `<button type="button" class="link-botao" data-a="novaEtapa" data-id="${s.id}">+ Etapa</button>` : ""}
+        ${P.extServico ? P.extServico(s, pode) : ""}
       </div>`;
     }).join("") + (pode ? `<p><button type="button" class="botao" data-a="novoServico">+ Outro serviço neste processo</button></p>` : "");
   }
@@ -436,6 +441,7 @@
       return `<li class="${x.situacao !== "aberta" ? "feito" : ""}"><div><div class="titulo">${esc(x.descricao)}</div>
         <div class="sub">${sv ? esc(sv.titulo) + " · " : ""}Quem age: <strong>${esc(P.quemAgeTexto(x))}</strong> · Acompanha: ${esc(P.nomeUsuario(x.acompanha_id))}</div></div>
         <div class="quando ${x.situacao === "aberta" && q.atrasado ? "atrasado" : ""}">${x.situacao === "aberta" ? `conferir ${esc(q.txt)}${x.prazo ? `<br><small>prazo ${esc(P.dataBR(x.prazo))}</small>` : ""}` : `${esc(x.situacao === "resolvida" ? "resolvida" : "cancelada")} ${esc(P.dataBR(x.resolvida_em))}`}
+        ${x.situacao === "aberta" && P.extPendencia ? P.extPendencia(x, p) : ""}
         ${pode ? `<div class="mini-acoes">${x.situacao === "aberta" ? `<button type="button" class="botao pequeno" data-a="resolverPend" data-id="${x.id}">✓ Resolver</button><button type="button" class="botao pequeno" data-a="adiarPend" data-id="${x.id}">Adiar</button>` : ""}<button type="button" class="link-botao" data-a="editarPend" data-id="${x.id}">editar</button></div>` : ""}</div></li>`;
     };
     el.innerHTML = `<div class="cartao"><div class="cartao-cab"><h3>Abertas (${abertas.length})</h3>${pode ? `<button type="button" class="botao-principal" data-a="novaPend">+ Pendência</button>` : ""}</div>
@@ -773,11 +779,12 @@
       case "reembolsado": { const c = P.porId("custas", id); await P.salvar("custas", { id: c.id, version: c.version, reembolsado_em: P.hojeISO() }); return P.redesenhar(); }
       case "novaNota": return P.formNota(p.id);
       case "editarNota": return P.formNota(p.id, P.porId("notas", id));
-      default: return null;
+      default: return P.acaoExtra ? P.acaoExtra(a, id, p) : null;
     }
   }
   async function mudancaAba(e, p) {
     try {
+      if (P.mudancaExtra && await P.mudancaExtra(e, p)) return P.redesenhar();
       const sit = e.target.closest("[data-etapa-sit]");
       if (sit) {
         const et = P.porId("servico_etapas", sit.dataset.etapaSit);

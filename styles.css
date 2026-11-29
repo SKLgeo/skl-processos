@@ -23,7 +23,7 @@ body { font-family: var(--fonte); font-size: 15px; color: var(--texto); backgrou
 h1, h2, h3 { margin: 0; font-weight: 600; color: var(--mata); }
 code { background: var(--trigo-claro); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
 input, select, textarea, button { font: inherit; }
-input[type=text], input[type=email], input[type=password], select, textarea {
+input:not([type]), input[type=text], input[type=email], input[type=password], select, textarea {
   width: 100%; padding: 9px 11px; border: 1px solid var(--borda); border-radius: 8px; background: var(--branco); color: var(--texto);
 }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--dourado); outline-offset: 0; border-color: var(--dourado); }

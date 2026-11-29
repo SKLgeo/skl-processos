@@ -3,7 +3,7 @@
 // configuracoes.js, tutoriais.js, busca.js) e se registra com P.pagina(...).
 (() => {
   "use strict";
-  const APP_VERSION = "1.2.0";
+  const APP_VERSION = "1.3.0";
   const CFG = window.SKL_PROC_CONFIG;
   const NO_PC = !!window.sklDesktop;
   const LINK = CFG.link || "";
@@ -84,6 +84,26 @@
   P.contem = (texto, busca) => !busca || P.semAcento(texto).includes(P.semAcento(busca));
   P.nomeUsuario = (uid) => (uid && P.estado.equipe.find((u) => u.usuario_id === uid)?.nome) || (uid ? "—" : "");
   P.pode = (chave) => !!P.estado.perm?.[chave];
+  // função do escritório ligada? (chave ausente = ligada; o escritório desliga em Configurações → Funções)
+  P.funcao = (chave) => (P.estado.escritorio?.funcoes || {})[chave] !== false;
+  P.zap = (numero) => { const n = String(numero || "").replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, ""); return n.length >= 10 ? "55" + n : ""; };
+  P.abrirWhatsApp = (numero, texto) => {
+    const url = `https://wa.me/${P.zap(numero)}?text=${encodeURIComponent(texto || "")}`;
+    window.open(url, "_blank", "noopener");
+  };
+  // impressão (orçamento, recibo): o documento vai para #areaImpressao e o resto da tela some só no papel
+  P.imprimir = (html) => {
+    const a = $("areaImpressao"); a.innerHTML = html; document.body.classList.add("imprimindo");
+    const fim = () => { document.body.classList.remove("imprimindo"); a.innerHTML = ""; window.removeEventListener("afterprint", fim); };
+    window.addEventListener("afterprint", fim);
+    setTimeout(() => window.print(), 250);
+  };
+  // cabeçalho dos documentos com a marca do escritório (logo, nome, CNPJ, cidade e contato)
+  P.cabecalhoDoc = () => {
+    const E = P.estado.escritorio || {}; const m = P.marcaAtual || {};
+    const linha = [ E.cnpj && "CNPJ " + E.cnpj, [ E.cidade, E.uf ].filter(Boolean).join("/"), E.config?.email_contato, E.config?.telefone_contato ].filter(Boolean).join(" · ");
+    return `<div class="doc-cab">${m.logo ? `<img src="${esc(m.logo)}" alt="">` : ""}<div><strong>${esc(m.nome || E.nome || "")}</strong>${linha ? `<span>${esc(linha)}</span>` : ""}</div></div>`;
+  };
   P.selo = (txt, cls = "") => `<span class="selo ${cls}">${esc(txt)}</span>`;
   P.vazio = (txt) => `<div class="vazio">${esc(txt)}</div>`;
 
@@ -120,6 +140,7 @@
     modelos: "proc_modelos", servicos: "proc_servicos", servico_etapas: "proc_servico_etapas", pendencias: "proc_pendencias",
     protocolos: "proc_protocolos", exigencias: "proc_exigencias", documentos: "proc_documentos", partes: "proc_partes",
     compromissos: "proc_compromissos", custas: "proc_custas", contas: "proc_contas", notas: "proc_notas", recebiveis: "proc_recebiveis",
+    servico_docs: "proc_servico_docs", orcamentos: "proc_orcamentos",
   };
   const FINANCEIRAS = new Set([ "contas", "notas", "recebiveis" ]);
   async function lerTabela(nome) {
@@ -153,6 +174,10 @@
     NAO_ALTERA_A_SI_MESMO: "Você não pode mudar o próprio tipo de acesso.", SENHA_CURTA: "A senha precisa de pelo menos 6 caracteres.",
     EMAIL_INVALIDO: "E-mail inválido.", CONTA_COMPARTILHADA: "Essa conta também é usada em outro sistema ou escritório: a senha só pode ser trocada pela própria pessoa (Esqueci minha senha).",
     TEXTO_OBRIGATORIO: "Escreva o texto.", PAPEL_INVALIDO: "Tipo de acesso inválido.",
+    ORCAMENTO_JA_ACEITO: "Este orçamento já virou processo.", CLIENTE_OBRIGATORIO: "Escolha o cliente ou escreva o nome do cliente novo.",
+    FUNCAO_DESLIGADA: "Esta função está desligada (Configurações → Funções).", JA_LANCADO: "Essa linha do extrato já foi lançada antes.",
+    JA_RECEBIDO: "Essa parcela já estava recebida.", MUITAS_LINHAS: "Planilha grande demais: envie até 2.000 linhas por vez.",
+    MUITOS_ITENS: "Extrato grande demais: até 500 linhas por vez.", SEM_TITULO: "Linha sem título do processo.",
   };
   P.msgErro = (e) => {
     const m = String(e?.message || e?.erro || e || "");
@@ -302,12 +327,20 @@
     [ "hoje", "Hoje" ], [ "processos", "Processos" ], [ "imoveis", "Imóveis" ], [ "pessoas", "Pessoas" ],
     [ "agenda", "Agenda" ], [ "financeiro", "Financeiro" ], [ "tutoriais", "Tutoriais" ], [ "config", "Configurações" ],
   ];
+  // telas que dependem de uma função ligada: [nome no menu, depois de qual item, função]
+  const MENU_EXTRA = { orcamentos: [ "Orçamentos", "processos", "orcamentos" ], mapa: [ "Mapa", "imoveis", "mapa" ], indicadores: [ "Indicadores", "financeiro", "indicadores" ] };
   P.pagina = (nome, def) => { P.paginas[nome] = def; };
   function montarMenu() {
-    $("menu").innerHTML = MENU.filter(([ n ]) => n !== "financeiro" || P.pode("ver_financeiro") || P.pode("lancar_custas"))
+    const itens = [];
+    for (const it of MENU) {
+      itens.push(it);
+      for (const [ n, [ t, depois, f ] ] of Object.entries(MENU_EXTRA)) if (depois === it[0] && P.paginas[n] && P.funcao(f)) itens.push([ n, t ]);
+    }
+    $("menu").innerHTML = itens.filter(([ n ]) => n !== "financeiro" || P.pode("ver_financeiro") || P.pode("lancar_custas"))
       .map(([ n, t ]) => `<button type="button" data-pagina="${n}">${t}</button>`).join("");
-    $("paginas").innerHTML = MENU.map(([ n ]) => `<div id="page-${n}" class="pagina" hidden></div>`).join("");
+    $("paginas").innerHTML = itens.map(([ n ]) => `<div id="page-${n}" class="pagina" hidden></div>`).join("");
   }
+  P.remontarMenu = () => { montarMenu(); P.ir(P.estado.pagina, P.estado.param, { historico: false }); };
   $("menu").addEventListener("click", (e) => { const p = e.target.closest("[data-pagina]")?.dataset.pagina; if (p) P.ir(p); });
   P.ir = (pagina, param = null, { historico = true } = {}) => {
     if (!P.paginas[pagina] || !$("page-" + pagina)) pagina = "hoje";

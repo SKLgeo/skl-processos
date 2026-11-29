@@ -103,6 +103,7 @@
           ${campo("Inscrição imobiliária", i.inscricao)}${campo("Loteamento / bairro", i.loteamento)}${campo("Quadra / lote", [ i.quadra, i.lote ].filter(Boolean).join(" / "))}${campo("Endereço", i.endereco)}</div>
         ${i.observacoes ? `<p class="ajuda">${esc(i.observacoes)}</p>` : ""}
         <div class="acoes">${pode ? `<button type="button" class="botao" data-a="editar">Editar</button><button type="button" class="botao" data-a="novoProc">+ Processo para este imóvel</button>` : ""}</div></div>
+      ${P.extImovel ? P.extImovel(i) : ""}
       <div class="grade-2">
         <div class="cartao"><div class="cartao-cab"><h3>Proprietários e envolvidos</h3>${pode ? `<button type="button" class="botao pequeno" data-a="addDono">+ Pessoa</button>` : ""}</div>
           ${donos.length ? `<ul class="lista-itens">${donos.map((x) => { const pe = P.porId("pessoas", x.pessoa_id);
@@ -126,8 +127,10 @@
         ${procs.length ? `<ul class="lista-itens">${procs.map((p) => `<li class="clicavel" data-proc="${p.id}"><div><div class="titulo">${P.linhaProjeto(p)}</div>
           <div class="sub">${P.servicosDoProjeto(p.id).map((s) => esc(s.titulo + " · " + P.R.sitServico[s.situacao])).join(" | ")}</div></div>
           <div class="quando">${esc(P.R.sitProjeto[p.situacao])}<br><small>${esc(P.dataBR(p.contrato_em))}</small></div></li>`).join("")}</ul>` : P.vazio("Nenhum processo.")}</div>`;
+    if (P.posImovel) P.posImovel(el, i);
     el.onclick = async (e) => {
       const pr = e.target.closest("[data-proc]"); if (pr) { P.abrirProjeto(pr.dataset.proc); return; }
+      if (P.acaoImovel && await P.acaoImovel(e, i)) return;
       const b = e.target.closest("[data-a]"); if (!b) return;
       if (b.tagName === "A") e.preventDefault();
       const idb = b.dataset.id;
@@ -196,6 +199,7 @@
           <div><span>Outro telefone</span>${esc(p.telefone || "—")}</div><div><span>E-mail</span>${esc(p.email || "—")}</div></div>
         ${p.observacoes ? `<p class="ajuda">${esc(p.observacoes)}</p>` : ""}
         <div class="acoes">${pode ? `<button type="button" class="botao" data-a="editar">Editar</button><button type="button" class="botao" data-a="novoProc">+ Processo para esta pessoa</button>` : ""}</div></div>
+      ${P.extPessoa ? P.extPessoa(p) : ""}
       ${pend.length ? `<div class="cartao"><h3>Esperando esta pessoa (${pend.length})</h3><ul class="lista-itens">${pend.map((x) => `<li class="clicavel" data-proc="${x.projeto_id}" data-aba="pendencias"><div><div class="titulo">${esc(x.descricao)}</div><div class="sub">${P.linhaProjeto(P.porId("projetos", x.projeto_id))}</div></div><div class="quando ${P.quando(x.conferir_em).atrasado ? "atrasado" : ""}">conferir ${esc(P.quando(x.conferir_em).txt)}</div></li>`).join("")}</ul></div>` : ""}
       <div class="grade-2">
         <div class="cartao"><h3>Processos como cliente (${procs.length})</h3>${procs.length ? `<ul class="lista-itens">${procs.map((x) => `<li class="clicavel" data-proc="${x.id}"><div><div class="titulo">${P.linhaProjeto(x)}</div></div><div class="quando">${esc(P.R.sitProjeto[x.situacao])}</div></li>`).join("")}</ul>` : P.vazio("Nenhum.")}</div>
@@ -206,6 +210,7 @@
     el.onclick = async (e) => {
       const pr = e.target.closest("[data-proc]"); if (pr) { P.abrirProjeto(pr.dataset.proc, pr.dataset.aba); return; }
       const im = e.target.closest("[data-imovel]"); if (im) { P.abrirImovel(im.dataset.imovel); return; }
+      if (P.acaoPessoa && await P.acaoPessoa(e, p)) return;
       const a = e.target.closest("[data-a]")?.dataset.a;
       if (a === "voltar") P.ir("pessoas");
       if (a === "novoProc") P.novoProjeto({ cliente_id: id });

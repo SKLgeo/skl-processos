@@ -64,9 +64,13 @@
       { id: "ativo", rotulo: "Uso", tipo: "checkbox", texto: "Modelo ativo (aparece ao abrir serviço)" },
       { id: "descricao", rotulo: "Descrição", largura: "inteira" },
       { id: "etapas_txt", rotulo: "Etapas — uma por linha. Checklist depois de \":\" separado por \";\"", tipo: "textarea", linhas: 12, obrig: true },
+      ...(P.funcao("documentos") ? [ { id: "docs_txt", rotulo: "Documentos que o cliente precisa enviar — um por linha", tipo: "textarea", linhas: 7,
+        ajuda: "Viram a lista de documentos de cada serviço aberto com este modelo (o cliente vê no portal o que falta)." } ] : []),
     ],
-    valores: m ? { ...m, etapas_txt: textoEtapas(m.etapas) } : { area: "agrimensura", tipo: "outro", ativo: true, etapas_txt: "Documentos: Documentos do cliente; Contrato assinado\nCampo: Campo agendado; Levantamento feito\nPeças técnicas: Planta; Memorial; ART/TRT\nProtocolo\nEntrega ao cliente" },
-    aoSalvar: (v) => { const { etapas_txt, ...d } = v; return P.salvar("modelos", { ...d, etapas: lerEtapas(etapas_txt), id: m?.id, version: m?.version }); },
+    valores: m ? { ...m, etapas_txt: textoEtapas(m.etapas), docs_txt: (m.documentos || []).join("\n") } : { area: "agrimensura", tipo: "outro", ativo: true, etapas_txt: "Documentos: Documentos do cliente; Contrato assinado\nCampo: Campo agendado; Levantamento feito\nPeças técnicas: Planta; Memorial; ART/TRT\nProtocolo\nEntrega ao cliente" },
+    aoSalvar: (v) => { const { etapas_txt, docs_txt, ...d } = v;
+      if (docs_txt !== undefined) d.documentos = String(docs_txt || "").split("\n").map((x) => x.trim()).filter(Boolean);
+      return P.salvar("modelos", { ...d, etapas: lerEtapas(etapas_txt), id: m?.id, version: m?.version }); },
   }).then(() => P.redesenhar());
 
   async function acao(a, id) {
@@ -141,14 +145,17 @@
   function render(el, param) {
     if (param?.aba) { aba = param.aba; P.estado.param = null; }
     const abas = [ [ "computador", "Este computador" ], [ "avisos", "Avisos" ], [ "escritorio", "Escritório" ], [ "equipe", "Equipe" ], [ "modelos", "Modelos de etapas" ],
-      ...(P.pode("ver_financeiro") ? [ [ "contas", "Contas" ] ] : []) ];
+      ...(P.pode("ver_financeiro") ? [ [ "contas", "Contas" ] ] : []),
+      ...(P.pode("configurar") ? [ [ "funcoes", "Funções" ] ] : []),
+      ...(P.pode("configurar") && P.funcao("importar") ? [ [ "importar", "Importar planilha" ] ] : []) ];
+    const ESPECIAIS = { avisos: P.renderConfigAvisos, funcoes: P.renderConfigFuncoes, importar: P.renderImportar };
     if (!abas.some(([ k ]) => k === aba)) aba = "computador";
     el.innerHTML = `<div class="abas">${abas.map(([ k, t ]) => `<button type="button" data-aba="${k}" class="${k === aba ? "ativo" : ""}">${t}</button>`).join("")}</div>
-      <div id="cfgCorpo">${aba === "avisos" ? "" : { computador, escritorio, equipe, modelos, contas }[aba]()}</div>`;
-    if (aba === "avisos") { P.renderConfigAvisos(el.querySelector("#cfgCorpo")); }
+      <div id="cfgCorpo">${ESPECIAIS[aba] ? "" : { computador, escritorio, equipe, modelos, contas }[aba]()}</div>`;
+    if (ESPECIAIS[aba]) ESPECIAIS[aba](el.querySelector("#cfgCorpo"));
     el.onclick = async (e) => {
       const t = e.target.closest("[data-aba]"); if (t) { aba = t.dataset.aba; render(el); return; }
-      if (aba === "avisos") return; // a aba Avisos trata os próprios cliques
+      if (ESPECIAIS[aba]) return; // essas abas tratam os próprios cliques
       const b = e.target.closest("[data-a]"); if (!b) return;
       try { await acao(b.dataset.a, b.dataset.id); } catch (err) { P.toast(P.msgErro(err)); }
     };

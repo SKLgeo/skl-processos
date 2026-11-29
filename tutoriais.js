@@ -70,6 +70,52 @@
       "\"Ver o resumo de hoje\" mostra o que vai sair. \"Enviar o resumo de hoje para um e-mail de teste\" manda para o e-mail que você escolher.",
       "Se o primeiro e-mail cair no spam, marque \"Não é spam\" e adicione o remetente aos contatos.",
     ] },
+    { t: "Ligar e desligar funções", p: [
+      "Configurações → Funções (só o administrador): cada função extra tem uma caixa. Desmarcou, ela some da tela de todo mundo no escritório; marcou de novo, volta com os dados que já tinha.",
+      "Funções: portal do cliente, parcelas no portal, documentos do cliente, cobrar pelo WhatsApp, orçamentos, recibo, mapa, renovação de licenças, indicadores, importar planilha, agenda no celular e baixa pelo extrato.",
+    ] },
+    { t: "Documentos do cliente", p: [
+      "Cada modelo de etapas tem a lista do que pedir ao cliente (Configurações → Modelos de etapas → \"Documentos que o cliente envia\", um por linha). Ao abrir o serviço, a lista vem junto.",
+      "No serviço, abra \"📎 Documentos do cliente\" e marque o que chegou. \"💬 Pedir os que faltam\" abre o WhatsApp do cliente com a lista pronta.",
+    ] },
+    { t: "Cobrar pelo WhatsApp", p: [
+      "Em uma pendência em que o cliente (ou cartório, confrontante…) precisa agir, toque em \"💬 Cobrar\": a mensagem vem pronta, você ajusta e envia pelo WhatsApp.",
+      "A cobrança fica anotada no histórico do processo e a data de conferir pode ser adiada no mesmo passo.",
+    ] },
+    { t: "Portal do cliente", p: [
+      "Na ficha da pessoa, \"🌐 Portal do cliente\" → \"Gerar link do portal\". O cliente abre o link no celular, sem senha, e vê os processos dele: etapas, o que falta enviar, protocolos, vencimentos e (se ligado) as parcelas.",
+      "Depois de gerar, \"💬 Mandar pelo WhatsApp\" envia o link. Gerar um link novo cancela o anterior; \"cancelar\" corta o acesso na hora.",
+      "O portal só mostra o que é do próprio cliente: nada de valores de outros clientes, anotações internas ou nomes da equipe.",
+    ] },
+    { t: "Orçamentos", p: [
+      "Orçamentos → + Novo orçamento: cliente (cadastrado ou novo), imóvel, serviços (escolha o modelo para puxar as etapas), valores, parcelas, prazo e validade.",
+      "\"📄 PDF\" gera a proposta com a marca do escritório. \"💬 Enviar\" manda pelo WhatsApp e marca como enviado.",
+      "Cliente aceitou? \"✓ Aceito\" cria o cliente (se novo), o processo, os serviços com as etapas e as parcelas a receber, tudo de uma vez.",
+    ] },
+    { t: "Recibo", p: [ "Financeiro → A receber: na parcela recebida, \"🧾 recibo\" gera o recibo com o valor por extenso e a marca do escritório, pronto para imprimir ou salvar em PDF." ] },
+    { t: "Mapa e perímetro (KML)", p: [
+      "Na ficha do imóvel, \"📍 Localização e perímetro\": importe o KML ou KMZ (Google Earth, GPS, SIGEF) ou marque o ponto no mapa. A área do arquivo aparece para conferir.",
+      "Menu Mapa: todos os imóveis com cor pela situação do processo. Toque no imóvel para abrir a ficha; \"Ir pelo Google Maps\" leva até lá.",
+    ] },
+    { t: "Renovação de licenças", p: [
+      "No serviço com vencimento (licença, outorga, CAR…), em Editar serviço marque \"Abrir sozinho o processo de renovação antes de vencer\" e quantos dias antes. No dia, o sistema cria o processo de renovação e avisa no sino.",
+    ] },
+    { t: "Indicadores", p: [
+      "Quanto cada órgão e cartório demora de verdade (do protocolo até a resposta), tempo por tipo de serviço, etapas que mais atrasam, processos parados, números da equipe e (para quem vê o financeiro) quanto entra por tipo de serviço.",
+      "A conta usa o que está registrado: protocolo com data e situação em dia deixa o número certo.",
+    ] },
+    { t: "Importar planilha", p: [
+      "Configurações → Importar planilha: escolha o Excel ou CSV que o escritório já usa (ou baixe o modelo). O sistema reconhece as colunas pelo nome; confira, veja a prévia e importe.",
+      "Cliente com o mesmo CPF/CNPJ (ou nome) e imóvel com o mesmo nome no mesmo município não são duplicados.",
+    ] },
+    { t: "Agenda no celular", p: [
+      "Agenda → \"📅 Agenda no celular\": gere o seu link e toque em Google Agenda ou iPhone. Compromissos, dias de conferir pendência, prazos de exigência e vencimentos aparecem na agenda do celular e se atualizam sozinhos.",
+      "O link é pessoal. Cancelar o link faz a agenda parar de receber na hora.",
+    ] },
+    { t: "Baixa pelo extrato do banco", p: [
+      "Financeiro → \"🏦 Extrato do banco\": baixe o extrato em OFX ou CSV no internet banking e escolha o arquivo. O arquivo é lido no próprio aparelho.",
+      "Cada entrada aparece com a parcela que bate (valor + nome do cliente). Confira, escolha a conta e confirme. A mesma linha nunca é lançada duas vezes.",
+    ] },
   ];
   function render(el) {
     el.innerHTML = `<div class="cartao"><p class="ajuda">Passo a passo rápido de cada parte do sistema. Suporte: contato@sklgeosolucoes.com.br · (66) 99273-7646.</p></div>
