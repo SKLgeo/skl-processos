@@ -306,5 +306,8 @@ dialog.orc-dialog { width: min(900px, 97vw); }
   .ind-linha:not([hidden]) { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .ext-tabela select { max-width: none; }
 }
-.form-campos > div.inteira { grid-column: 1 / -1; min-width: 0; }
+.form-campos > .inteira { grid-column: 1 / -1; min-width: 0; }
 .orc-linha input, .orc-linha select { min-width: 0; width: 100%; }
+.tabela td .link-botao { white-space: nowrap; }
+.agcel-botoes:not([hidden]) { display: flex; flex-wrap: wrap; gap: 10px; }
+.agcel-botoes a { text-decoration: none; text-align: center; flex: 1 1 220px; }

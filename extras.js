@@ -217,13 +217,19 @@
     if (!r?.token) return;
     const ics = `${P.sb.supabaseUrl || window.SKL_PROC_CONFIG.supabase_url}/functions/v1/proc-agenda-ics?t=${r.token}`.replace(/^https?:\/\//, "");
     const google = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent("webcal://" + ics)}`;
-    await P.form({ titulo: "Colocar na agenda do celular", subtitulo: "Toque no botão da sua agenda. O link é só seu: não compartilhe.",
-      campos: [ { tipo: "titulo", rotulo: "Android / Google Agenda: abre o Google Agenda e confirme em Adicionar." },
-        { tipo: "titulo", rotulo: "iPhone: toque em Assinar." },
-        { id: "link", rotulo: "Endereço da agenda (para colar em outro aplicativo)", largura: "inteira" } ],
-      valores: { link: "https://" + ics }, salvarTexto: "Google Agenda",
-      aoSalvar: () => { window.open(google, "_blank", "noopener"); return true; } });
-    if (confirm("Abrir também no iPhone (Calendário)?")) window.open("webcal://" + ics, "_blank");
+    const d = document.createElement("dialog"); d.className = "form-dialog";
+    d.innerHTML = `<div class="form-corpo"><header><h2>Colocar na agenda do celular</h2><p class="ajuda">Abra esta tela no celular e toque no botão da sua agenda. O link é só seu: não compartilhe.</p></header>
+      <div class="form-campos">
+        <div class="inteira agcel-botoes"><a class="botao-principal" href="${google}" target="_blank" rel="noopener">📅 Google Agenda (Android)</a>
+          <a class="botao" href="webcal://${ics}">🍎 iPhone (Calendário)</a></div>
+        <p class="ajuda inteira">Android: o Google Agenda abre; confirme em <b>Adicionar</b>. iPhone: toque em <b>Assinar</b>. Os itens chegam em alguns minutos e se atualizam sozinhos.</p>
+        <label class="inteira">Endereço da agenda (para colar em outro aplicativo)<input readonly value="https://${ics}"></label>
+      </div><footer><button type="button" class="botao" data-copiar>Copiar endereço</button><span class="espaco"></span><button type="button" class="botao-principal" data-fechar>Pronto</button></footer></div>`;
+    document.body.appendChild(d);
+    d.addEventListener("close", () => d.remove());
+    d.querySelector("[data-fechar]").onclick = () => d.close();
+    d.querySelector("[data-copiar]").onclick = async () => { try { await navigator.clipboard.writeText("https://" + ics); P.toast("Endereço copiado."); } catch { d.querySelector("input").select(); } };
+    d.showModal();
   }
 
   // ---------------- ações (ficha do processo e financeiro) ----------------
