@@ -311,3 +311,33 @@ dialog.orc-dialog { width: min(900px, 97vw); }
 .tabela td .link-botao { white-space: nowrap; }
 .agcel-botoes:not([hidden]) { display: flex; flex-wrap: wrap; gap: 10px; }
 .agcel-botoes a { text-decoration: none; text-align: center; flex: 1 1 220px; }
+
+/* ---------- SKL Gestão: vitrine, preços e orçamento calculado ---------- */
+.escolha-cartao.vitrine { width: min(620px, 100%); }
+.vitrine-cartao { display: flex; gap: 14px; align-items: flex-start; }
+.vitrine-cartao .vitrine-icone { font-size: 30px; line-height: 1; }
+.vitrine-cartao strong { display: block; font-size: 16px; }
+.vitrine-cartao small { display: block; color: var(--texto-suave); margin: 2px 0; }
+.vitrine-cartao em { display: block; font-style: normal; font-size: 12px; color: var(--texto-suave); }
+.orc-linha.calc:not([hidden]) { grid-template-columns: minmax(0, 2.4fr) 110px 80px 130px 30px; margin-bottom: 2px; }
+.orc-linha.comp:not([hidden]) { grid-template-columns: minmax(0, 2.4fr) 140px 100px 30px; }
+.orc-calc-cab { display: grid; grid-template-columns: minmax(0, 2.4fr) 110px 80px 130px 30px; gap: 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .3px; color: var(--texto-suave); }
+.orc-calc-info { font-size: 12.5px; color: var(--texto-suave); margin: 0 0 10px 4px; display: flex; flex-direction: column; gap: 2px; }
+.orc-calc-info details summary { cursor: pointer; }
+.orc-calc-info ul { margin: 4px 0 0 18px; padding: 0; }
+.orc-calc-tot { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 10px; align-items: end; margin: 10px 0; }
+.tabela.compacta td, .tabela.compacta th { padding: 4px 6px; font-size: 13px; }
+.simulador { background: var(--creme); border-radius: 8px; padding: 8px 12px; }
+.simulador label { max-width: 220px; }
+.tabela tr.inativo td { opacity: .55; }
+.tabela tr.clicavel { cursor: pointer; }
+.tabela tr.clicavel:hover td { background: var(--creme); }
+@media (max-width: 700px) {
+  .orc-calc-cab { display: none; }
+  .orc-linha.calc:not([hidden]), .orc-linha.comp:not([hidden]) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 30px; }
+  .orc-linha.calc > select, .orc-linha.comp > select:first-child { grid-column: 1 / 4; }
+  .orc-linha.calc > :not(.x):not(select), .orc-linha.comp > :not(.x):not(select:first-child) { grid-column: auto; }
+  .orc-linha.calc .x, .orc-linha.comp .x { grid-column: 4; grid-row: 1; }
+  .orc-calc-tot { grid-template-columns: 1fr 1fr; }
+  .orc-calc-tot .orc-total { grid-column: 1 / 3; }
+}

@@ -53,7 +53,7 @@
       return `<li class="proc-item clicavel" data-projeto="${p.id}">
         <div class="proc-cab">${P.selo(p.codigo || "")}<strong>${esc(p.titulo)}</strong>
           ${p.situacao !== "ativo" ? P.selo(P.R.sitProjeto[p.situacao], "sit-" + p.situacao) : ""}
-          ${[ ...areas ].map((a) => P.selo(a === "ambiental" ? "Ambiental" : "Agrimensura", a)).join("")}
+          ${P.segAgri() ? [ ...areas ].map((a) => P.selo(a === "ambiental" ? "Ambiental" : "Agrimensura", a)).join("") : ""}
           ${parado >= lim ? P.selo(`parado há ${parado} dias`, "alerta") : ""}</div>
         <div class="sub">${esc(cli?.nome || "sem cliente")}${imvs.length ? " · " + imvs.map((i) => `${esc(i.denominacao)} ${P.selo(i.tipo === "rural" ? "Rural" : "Urbano", i.tipo)}`).join(", ") : ""}</div>
         <div class="proc-servs">${servs.map((s) => {
@@ -102,7 +102,7 @@
       <div class="barra-filtros">
         <input type="search" id="pfBusca" placeholder="Filtrar por código, cliente, imóvel, serviço…" value="${esc(filtro.busca)}">
         <select id="pfSit"><option value="">Todas as situações</option>${P.opcoes(P.R.sitProjeto).map(([ v, l ]) => `<option value="${v}" ${filtro.situacao === v ? "selected" : ""}>${l}</option>`).join("")}</select>
-        <select id="pfArea"><option value="">Agrimensura e ambiental</option><option value="agrimensura" ${filtro.area === "agrimensura" ? "selected" : ""}>Só agrimensura</option><option value="ambiental" ${filtro.area === "ambiental" ? "selected" : ""}>Só ambiental</option></select>
+        <select id="pfArea" ${P.segAgri() ? "" : "hidden"}><option value="">Agrimensura e ambiental</option><option value="agrimensura" ${filtro.area === "agrimensura" ? "selected" : ""}>Só agrimensura</option><option value="ambiental" ${filtro.area === "ambiental" ? "selected" : ""}>Só ambiental</option></select>
         <select id="pfTipo"><option value="">Rural e urbano</option><option value="rural" ${filtro.tipoImovel === "rural" ? "selected" : ""}>Rural</option><option value="urbano" ${filtro.tipoImovel === "urbano" ? "selected" : ""}>Urbano</option></select>
         <label class="check"><input type="checkbox" id="pfMeus" ${filtro.meus ? "checked" : ""}> Só os meus</label>
         <span class="espaco"></span>
@@ -131,7 +131,7 @@
 
   // ======================= NOVO / EDITAR PROJETO =======================
   const opModelos = () => (P.dados.modelos || []).filter((m) => m.ativo).sort((a, b) => (a.area + a.nome).localeCompare(b.area + b.nome, "pt-BR"))
-    .map((m) => [ m.id, `${m.area === "ambiental" ? "Ambiental" : "Agrimensura"} — ${m.nome}` ]);
+    .map((m) => [ m.id, P.segAgri() ? `${m.area === "ambiental" ? "Ambiental" : "Agrimensura"} — ${m.nome}` : m.nome ]);
   const camposProjeto = (novo) => [
     { id: "titulo", rotulo: "Título do processo", obrig: true, largura: "inteira", placeholder: "Ex.: Fazenda Boa Vista — Georreferenciamento" },
     { id: "cliente_id", rotulo: "Cliente (contratante)", tipo: "select", opcoes: () => [ [ "__nova", "+ Cadastrar nova pessoa…" ], ...P.opPessoas() ] },
@@ -194,10 +194,17 @@
   const ABAS = [ [ "servicos", "Serviços e etapas" ], [ "pendencias", "Pendências" ], [ "protocolos", "Protocolos e exigências" ],
     [ "assinaturas", "Confrontantes e assinaturas" ], [ "documentos", "Documentos" ], [ "financeiro", "Financeiro" ], [ "historico", "Histórico" ] ];
 
+  // segmentos sem cadastro de imóveis: local (e data do evento) vêm do orçamento que abriu o pedido
+  function linhaLocalDoOrcamento(p) {
+    const o = (P.dados.orcamentos || []).find((x) => x.projeto_id === p.id);
+    const datas = o?.data_inicio ? P.dataBR(o.data_inicio) + (o.data_fim && o.data_fim !== o.data_inicio ? " a " + P.dataBR(o.data_fim) : "") : "";
+    return `<div><span>Local${datas ? " · data" : ""}</span>${esc(o?.imovel_texto || "—")}${datas ? " · " + esc(datas) : ""}${o ? ` · <a href="#" data-a="verOrc" data-id="${o.id}">orçamento nº ${o.numero}</a>` : ""}</div>`;
+  }
   function renderFicha(el, id, aba) {
     const p = P.porId("projetos", id);
     if (!p) { el.innerHTML = `<button type="button" class="link-botao" data-voltar>‹ Processos</button>${P.vazio("Processo não encontrado (pode ter sido excluído).")}`; el.querySelector("[data-voltar]").onclick = () => P.ir("processos"); return; }
     aba = aba || abaPadrao();
+    if (P.segOculta?.(aba)) aba = "servicos";
     const cli = P.clienteDe(p); const imvs = P.imoveisDoProjeto(p.id); const servs = P.servicosDoProjeto(p.id);
     const sids = new Set(servs.map((s) => s.id));
     const nPend = (P.dados.pendencias || []).filter((x) => x.projeto_id === p.id && x.situacao === "aberta").length;
@@ -213,8 +220,8 @@
         <div class="ficha-titulo">${P.selo(p.codigo || "", "codigo")}<h2>${esc(p.titulo)}</h2>${P.selo(P.R.sitProjeto[p.situacao], "sit-" + p.situacao)}</div>
         <div class="ficha-info">
           <div><span>Cliente</span>${cli ? `<a href="#" data-a="pessoa" data-id="${cli.id}">${esc(cli.nome)}</a>${cli.celular ? ` · ${esc(cli.celular)}` : ""}` : "—"}</div>
-          <div><span>Imóveis</span>${imvs.map((i) => `<a href="#" data-a="imovel" data-id="${i.id}">${esc(i.denominacao)}</a> ${P.selo(i.tipo === "rural" ? "Rural" : "Urbano", i.tipo)}${pode ? ` <button type="button" class="x" data-a="tirarImovel" data-id="${i.id}" title="Tirar do processo">×</button>` : ""}`).join("<br>") || "—"}
-            ${pode ? `<br><button type="button" class="link-botao" data-a="addImovel">+ imóvel</button>` : ""}</div>
+          ${P.segOculta?.("imoveis") ? linhaLocalDoOrcamento(p) : `<div><span>Imóveis</span>${imvs.map((i) => `<a href="#" data-a="imovel" data-id="${i.id}">${esc(i.denominacao)}</a> ${P.selo(i.tipo === "rural" ? "Rural" : "Urbano", i.tipo)}${pode ? ` <button type="button" class="x" data-a="tirarImovel" data-id="${i.id}" title="Tirar do processo">×</button>` : ""}`).join("<br>") || "—"}
+            ${pode ? `<br><button type="button" class="link-botao" data-a="addImovel">+ imóvel</button>` : ""}</div>`}
           <div><span>Responsável</span>${esc(P.nomeUsuario(p.responsavel_id))}</div>
           <div><span>Contrato · previsão</span>${esc(P.dataBR(p.contrato_em) || "—")} · ${esc(P.dataBR(p.previsao) || "—")}</div>
           ${P.pode("ver_financeiro") ? `<div><span>Valor contratado</span>${esc(P.moeda(p.valor_contratado))}</div>` : ""}
@@ -228,7 +235,7 @@
           ${extraFicha}
         </div>
       </div>
-      <div class="abas">${ABAS.filter(([ k ]) => k !== "financeiro" || P.pode("ver_financeiro") || P.pode("lancar_custas")).map(([ k, t ]) => `<button type="button" data-aba="${k}" class="${k === aba ? "ativo" : ""}">${t}${contagem[k] ? ` <span class="contador">${contagem[k]}</span>` : ""}</button>`).join("")}</div>
+      <div class="abas">${ABAS.filter(([ k ]) => !P.segOculta?.(k)).filter(([ k ]) => k !== "financeiro" || P.pode("ver_financeiro") || P.pode("lancar_custas")).map(([ k, t ]) => `<button type="button" data-aba="${k}" class="${k === aba ? "ativo" : ""}">${t}${contagem[k] ? ` <span class="contador">${contagem[k]}</span>` : ""}</button>`).join("")}</div>
       <div id="fichaAba"></div>`;
     const corpo = el.querySelector("#fichaAba");
     const abas = { servicos: abaServicos, pendencias: abaPendencias, protocolos: abaProtocolos, assinaturas: abaAssinaturas, documentos: abaDocumentos, financeiro: abaFinanceiro, historico: abaHistorico };
@@ -244,6 +251,7 @@
         if (a === "voltar") P.ir("processos");
         else if (a === "pessoa") P.abrirPessoa(idb);
         else if (a === "imovel") P.abrirImovel(idb);
+        else if (a === "verOrc") P.ir("orcamentos", { orcamento: idb });
         else if (a === "pasta") P.abrirPasta(p.pasta);
         else if (a === "editar") editarProjeto(p);
         else if (a === "anotar") anotar(p);
@@ -337,7 +345,7 @@
       const im = P.porId("imoveis", s.imovel_id);
       return `<div class="cartao serv ${area}">
         <div class="serv-cab"><div><h3>${esc(s.titulo)}</h3>
-          <div class="sub">${P.selo(area === "ambiental" ? "Ambiental" : "Agrimensura", area)}${P.selo(P.R.tipoServico[s.tipo] || s.tipo)}${P.selo(P.R.sitServico[s.situacao], "sit-" + s.situacao)}${im ? " · " + esc(im.denominacao) : ""} · ${esc(P.nomeUsuario(s.responsavel_id))}</div></div>
+          <div class="sub">${P.segAgri() ? P.selo(area === "ambiental" ? "Ambiental" : "Agrimensura", area) : ""}${P.selo(P.R.tipoServico[s.tipo] || s.tipo)}${P.selo(P.R.sitServico[s.situacao], "sit-" + s.situacao)}${im ? " · " + esc(im.denominacao) : ""} · ${esc(P.nomeUsuario(s.responsavel_id))}</div></div>
           ${pode ? `<button type="button" class="botao" data-a="editarServico" data-id="${s.id}">Editar</button>` : ""}</div>
         ${s.proxima_acao ? `<p class="prox">Próxima ação: <strong>${esc(s.proxima_acao)}</strong></p>` : ""}
         ${s.documento_emitido || s.vence_em ? `<p class="doc-emitido">📄 ${esc(s.documento_emitido || "Documento emitido")}${s.vence_em ? ` · vence em <strong class="${P.diasAte(s.vence_em) < 60 ? "txt-alerta" : ""}">${esc(P.dataBR(s.vence_em))}</strong>` : ""}</p>` : ""}

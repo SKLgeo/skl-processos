@@ -36,11 +36,12 @@
   }
   function modelos() {
     const pode = P.pode("configurar");
-    const grupos = { agrimensura: "Agrimensura", ambiental: "Ambiental", outro: "Outros" };
+    // outros ramos (calhas, planejados, eventos): uma lista só, sem separar por área
+    const grupos = P.segAgri() ? { agrimensura: "Agrimensura", ambiental: "Ambiental", outro: "Outros" } : { __todos: "" };
     return `<div class="cartao"><div class="cartao-cab"><h3>Modelos de etapas</h3>${pode ? `<button type="button" class="botao-principal" data-a="novoModelo">+ Modelo</button>` : ""}</div>
       <p class="ajuda">Quando um serviço é aberto, as etapas do modelo são <strong>copiadas</strong> para ele. Mudar o modelo depois não mexe nos serviços que já estão em andamento. Desative os modelos que o escritório não usa (ex.: escritório só ambiental).</p>
-      ${Object.entries(grupos).map(([ g, t ]) => { const ms = (P.dados.modelos || []).filter((m) => m.area === g).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-        return ms.length ? `<h4>${t}</h4><ul class="lista-itens">${ms.map((m) => `<li class="${m.ativo ? "" : "feito"}"><div><div class="titulo">${esc(m.nome)}${m.ativo ? "" : " (desativado)"}</div>
+      ${Object.entries(grupos).map(([ g, t ]) => { const ms = (P.dados.modelos || []).filter((m) => g === "__todos" || m.area === g).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+        return ms.length ? `${t ? `<h4>${t}</h4>` : ""}<ul class="lista-itens">${ms.map((m) => `<li class="${m.ativo ? "" : "feito"}"><div><div class="titulo">${esc(m.nome)}${m.ativo ? "" : " (desativado)"}</div>
           <div class="sub">${(m.etapas || []).map((e) => esc(e.nome)).join(" → ")}</div></div>
           <div class="quando">${pode ? `<button type="button" class="link-botao" data-a="editarModelo" data-id="${m.id}">editar</button>` : ""}</div></li>`).join("")}</ul>` : ""; }).join("")}</div>`;
   }
@@ -59,7 +60,7 @@
   const formModelo = (m) => P.form({
     titulo: m ? `Modelo: ${m.nome}` : "Novo modelo de etapas", campos: [
       { id: "nome", rotulo: "Nome", obrig: true },
-      { id: "area", rotulo: "Área", tipo: "select", opcoes: [ [ "agrimensura", "Agrimensura" ], [ "ambiental", "Ambiental" ], [ "outro", "Outro" ] ], vazio: false },
+      ...(P.segAgri() ? [ { id: "area", rotulo: "Área", tipo: "select", opcoes: [ [ "agrimensura", "Agrimensura" ], [ "ambiental", "Ambiental" ], [ "outro", "Outro" ] ], vazio: false } ] : []),
       { id: "tipo", rotulo: "Tipo de serviço", tipo: "select", opcoes: P.opcoes(P.R.tipoServico), vazio: false },
       { id: "ativo", rotulo: "Uso", tipo: "checkbox", texto: "Modelo ativo (aparece ao abrir serviço)" },
       { id: "descricao", rotulo: "Descrição", largura: "inteira" },
@@ -67,9 +68,11 @@
       ...(P.funcao("documentos") ? [ { id: "docs_txt", rotulo: "Documentos que o cliente precisa enviar — um por linha", tipo: "textarea", linhas: 7,
         ajuda: "Viram a lista de documentos de cada serviço aberto com este modelo (o cliente vê no portal o que falta)." } ] : []),
     ],
-    valores: m ? { ...m, etapas_txt: textoEtapas(m.etapas), docs_txt: (m.documentos || []).join("\n") } : { area: "agrimensura", tipo: "outro", ativo: true, etapas_txt: "Documentos: Documentos do cliente; Contrato assinado\nCampo: Campo agendado; Levantamento feito\nPeças técnicas: Planta; Memorial; ART/TRT\nProtocolo\nEntrega ao cliente" },
+    valores: m ? { ...m, etapas_txt: textoEtapas(m.etapas), docs_txt: (m.documentos || []).join("\n") } : P.segAgri() ? { area: "agrimensura", tipo: "outro", ativo: true, etapas_txt: "Documentos: Documentos do cliente; Contrato assinado\nCampo: Campo agendado; Levantamento feito\nPeças técnicas: Planta; Memorial; ART/TRT\nProtocolo\nEntrega ao cliente" }
+      : { area: "outro", tipo: "outro", ativo: true, etapas_txt: "Visita: Medidas conferidas; Fotos\nOrçamento aprovado: Sinal recebido\nExecução\nEntrega ao cliente: Fotos finais" },
     aoSalvar: (v) => { const { etapas_txt, docs_txt, ...d } = v;
       if (docs_txt !== undefined) d.documentos = String(docs_txt || "").split("\n").map((x) => x.trim()).filter(Boolean);
+      if (!P.segAgri() && !m) d.area = "outro";
       return P.salvar("modelos", { ...d, etapas: lerEtapas(etapas_txt), id: m?.id, version: m?.version }); },
   }).then(() => P.redesenhar());
 

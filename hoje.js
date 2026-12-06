@@ -89,21 +89,22 @@
     const bloco = (titulo, itens, fn, vazio, id, extra = "") => `<div class="cartao" ${id ? `id="${id}"` : ""}><h2>${titulo} ${itens.length ? `<span class="contador">${itens.length}</span>` : ""}${extra}</h2>
       ${itens.length ? `<ul class="lista-itens">${itens.map(fn).join("")}</ul>` : P.vazio(vazio)}</div>`;
 
+    const semExig = !!P.segOculta?.("protocolos"); // exigências são de protocolo (só agrimensura)
     el.innerHTML = `
       <div class="barra-filtros"><label class="check"><input type="checkbox" id="hojeMeus" ${soMeus ? "checked" : ""}> Só o que eu acompanho</label>
         ${P.pode("editar_processos") ? `<span class="espaco"></span><button type="button" class="botao-principal" id="hojeNovo">+ Novo processo</button>` : ""}</div>
       <div class="numeros">
-        <button type="button" class="numero" data-ir="ativos"><span>Projetos ativos</span><strong>${ativos.size}</strong></button>
+        <button type="button" class="numero" data-ir="ativos"><span>Processos ativos</span><strong>${ativos.size}</strong></button>
         <button type="button" class="numero" data-ir="quadro"><span>Serviços em andamento</span><strong>${servAnd}</strong></button>
         <button type="button" class="numero" data-ir="pend"><span>Pendências abertas</span><strong>${pend.length}</strong></button>
         <button type="button" class="numero ${atrasadas.length ? "alerta" : ""}" data-ir="atrasadas"><span>Atrasadas ou sem data</span><strong>${atrasadas.length}</strong></button>
-        <button type="button" class="numero ${exig.length ? "alerta" : ""}" data-ir="exig"><span>Exigências em aberto</span><strong>${exig.length}</strong></button>
+        ${semExig ? "" : `<button type="button" class="numero ${exig.length ? "alerta" : ""}" data-ir="exig"><span>Exigências em aberto</span><strong>${exig.length}</strong></button>`}
         ${P.pode("ver_financeiro") ? `<button type="button" class="numero ${vencido ? "alerta" : ""}" data-ir="receber"><span>A receber vencido</span><strong>${esc(P.moeda(vencido))}</strong></button>` : ""}
       </div>
       ${bloco(soAtrasadas ? "Atrasadas ou sem data" : "Precisa de atenção (próximos 7 dias)", lista, itemPend,
         soAtrasadas ? "Nenhuma pendência atrasada." : "Nada para conferir nos próximos 7 dias.", "hojePend",
         soAtrasadas ? ` <button type="button" class="link-botao pequeno-link" data-ir="tudo">mostrar tudo ✕</button>` : "")}
-      ${bloco("Exigências em aberto", exig, itemExig, "Nenhuma exigência aberta.", "hojeExig")}
+      ${semExig ? "" : bloco("Exigências em aberto", exig, itemExig, "Nenhuma exigência aberta.", "hojeExig")}
       ${bloco("Agenda dos próximos 7 dias", comp, itemComp, "Nenhum compromisso agendado.")}
       ${vencendo.length ? bloco("Licenças e documentos vencendo (90 dias)", vencendo, itemVence, "") : ""}
       ${bloco(`Processos parados (${P.limiteParado()} dias ou mais sem movimento)`, parados, itemParado, "Nenhum processo parado.")}`;

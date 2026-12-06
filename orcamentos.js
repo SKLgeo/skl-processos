@@ -6,11 +6,33 @@
   const SIT = { rascunho: "Rascunho", enviado: "Enviado", aceito: "Aceito", recusado: "Recusado" };
   let filtro = "abertos";
 
-  const total = (o) => (o.itens || []).reduce((s, i) => s + Number(i.valor || 0), 0);
+  const r2 = (x) => Math.round(Number(x || 0) * 100) / 100;
+  // ---------- orçamento calculado (segmentos com o catálogo de preços: calhas, planejados, eventos) ----------
+  const valorLinha = (l) => (l.preco_final != null && l.preco_final !== "") ? Number(l.preco_final) : Number(l.preco_calc || 0);
+  function calcular(v) {
+    const C = v.calculo; const ctx = { convidados: Number(v.convidados) || 0 };
+    let sub = 0, custo = 0;
+    C.linhas = C.linhas.map((l) => {
+      if (!l.produto_id && !l.item_id) return { ...l, componentes: [], preco_calc: 0, custo: 0 };
+      const r = P.Calc.linha(l, ctx);
+      const pr = l.produto_id ? P.porId("produtos", l.produto_id) : null; const it = l.item_id ? P.porId("catalogo", l.item_id) : null;
+      const x = { ...l, descricao: pr?.nome || it?.nome || l.descricao || "", descricao_cliente: pr?.descricao || "", unidade: pr?.unidade || it?.unidade || l.unidade || "",
+        componentes: r.componentes, custo: r.custo, preco_calc: r.preco };
+      sub += valorLinha(x); custo += r.custo; return x;
+    });
+    C.subtotal = r2(sub); C.custo_total = r2(custo);
+    C.total = r2(sub + Number(C.frete || 0) - Number(C.desconto || 0));
+    C.lucro = r2(C.total - C.custo_total);
+    return C.total;
+  }
+  const total = (o) => o.calculo ? calcular(o) : (o.itens || []).reduce((s, i) => s + Number(i.valor || 0), 0);
+  const medidaTxt = (l) => { const un = P.R.unidadeItem?.[l.unidade] || l.unidade || ""; const m = l.medida ? `${P.numero(l.medida)} ${un}` : "";
+    return [ m, Number(l.quantidade || 1) !== 1 ? `× ${P.numero(l.quantidade)}` : "" ].filter(Boolean).join(" "); };
   const nomeCliente = (o) => P.porId("pessoas", o.cliente_id)?.nome || o.cliente_nome || "—";
   const nomeImovel = (o) => { const i = P.porId("imoveis", o.imovel_id); return i ? `${i.denominacao}${i.municipio ? " — " + i.municipio : ""}` : (o.imovel_texto || ""); };
 
-  function render(el) {
+  function render(el, param) {
+    if (param?.orcamento) { const o = P.porId("orcamentos", param.orcamento); P.estado.param = null; if (o) setTimeout(() => editar(o), 0); }
     const pode = P.pode("editar_processos");
     const todos = (P.dados.orcamentos || []).slice().sort((a, b) => (b.numero || 0) - (a.numero || 0));
     const lista = todos.filter((o) => filtro === "todos" || (filtro === "abertos" ? [ "rascunho", "enviado" ].includes(o.situacao) : o.situacao === filtro));
@@ -53,6 +75,47 @@
     const modelos = (P.dados.modelos || []).filter((m) => m.ativo).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
     const v = o ? JSON.parse(JSON.stringify(o)) : { titulo: "", itens: [ { modelo_id: "", descricao: "", valor: null } ], parcelas: [],
       validade: P.somarDias(P.hojeISO(), 15), prazo_texto: "", condicoes: P.estado.escritorio.config?.orcamento_condicoes || "", situacao: "rascunho" };
+    // segmento com preços: orçamento novo já nasce calculado (o antigo, sem cálculo, continua como era)
+    if (!o && P.segCalculo?.()) Object.assign(v, { itens: [], calculo: { linhas: [ { quantidade: 1 } ], frete: 0, desconto: 0 }, data_inicio: "", data_fim: "", convidados: "" });
+    if (v.calculo) { v.modelo_id = v.calculo.modelo_id || ""; calcular(v); }
+    const semImoveis = P.segOculta?.("imoveis");
+    const prods = (P.dados.produtos || []).filter((p) => p.ativo).sort((a, b) => (a.ordem - b.ordem) || a.nome.localeCompare(b.nome, "pt-BR"));
+    const itensCat = (P.dados.catalogo || []).filter((i) => i.ativo).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    const vc = P.verCusto?.();
+    const blocoCalculo = () => {
+      const C = v.calculo; const dis = pode ? "" : "disabled";
+      const ini = v.data_inicio || null, fim = v.data_fim || null;
+      const linhas = C.linhas.map((l, i) => {
+        const ref = l.produto_id ? "p:" + l.produto_id : l.item_id ? "i:" + l.item_id : "";
+        const un = P.R.unidadeItem?.[l.unidade] || l.unidade || "medida";
+        const alug = (l.componentes || []).filter((c) => c.tipo === "aluguel").map((c) => {
+          const it = P.porId("catalogo", c.item_id); const oc = P.Calc.ocupacao(c.item_id, ini, fim, o?.id); const est = Number(it?.estoque || 0);
+          return { c, est, oc, livre: est - oc.reservado }; });
+        return `<div class="orc-linha calc" data-i="${i}">
+          <select data-k="ref" ${dis}><option value="">— escolha o produto —</option>
+            ${prods.length ? `<optgroup label="Produtos">${prods.map((p) => `<option value="p:${p.id}" ${ref === "p:" + p.id ? "selected" : ""}>${esc(p.nome)}</option>`).join("")}</optgroup>` : ""}
+            ${itensCat.length ? `<optgroup label="Item avulso do catálogo">${itensCat.map((it) => `<option value="i:${it.id}" ${ref === "i:" + it.id ? "selected" : ""}>${esc(it.nome)}</option>`).join("")}</optgroup>` : ""}</select>
+          <input data-k="medida" type="number" step="any" min="0" placeholder="${esc(un)}" title="Medida (${esc(un)})" value="${l.medida ?? ""}" ${dis}>
+          <input data-k="quantidade" type="number" step="any" min="0" title="Quantidade (quantas vezes)" value="${l.quantidade ?? 1}" ${dis}>
+          <input data-k="preco_final" type="number" step="0.01" title="Valor final da linha (em branco = calculado)" placeholder="${esc(P.moeda(l.preco_calc || 0))}" value="${l.preco_final ?? ""}" ${dis}>
+          ${pode ? `<button type="button" class="x" data-rmc="${i}" title="Tirar">×</button>` : ""}</div>
+          ${ref ? `<div class="orc-calc-info"><span>${esc(un)} · calculado: <strong>${esc(P.moeda(l.preco_calc))}</strong>${vc ? ` · custo ${esc(P.moeda(l.custo))}` : ""}${l.preco_final != null && l.preco_final !== "" ? " · <em>valor ajustado</em>" : ""}</span>
+            <details><summary>ver os ${(l.componentes || []).length} itens da conta</summary><ul>${(l.componentes || []).map((c) => `<li>${esc(P.numero(c.qtd))} ${esc(P.R.unidadeItem?.[c.unidade] || c.unidade)} — ${esc(c.nome)}: ${esc(P.moeda(c.preco))}</li>`).join("")}</ul></details>
+            ${alug.map((f) => f.c.qtd > f.livre ? `<span class="txt-alerta">⚠ ${esc(f.c.nome)}: precisa de ${f.c.qtd}, ${Math.max(0, f.livre) === 1 ? "livre" : "livres"} ${Math.max(0, f.livre)} de ${f.est}${ini ? " nesta data" : ""}${f.oc.proposta ? ` (+${f.oc.proposta} em outras propostas)` : ""}</span>`
+              : ini ? `<span class="sub">✓ ${esc(f.c.nome)}: ${f.livre} ${f.livre === 1 ? "livre" : "livres"} de ${f.est} nesta data${f.oc.proposta ? ` (${f.oc.proposta} em outras propostas)` : ""}</span>` : "").join("")}</div>` : ""}`;
+      }).join("");
+      return `<div class="inteira"><h3 class="form-secao">Itens do orçamento</h3>
+        <p class="ajuda">Escolha o produto e digite a medida: o sistema calcula. Para ajustar uma linha, escreva o valor final dela.</p>
+        <div class="orc-calc-cab"><span>Produto</span><span>Medida</span><span>Qtd</span><span>Valor final</span></div>
+        ${linhas}
+        ${pode ? `<button type="button" class="link-botao" data-addc>+ Linha</button>` : ""}
+        ${!prods.length && !itensCat.length ? `<p class="txt-alerta">Cadastre os preços primeiro (menu Preços).</p>` : ""}
+        <div class="orc-calc-tot">
+          <label>Frete / deslocamento (R$)<input data-kc="frete" type="number" step="0.01" value="${C.frete || ""}" ${dis}></label>
+          <label>Desconto (R$)<input data-kc="desconto" type="number" step="0.01" value="${C.desconto || ""}" ${dis}></label>
+          <p class="orc-total">Total: <strong>${esc(P.moeda(C.total))}</strong>${vc ? `<br><small>Custo ${esc(P.moeda(C.custo_total))} · lucro ${esc(P.moeda(C.lucro))}${C.total ? ` (${Math.round(100 * C.lucro / C.total)}%)` : ""}</small>` : ""}</p></div>
+        <label>Etapas quando for aceito<select data-f="modelo_id" ${dis}><option value="">(as do produto da 1ª linha)</option>${modelos.map((m) => `<option value="${m.id}" ${m.id === v.modelo_id ? "selected" : ""}>${esc(m.nome)}</option>`).join("")}</select></label></div>`;
+    };
     const d = document.createElement("dialog"); d.className = "form-dialog orc-dialog";
     const opPes = P.opPessoas(); const opIm = P.opImoveis();
     const linhaItem = (it, i) => `<div class="orc-linha" data-i="${i}">
@@ -72,11 +135,14 @@
           <label class="inteira">Título *<input data-f="titulo" value="${esc(v.titulo)}" placeholder="Ex.: Georreferenciamento e CAR — Fazenda Boa Vista" ${pode ? "" : "disabled"}></label>
           <label>Cliente<select data-f="cliente_id" ${pode ? "" : "disabled"}><option value="">Cliente novo (escrever ao lado)</option>${P.opcoesHtml({ vazio: false }, opPes, v.cliente_id)}</select></label>
           <label>Nome do cliente novo<input data-f="cliente_nome" value="${esc(v.cliente_nome || "")}" placeholder="Nome" ${pode && !v.cliente_id ? "" : "disabled"}></label>
-          <label>Imóvel<select data-f="imovel_id" ${pode ? "" : "disabled"}><option value="">Não cadastrado (escrever ao lado)</option>${P.opcoesHtml({ vazio: false }, opIm, v.imovel_id)}</select></label>
-          <label>Imóvel não cadastrado<input data-f="imovel_texto" value="${esc(v.imovel_texto || "")}" placeholder="Ex.: Sítio São José, Juscimeira" ${pode && !v.imovel_id ? "" : "disabled"}></label>
+          ${semImoveis ? `<label class="inteira">Endereço / local<input data-f="imovel_texto" value="${esc(v.imovel_texto || "")}" placeholder="Ex.: Rua das Flores, 120 — Centro" ${pode ? "" : "disabled"}></label>` : `<label>Imóvel<select data-f="imovel_id" ${pode ? "" : "disabled"}><option value="">Não cadastrado (escrever ao lado)</option>${P.opcoesHtml({ vazio: false }, opIm, v.imovel_id)}</select></label>
+          <label>Imóvel não cadastrado<input data-f="imovel_texto" value="${esc(v.imovel_texto || "")}" placeholder="Ex.: Sítio São José, Juscimeira" ${pode && !v.imovel_id ? "" : "disabled"}></label>`}
           <label>Celular do cliente novo<input data-f="cliente_contato" type="tel" value="${esc(v.cliente_contato || "")}" ${pode && !v.cliente_id ? "" : "disabled"}></label>
-          <div class="inteira"><h3 class="form-secao">Serviços</h3>${v.itens.map(linhaItem).join("")}
-            ${pode ? `<button type="button" class="link-botao" data-add="itens">+ Serviço</button>` : ""}<p class="orc-total">Total: <strong>${esc(P.moeda(soma))}</strong></p></div>
+          ${v.calculo && P.seg?.().datas ? `<label>Data do evento<input data-f="data_inicio" type="date" value="${esc(v.data_inicio || "")}" ${pode ? "" : "disabled"}></label>
+            <label>Até (se for mais de um dia)<input data-f="data_fim" type="date" value="${esc(v.data_fim || "")}" ${pode ? "" : "disabled"}></label>
+            <label>Convidados<input data-f="convidados" type="number" step="1" min="0" value="${esc(v.convidados ?? "")}" ${pode ? "" : "disabled"}></label>` : ""}
+          ${v.calculo ? blocoCalculo() : `<div class="inteira"><h3 class="form-secao">Serviços</h3>${v.itens.map(linhaItem).join("")}
+            ${pode ? `<button type="button" class="link-botao" data-add="itens">+ Serviço</button>` : ""}<p class="orc-total">Total: <strong>${esc(P.moeda(soma))}</strong></p></div>`}
           <label>Prazo de execução<input data-f="prazo_texto" value="${esc(v.prazo_texto || "")}" placeholder="Ex.: 60 dias após os documentos" ${pode ? "" : "disabled"}></label>
           <label>Válido até<input data-f="validade" type="date" value="${esc(v.validade || "")}" ${pode ? "" : "disabled"}></label>
           <div class="inteira"><h3 class="form-secao">Pagamento</h3>${v.parcelas.map(linhaParc).join("")}
@@ -94,12 +160,41 @@
     const ler = () => {
       d.querySelectorAll("[data-f]").forEach((c) => { if (c.tagName !== "BUTTON") v[c.dataset.f] = c.value; });
       for (const tipo of [ "itens", "parcelas" ]) {
-        const linhas = [ ...d.querySelectorAll(tipo === "itens" ? ".orc-linha:not(.parc)" : ".orc-linha.parc") ];
+        const linhas = [ ...d.querySelectorAll(tipo === "itens" ? ".orc-linha:not(.parc):not(.calc):not(.comp)" : ".orc-linha.parc") ];
         v[tipo] = linhas.map((l) => { const x = {}; l.querySelectorAll("[data-c]").forEach((c) => { x[c.dataset.c] = c.type === "number" ? (c.value === "" ? null : Number(c.value)) : c.value; }); return x; });
       }
     };
+    const lerCalc = () => {
+      if (!v.calculo) return;
+      const C = v.calculo;
+      C.linhas = [ ...d.querySelectorAll(".orc-linha.calc") ].map((row) => {
+        const ant = C.linhas[Number(row.dataset.i)] || {};
+        const ref = row.querySelector("[data-k=ref]").value; const num = (k) => { const x = row.querySelector(`[data-k=${k}]`).value; return x === "" ? null : Number(x); };
+        const l = { produto_id: ref.startsWith("p:") ? ref.slice(2) : null, item_id: ref.startsWith("i:") ? ref.slice(2) : null,
+          medida: num("medida"), quantidade: num("quantidade") ?? 1, preco_final: num("preco_final") };
+        if ((ant.produto_id || null) !== l.produto_id || (ant.item_id || null) !== l.item_id) l.preco_final = null; // trocou o produto: volta ao calculado
+        return l;
+      });
+      d.querySelectorAll("[data-kc]").forEach((c) => { C[c.dataset.kc] = c.value === "" ? 0 : Number(c.value); });
+      calcular(v);
+    };
+    // redesenha e devolve o foco para o mesmo campo (Tab entre medida, quantidade e valor continua funcionando)
+    const redesenhar = () => setTimeout(() => {
+      const a = document.activeElement; let sel = null;
+      if (a && d.contains(a)) {
+        const row = a.closest(".orc-linha.calc");
+        sel = a.dataset.k && row ? `.orc-linha.calc[data-i="${row.dataset.i}"] [data-k="${a.dataset.k}"]` : a.dataset.kc ? `[data-kc="${a.dataset.kc}"]` : a.dataset.f ? `[data-f="${a.dataset.f}"]` : null;
+      }
+      desenhar(); if (sel) d.querySelector(sel)?.focus();
+    }, 0);
     desenhar();
     document.body.appendChild(d);
+    d.addEventListener("change", (e) => { if (v.calculo && e.target.matches("[data-k],[data-kc],[data-f=convidados],[data-f=data_inicio],[data-f=data_fim]")) { ler(); lerCalc(); redesenhar(); } });
+    d.addEventListener("click", (e) => {
+      if (!v.calculo || !pode) return;
+      if (e.target.closest("[data-addc]")) { ler(); lerCalc(); v.calculo.linhas.push({ quantidade: 1 }); desenhar(); d.querySelector(`.orc-linha.calc[data-i="${v.calculo.linhas.length - 1}"] [data-k=ref]`)?.focus(); }
+      const rm = e.target.closest("[data-rmc]"); if (rm) { ler(); lerCalc(); v.calculo.linhas.splice(Number(rm.dataset.rmc), 1); calcular(v); desenhar(); }
+    });
     d.addEventListener("close", () => d.remove());
     d.addEventListener("change", (e) => { if (e.target.matches("[data-f=cliente_id],[data-f=imovel_id],[data-c=valor],[data-c=modelo_id]")) { ler(); desenhar(); } });
     d.addEventListener("click", (e) => {
@@ -121,12 +216,25 @@
       try {
         if (!v.titulo.trim()) throw new Error("Escreva o título.");
         if (!v.cliente_id && !String(v.cliente_nome || "").trim()) throw new Error("Escolha o cliente ou escreva o nome do cliente novo.");
-        const itens = v.itens.filter((i) => i.modelo_id || i.descricao || i.valor).map((i) => ({ modelo_id: i.modelo_id || null, descricao: i.descricao || P.porId("modelos", i.modelo_id)?.nome || "", valor: Number(i.valor || 0) }));
-        if (!itens.length) throw new Error("Coloque pelo menos um serviço.");
+        let itens; let extra = {};
+        if (v.calculo) {
+          lerCalc(); const C = v.calculo;
+          C.linhas = C.linhas.filter((l) => l.produto_id || l.item_id);
+          if (!C.linhas.length) throw new Error("Coloque pelo menos um produto.");
+          if (C.linhas.some((l) => l.produto_id && P.porId("produtos", l.produto_id)?.unidade !== "un" && !(Number(l.medida) > 0) && !(P.porId("produtos", l.produto_id)?.unidade === "convidado" && Number(v.convidados) > 0)))
+            throw new Error("Falta a medida em alguma linha.");
+          calcular(v); C.modelo_id = v.modelo_id || null;
+          const modelo = v.modelo_id || P.porId("produtos", C.linhas.find((l) => l.produto_id)?.produto_id)?.modelo_id || null;
+          itens = [ { modelo_id: modelo, descricao: v.titulo.trim(), valor: C.total } ];
+          extra = { calculo: C, data_inicio: v.data_inicio || null, data_fim: v.data_fim || null, convidados: v.convidados === "" || v.convidados == null ? null : Number(v.convidados) };
+        } else {
+          itens = v.itens.filter((i) => i.modelo_id || i.descricao || i.valor).map((i) => ({ modelo_id: i.modelo_id || null, descricao: i.descricao || P.porId("modelos", i.modelo_id)?.nome || "", valor: Number(i.valor || 0) }));
+          if (!itens.length) throw new Error("Coloque pelo menos um serviço.");
+        }
         const dados = { titulo: v.titulo.trim(), cliente_id: v.cliente_id || null, cliente_nome: v.cliente_id ? null : v.cliente_nome, cliente_contato: v.cliente_id ? null : v.cliente_contato,
           imovel_id: v.imovel_id || null, imovel_texto: v.imovel_id ? null : v.imovel_texto, itens, valor_total: itens.reduce((s, i) => s + i.valor, 0),
           parcelas: v.parcelas.filter((x) => x.descricao || x.valor), prazo_texto: v.prazo_texto, validade: v.validade || null, condicoes: v.condicoes, observacoes: v.observacoes,
-          id: o?.id, version: o?.version };
+          id: o?.id, version: o?.version, ...extra };
         await P.salvar("orcamentos", dados); d.close(); P.toast("Orçamento salvo."); P.redesenhar();
       } catch (err) { erro.textContent = P.msgErro(err); erro.hidden = false; }
     });
@@ -135,6 +243,7 @@
 
   // ---------------- documento (PDF pela impressão) ----------------
   function documento(o) {
+    if (o.calculo) return documentoCalculado(o);
     const linhas = (o.itens || []).map((i) => {
       const m = P.porId("modelos", i.modelo_id);
       const etapas = (m?.etapas || []).map((e) => e.nome);
@@ -158,10 +267,39 @@
         <div class="doc-assinatura"><span></span>De acordo: ${esc(nomeCliente(o))}</div></div></div>`;
   }
 
+  // PDF do orçamento calculado: itens com medida e valor (o cliente não vê custo nem a lista de materiais)
+  function documentoCalculado(o) {
+    let C = o.calculo; const E = P.estado.escritorio; const cli = P.porId("pessoas", o.cliente_id);
+    // linha sem descrição (gravada incompleta): recalcula numa cópia, sem mexer no orçamento guardado
+    if ((C.linhas || []).some((l) => !l.descricao && (l.produto_id || l.item_id))) { const c = { ...o, calculo: JSON.parse(JSON.stringify(C)) }; calcular(c); C = c.calculo; }
+    const datas = o.data_inicio ? P.dataBR(o.data_inicio) + (o.data_fim && o.data_fim !== o.data_inicio ? " a " + P.dataBR(o.data_fim) : "") : "";
+    const linhas = (C.linhas || []).map((l) => `<tr><td><strong>${esc(l.descricao)}</strong>${l.descricao_cliente ? `<br><small>${esc(l.descricao_cliente)}</small>` : ""}</td>
+      <td>${esc(medidaTxt(l))}</td><td class="num">${esc(P.moeda(valorLinha(l)))}</td></tr>`).join("");
+    const parc = (o.parcelas || []).map((x) => `<tr><td>${esc(x.descricao || "Parcela")}</td><td>${esc(x.vencimento ? P.dataBR(x.vencimento) : "")}</td><td class="num">${esc(P.moeda(x.valor))}</td></tr>`).join("");
+    return `<div class="doc">${P.cabecalhoDoc()}
+      <div class="doc-linha"><h1 class="doc-titulo">ORÇAMENTO Nº ${esc(o.numero)}</h1><span>${esc(new Date().toLocaleDateString("pt-BR"))}</span></div>
+      <table class="doc-dados"><tr><th>Cliente</th><td>${esc(nomeCliente(o))}${cli?.documento ? ` · ${esc(cli.documento)}` : ""}</td></tr>
+        ${o.imovel_texto ? `<tr><th>Local</th><td>${esc(o.imovel_texto)}</td></tr>` : ""}
+        ${datas ? `<tr><th>Data</th><td>${esc(datas)}</td></tr>` : ""}${o.convidados ? `<tr><th>Convidados</th><td>${esc(o.convidados)}</td></tr>` : ""}
+        <tr><th>Assunto</th><td>${esc(o.titulo)}</td></tr></table>
+      <h2 class="doc-sub">Itens</h2><table class="doc-tabela"><thead><tr><th>Descrição</th><th>Medida</th><th class="num">Valor</th></tr></thead><tbody>${linhas}
+        ${Number(C.frete) ? `<tr><td>Frete / deslocamento</td><td></td><td class="num">${esc(P.moeda(C.frete))}</td></tr>` : ""}
+        ${Number(C.desconto) ? `<tr><td>Desconto</td><td></td><td class="num">− ${esc(P.moeda(C.desconto))}</td></tr>` : ""}</tbody>
+        <tfoot><tr><th colspan="2">Total</th><th class="num">${esc(P.moeda(o.valor_total))}</th></tr></tfoot></table>
+      ${o.prazo_texto ? `<p><strong>Prazo:</strong> ${esc(o.prazo_texto)}</p>` : ""}
+      ${parc ? `<h2 class="doc-sub">Forma de pagamento</h2><table class="doc-tabela"><thead><tr><th>Parcela</th><th>Vencimento</th><th class="num">Valor</th></tr></thead><tbody>${parc}</tbody></table>` : ""}
+      ${o.condicoes ? `<h2 class="doc-sub">Condições</h2><p class="doc-texto">${esc(o.condicoes).replace(/\n/g, "<br>")}</p>` : ""}
+      ${o.validade ? `<p class="doc-validade">Proposta válida até ${esc(P.dataBR(o.validade))}.</p>` : ""}
+      <div class="doc-assinaturas"><div class="doc-assinatura"><span></span>${esc(P.marcaAtual?.nome || E.nome)}</div>
+        <div class="doc-assinatura"><span></span>De acordo: ${esc(nomeCliente(o))}</div></div></div>`;
+  }
+
   async function enviar(o) {
     const cli = P.porId("pessoas", o.cliente_id); const nome = P.marcaAtual?.nome || P.estado.escritorio.nome;
     const texto = `Olá${cli ? ", " + (cli.apelido || cli.nome.split(" ")[0]) : o.cliente_nome ? ", " + o.cliente_nome.split(" ")[0] : ""}! Segue o orçamento nº ${o.numero} da ${nome}:\n\n`
-      + `${o.titulo}\n` + (o.itens || []).map((i) => `• ${i.descricao}: ${P.moeda(i.valor)}`).join("\n")
+      + `${o.titulo}\n` + (o.calculo ? (o.calculo.linhas || []).map((l) => `• ${l.descricao}${medidaTxt(l) ? " (" + medidaTxt(l) + ")" : ""}: ${P.moeda(valorLinha(l))}`)
+        .concat(Number(o.calculo.frete) ? [ `• Frete / deslocamento: ${P.moeda(o.calculo.frete)}` ] : [], Number(o.calculo.desconto) ? [ `• Desconto: − ${P.moeda(o.calculo.desconto)}` ] : [])
+        : (o.itens || []).map((i) => `• ${i.descricao}: ${P.moeda(i.valor)}`)).join("\n")
       + `\n\nTotal: ${P.moeda(o.valor_total)}` + (o.prazo_texto ? `\nPrazo: ${o.prazo_texto}` : "") + (o.validade ? `\nVálido até ${P.dataBR(o.validade)}.` : "")
       + `\n\nQualquer dúvida estamos à disposição.`;
     const r = await P.form({ titulo: `Enviar o orçamento nº ${o.numero}`, subtitulo: "Para mandar o PDF junto: toque em 📄 PDF, salve e anexe na conversa.",

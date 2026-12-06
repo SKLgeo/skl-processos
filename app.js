@@ -3,7 +3,7 @@
 // configuracoes.js, tutoriais.js, busca.js) e se registra com P.pagina(...).
 (() => {
   "use strict";
-  const APP_VERSION = "1.3.2";
+  const APP_VERSION = "1.4.0";
   const CFG = window.SKL_PROC_CONFIG;
   const NO_PC = !!window.sklDesktop;
   const LINK = CFG.link || "";
@@ -144,7 +144,7 @@
     modelos: "proc_modelos", servicos: "proc_servicos", servico_etapas: "proc_servico_etapas", pendencias: "proc_pendencias",
     protocolos: "proc_protocolos", exigencias: "proc_exigencias", documentos: "proc_documentos", partes: "proc_partes",
     compromissos: "proc_compromissos", custas: "proc_custas", contas: "proc_contas", notas: "proc_notas", recebiveis: "proc_recebiveis",
-    servico_docs: "proc_servico_docs", orcamentos: "proc_orcamentos",
+    servico_docs: "proc_servico_docs", orcamentos: "proc_orcamentos", catalogo: "proc_catalogo", produtos: "proc_produtos",
   };
   const FINANCEIRAS = new Set([ "contas", "notas", "recebiveis" ]);
   async function lerTabela(nome) {
@@ -332,17 +332,17 @@
     [ "agenda", "Agenda" ], [ "financeiro", "Financeiro" ], [ "tutoriais", "Tutoriais" ], [ "config", "Configurações" ],
   ];
   // telas que dependem de uma função ligada: [nome no menu, depois de qual item, função]
-  const MENU_EXTRA = { orcamentos: [ "Orçamentos", "processos", "orcamentos" ], mapa: [ "Mapa", "imoveis", "mapa" ], indicadores: [ "Indicadores", "financeiro", "indicadores" ] };
+  const MENU_EXTRA = { orcamentos: [ "Orçamentos", "processos", "orcamentos" ], catalogo: [ "Preços", "processos", "__calculo" ], mapa: [ "Mapa", "imoveis", "mapa" ], indicadores: [ "Indicadores", "financeiro", "indicadores" ] };
   P.pagina = (nome, def) => { P.paginas[nome] = def; };
   function montarMenu() {
     const itens = [];
     for (const it of MENU) {
       itens.push(it);
-      for (const [ n, [ t, depois, f ] ] of Object.entries(MENU_EXTRA)) if (depois === it[0] && P.paginas[n] && P.funcao(f)) itens.push([ n, t ]);
+      for (const [ n, [ t, depois, f ] ] of Object.entries(MENU_EXTRA)) if (depois === it[0] && P.paginas[n] && (f === "__calculo" ? P.segCalculo?.() : P.funcao(f))) itens.push([ n, t ]);
     }
-    $("menu").innerHTML = itens.filter(([ n ]) => n !== "financeiro" || P.pode("ver_financeiro") || P.pode("lancar_custas"))
+    $("menu").innerHTML = itens.filter(([ n ]) => !P.segOculta?.(n)).filter(([ n ]) => n !== "financeiro" || P.pode("ver_financeiro") || P.pode("lancar_custas"))
       .map(([ n, t ]) => `<button type="button" data-pagina="${n}">${t}</button>`).join("");
-    $("paginas").innerHTML = itens.map(([ n ]) => `<div id="page-${n}" class="pagina" hidden></div>`).join("");
+    $("paginas").innerHTML = itens.filter(([ n ]) => !P.segOculta?.(n)).map(([ n ]) => `<div id="page-${n}" class="pagina" hidden></div>`).join("");
   }
   P.remontarMenu = () => { montarMenu(); P.ir(P.estado.pagina, P.estado.param, { historico: false }); };
   $("menu").addEventListener("click", (e) => { const p = e.target.closest("[data-pagina]")?.dataset.pagina; if (p) P.ir(p); });
@@ -494,7 +494,7 @@
     else mostrarEscolha();
   }
   function mostrarEscolha() {
-    $("escolhaLista").innerHTML = P.estado.escritorios.map((x) =>
+    $("escolhaLista").innerHTML = P.escolhaVitrine?.(P.estado.escritorios) || P.estado.escritorios.map((x) =>
       `<button type="button" data-esc="${esc(x.id)}"><strong>${esc(x.nome)}</strong><br><small>${esc(P.R.papel[x.papel] || x.papel)}</small></button>`).join("");
     mostrar("escolhaView");
   }
@@ -507,6 +507,7 @@
     P.estado.equipe = data || [];
   };
   async function abrirEscritorio(x) {
+    if (P.aplicarSegmento && P.aplicarSegmento(x) === false) return; // troca de segmento: a página recarrega
     P.estado.escritorio = x;
     gravarLocal("skl_proc_escritorio", x.id);
     $("nomeEscritorio").textContent = x.nome;
