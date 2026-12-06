@@ -3,22 +3,26 @@
 // configuracoes.js, tutoriais.js, busca.js) e se registra com P.pagina(...).
 (() => {
   "use strict";
-  const APP_VERSION = "1.3.1";
+  const APP_VERSION = "1.3.2";
   const CFG = window.SKL_PROC_CONFIG;
   const NO_PC = !!window.sklDesktop;
   const LINK = CFG.link || "";
+  // Versão própria de um escritório (cliente com link/programa só dele): CFG.escritorio = slug e CFG.prefixo nas chaves
+  // deste aparelho (links no mesmo domínio dividem o armazenamento do navegador).
+  const PREF = CFG.prefixo || "";
+  const SO_ESCRITORIO = CFG.escritorio || "";
 
   const sb = window.supabase.createClient(CFG.supabase_url, CFG.supabase_anon_key, {
-    auth: { storageKey: "sklproc-auth", persistSession: true, autoRefreshToken: true, detectSessionInUrl: !NO_PC },
+    auth: { storageKey: PREF + "sklproc-auth", persistSession: true, autoRefreshToken: true, detectSessionInUrl: !NO_PC },
   });
 
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const lerLocal = (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
-  const gravarLocal = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { /* sem armazenamento */ } };
+  const lerLocal = (k) => { try { return localStorage.getItem(PREF + k) || ""; } catch { return ""; } };
+  const gravarLocal = (k, v) => { try { v ? localStorage.setItem(PREF + k, v) : localStorage.removeItem(PREF + k); } catch { /* sem armazenamento */ } };
 
   const P = window.SKLProc = {
-    APP_VERSION, sb, $, esc, lerLocal, gravarLocal, NO_PC, LINK,
+    APP_VERSION, sb, $, esc, lerLocal, gravarLocal, NO_PC, LINK, PREF, SO_ESCRITORIO,
     estado: { usuario: null, escritorios: [], escritorio: null, perm: {}, equipe: [], pagina: "hoje", param: null },
     dados: {}, paginas: {},
   };
@@ -467,17 +471,22 @@
     if (!session) { mostrar("loginView"); return; }
     P.estado.usuario = session.user;
     const { data, error } = await sb.from("proc_escritorio_usuarios")
-      .select("escritorio_id, papel, proc_escritorios(id, nome, ativo, config, funcoes, cidade, uf, cnpj)")
+      .select("escritorio_id, papel, proc_escritorios(id, nome, slug, ativo, config, funcoes, cidade, uf, cnpj)")
       .eq("usuario_id", session.user.id).eq("ativo", true);
     if (error) {
       if (/fetch|network|Failed/i.test(error.message)) { erroLogin("Sem conexão com o servidor. Tentando de novo…"); mostrar("loginView"); setTimeout(entrar, 8000); return; }
       erroLogin(error.message); mostrar("loginView"); return;
     }
-    P.estado.escritorios = (data || []).filter((r) => r.proc_escritorios && r.proc_escritorios.ativo !== false)
+    const todos = (data || []).filter((r) => r.proc_escritorios && r.proc_escritorios.ativo !== false)
       .map((r) => ({ ...r.proc_escritorios, papel: r.papel }))
       .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    // versão própria: só o escritório dela; versão geral: esconde quem tem link/programa próprio (config.link_proprio)
+    P.estado.escritorios = SO_ESCRITORIO ? todos.filter((x) => x.slug === SO_ESCRITORIO)
+      : todos.filter((x) => !x.config?.link_proprio);
     if (!P.estado.escritorios.length) {
-      erroLogin("Seu login não tem acesso a nenhum escritório neste sistema.");
+      const proprio = !SO_ESCRITORIO && todos.find((x) => x.config?.link_proprio);
+      erroLogin(proprio ? `O ${proprio.nome} tem endereço próprio: ${proprio.config.link_proprio}`
+        : "Seu login não tem acesso a nenhum escritório neste sistema.");
       await sb.auth.signOut({ scope: "local" }); mostrar("loginView"); return;
     }
     const guardado = P.estado.escritorios.find((x) => x.id === lerLocal("skl_proc_escritorio"));

@@ -5,8 +5,8 @@
 (() => {
   "use strict";
   const P = window.SKLProc; const { esc } = P;
-  const PADRAO = { nome: "SKL Processos", logo: "icone.png", cor_primaria: "#1f4d2e", cor_destaque: "#d9a21b" };
-  const CHAVE = "skl_proc_marca";
+  const PADRAO = { nome: (window.SKL_PROC_CONFIG && window.SKL_PROC_CONFIG.nome) || "SKL Processos", logo: "icone.png", cor_primaria: "#1f4d2e", cor_destaque: "#d9a21b" };
+  const CHAVE = ((window.SKL_PROC_CONFIG && window.SKL_PROC_CONFIG.prefixo) || "") + "skl_proc_marca";
   const $ = (id) => document.getElementById(id);
 
   const hexRgb = (h) => { const n = parseInt(h.slice(1), 16); return [ (n >> 16) & 255, (n >> 8) & 255, n & 255 ]; };
@@ -43,6 +43,7 @@
     if (guardada) P.aplicarMarca(guardada);
     let slug = null;
     try { slug = new URLSearchParams(location.search).get("e"); } catch { /* file: */ }
+    if (!slug) slug = P.SO_ESCRITORIO || null;   // versão própria do escritório
     if (!slug) return;
     const { data } = await P.sb.rpc("proc_marca_publica", { p_slug: slug });
     if (data) { P.aplicarMarca(data); gravarLocal(CHAVE, JSON.stringify(data)); }
