@@ -87,7 +87,7 @@
   const R0 = JSON.parse(JSON.stringify({ tipoServico: P.R.tipoServico, tipoComp: P.R.tipoComp, quemAge: P.R.quemAge, tipoCusta: P.R.tipoCusta }));
   P.aplicarSegmento = (E) => {
     const chave = P.segmentoDe(E);
-    if (aplicado && aplicado !== chave) { P.gravarLocal("skl_proc_escritorio", E.id); location.reload(); return false; }
+    if (aplicado && aplicado !== chave) { P.gravarLocal("skl_proc_escritorio", E.id); try { sessionStorage.setItem("skl_proc_vitrine_aberto", E.id); } catch { /* */ } location.reload(); return false; }
     aplicado = chave;
     const s = SEG[chave];
     document.body.dataset.segmento = chave;

@@ -456,6 +456,7 @@
     if (canal) { sb.removeChannel(canal); canal = null; }
     await sb.auth.signOut({ scope: "local" }).catch(() => {});
     P.estado.usuario = null; P.estado.escritorio = null; P.dados = {};
+    try { sessionStorage.removeItem("skl_proc_vitrine_aberto"); } catch { /* */ }
     document.dispatchEvent(new CustomEvent("skl-proc-saiu"));
     mostrar("loginView");
   }
@@ -463,7 +464,7 @@
   document.addEventListener("click", (e) => {
     const a = e.target.closest("[data-acao]")?.dataset.acao;
     if (a === "sair") sair();
-    if (a === "trocar") { gravarLocal("skl_proc_escritorio", ""); mostrarEscolha(); }
+    if (a === "trocar") { gravarLocal("skl_proc_escritorio", ""); try { sessionStorage.removeItem("skl_proc_vitrine_aberto"); } catch { /* */ } mostrarEscolha(); }
   });
 
   async function entrar() {
@@ -489,7 +490,9 @@
         : "Seu login não tem acesso a nenhum escritório neste sistema.");
       await sb.auth.signOut({ scope: "local" }); mostrar("loginView"); return;
     }
-    const guardado = P.estado.escritorios.find((x) => x.id === lerLocal("skl_proc_escritorio"));
+    // link com vários sistemas (vitrine): a cada entrada mostra a escolha; só reabre direto o que já foi escolhido nesta aba (recarregar)
+    let escolhidoNaAba = ""; try { escolhidoNaAba = sessionStorage.getItem("skl_proc_vitrine_aberto") || ""; } catch { /* */ }
+    const guardado = P.estado.escritorios.find((x) => x.id === lerLocal("skl_proc_escritorio") && (!CFG.vitrine || x.id === escolhidoNaAba));
     if (guardado || P.estado.escritorios.length === 1) await abrirEscritorio(guardado || P.estado.escritorios[0]);
     else mostrarEscolha();
   }
@@ -510,6 +513,7 @@
     if (P.aplicarSegmento && P.aplicarSegmento(x) === false) return; // troca de segmento: a página recarrega
     P.estado.escritorio = x;
     gravarLocal("skl_proc_escritorio", x.id);
+    try { sessionStorage.setItem("skl_proc_vitrine_aberto", x.id); } catch { /* */ }
     $("nomeEscritorio").textContent = x.nome;
     $("botaoTrocar").hidden = P.estado.escritorios.length < 2;
     $("paginas").innerHTML = P.vazio("Carregando…");
