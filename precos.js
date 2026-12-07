@@ -63,7 +63,7 @@
   };
 
   // ---------------- tela Preços ----------------
-  let aba = "produtos"; let busca = "";
+  let aba = "produtos"; let busca = ""; let dataPecas = "";
   function render(el) {
     const pode = P.pode("configurar");
     const itens = (P.dados.catalogo || []).slice().sort((a, b) => (a.categoria || "").localeCompare(b.categoria || "", "pt-BR") || a.nome.localeCompare(b.nome, "pt-BR"));
@@ -71,41 +71,60 @@
     const vc = P.verCusto();
     let corpo = "";
     if (aba === "produtos") {
-      const lista = prods.filter((p) => P.contem(p.nome + " " + (p.categoria || ""), busca));
+      const lista = prods.filter((p) => P.contem(p.nome + " " + (p.categoria || ""), busca)); const cf = lista.some((p) => p.foto);
       corpo = lista.length ? `<table class="tabela"><thead><tr><th>Produto</th><th>Cobra por</th><th class="num">Preço (1 unid.)</th>${vc ? `<th class="num">Custo</th><th class="num">Lucro</th>` : ""}<th>Itens da fórmula</th></tr></thead><tbody>
         ${lista.map((p) => { const c = P.Calc.linha({ produto_id: p.id, medida: 1, quantidade: 1 }, { convidados: 1 });
           const luc = c.preco ? Math.round(100 * (c.preco - c.custo) / c.preco) : 0;
-          return `<tr class="clicavel ${p.ativo ? "" : "inativo"}" data-a="prod" data-id="${p.id}"><td><strong>${esc(p.nome)}</strong>${p.categoria ? `<br><small class="sub">${esc(p.categoria)}</small>` : ""}${p.ativo ? "" : " " + P.selo("inativo")}</td>
+          return `<tr class="clicavel ${p.ativo ? "" : "inativo"}" data-a="prod" data-id="${p.id}"><td><div class="com-foto">${cf ? P.miniFoto(p.foto) : ""}<div><strong>${esc(p.nome)}</strong>${p.categoria ? `<br><small class="sub">${esc(p.categoria)}</small>` : ""}${p.ativo ? "" : " " + P.selo("inativo")}</div></div></td>
             <td>${esc(P.R.unidadeItem[p.unidade] || p.unidade)}</td><td class="num">${esc(P.moeda(c.preco))}</td>
             ${vc ? `<td class="num">${esc(P.moeda(c.custo))}</td><td class="num ${luc < 20 ? "txt-alerta" : ""}">${luc}%</td>` : ""}
             <td><small>${esc((p.componentes || []).map((x) => P.porId("catalogo", x.item_id)?.nome).filter(Boolean).join(" · ")) || "—"}</small></td></tr>`; }).join("")}</tbody></table>`
         : P.vazio(prods.length ? "Nada com essa busca." : "Nenhum produto ainda. Cadastre primeiro os itens (materiais, mão de obra) e depois o produto com a fórmula.");
     } else {
-      const lista = itens.filter((i) => i.tipo === aba && P.contem(i.nome + " " + (i.categoria || "") + " " + (i.codigo || ""), busca));
-      corpo = lista.length ? `<table class="tabela"><thead><tr><th>Item</th><th>Unidade</th>${vc ? `<th class="num">Custo</th>` : ""}<th class="num">Preço de venda</th>${aba === "aluguel" ? `<th class="num">Peças</th>` : `<th class="num">Perda</th>`}</tr></thead><tbody>
-        ${lista.map((i) => `<tr class="clicavel ${i.ativo ? "" : "inativo"}" data-a="item" data-id="${i.id}"><td>${i.codigo ? P.selo(i.codigo, "codigo") : ""}<strong>${esc(i.nome)}</strong>${i.categoria ? `<br><small class="sub">${esc(i.categoria)}</small>` : ""}${i.ativo ? "" : " " + P.selo("inativo")}</td>
+      const lista = itens.filter((i) => i.tipo === aba && P.contem(i.nome + " " + (i.categoria || "") + " " + (i.codigo || ""), busca)); const cf = lista.some((i) => i.foto);
+      const alu = aba === "aluguel"; if (alu && !dataPecas) dataPecas = P.hojeISO();
+      const livres = (i) => { const oc = P.Calc.ocupacao(i.id, dataPecas, dataPecas); const l = Number(i.estoque || 0) - oc.reservado;
+        return `<span class="${l > 0 ? "livres-ok" : "livres-falta"}">${l > 0 ? l : 0}</span>${oc.proposta ? `<br><small class="sub">+${oc.proposta} em proposta</small>` : ""}`; };
+      corpo = lista.length ? `<table class="tabela"><thead><tr><th>Item</th><th>Unidade</th>${vc ? `<th class="num">Custo</th>` : ""}<th class="num">Preço de venda</th>${alu ? `<th class="num">Peças</th><th class="num">Livres em ${esc(P.dataBR(dataPecas))}</th>` : `<th class="num">Perda</th>`}</tr></thead><tbody>
+        ${lista.map((i) => `<tr class="clicavel ${i.ativo ? "" : "inativo"}" data-a="item" data-id="${i.id}"><td><div class="com-foto">${cf ? P.miniFoto(i.foto) : ""}<div>${i.codigo ? P.selo(i.codigo, "codigo") : ""}<strong>${esc(i.nome)}</strong>${i.categoria ? `<br><small class="sub">${esc(i.categoria)}</small>` : ""}${i.ativo ? "" : " " + P.selo("inativo")}</div></div></td>
           <td>${esc(P.R.unidadeItem[i.unidade] || i.unidade)}</td>${vc ? `<td class="num">${esc(P.moeda(i.custo))}</td>` : ""}<td class="num">${esc(P.moeda(i.preco))}</td>
-          <td class="num">${aba === "aluguel" ? esc(P.numero(i.estoque ?? 0, 0)) : esc(P.numero(i.perda_pct, 1)) + "%"}</td></tr>`).join("")}</tbody></table>`
+          <td class="num">${alu ? esc(P.numero(i.estoque ?? 0, 0)) : esc(P.numero(i.perda_pct, 1)) + "%"}</td>${alu ? `<td class="num">${livres(i)}</td>` : ""}</tr>`).join("")}</tbody></table>`
         : P.vazio("Nenhum item aqui ainda.");
+      if (alu) corpo += agendaPecas();
     }
     const ABAS = [ [ "produtos", "Produtos (fórmulas)" ], [ "material", "Materiais" ], [ "servico", "Mão de obra e serviços" ] ];
     if (P.segmentoDe(P.estado.escritorio) === "eventos" || itens.some((i) => i.tipo === "aluguel")) ABAS.push([ "aluguel", "Peças de aluguel" ]);
     el.innerHTML = `<p class="ajuda">Cadastre o que a empresa compra, faz ou aluga e monte os produtos com a fórmula. No orçamento, basta escolher o produto e digitar a medida: o sistema calcula materiais, preço${vc ? ", custo e lucro" : ""}. O valor final sempre pode ser ajustado antes de imprimir.</p>
       <div class="abas">${ABAS.map(([ k, t ]) => `<button type="button" data-aba="${k}" class="${k === aba ? "ativo" : ""}">${t}</button>`).join("")}</div>
-      <div class="barra-filtros"><input type="search" id="precoBusca" placeholder="Buscar…" value="${esc(busca)}"><span class="espaco"></span>
+      <div class="barra-filtros"><input type="search" id="precoBusca" placeholder="Buscar…" value="${esc(busca)}">${aba === "aluguel" ? `<label class="sub">Ver livres em <input type="date" id="precoData" value="${esc(dataPecas)}"></label>` : ""}<span class="espaco"></span>
         ${pode ? (aba === "produtos" ? `<button type="button" class="botao-principal" data-a="novoProd">+ Produto</button>` : `<button type="button" class="botao-principal" data-a="novoItem">+ Item</button>`) : ""}</div>
       <div class="cartao">${corpo}</div>
       ${pode ? "" : `<p class="ajuda">Só o administrador altera preços.</p>`}`;
+    const dt = el.querySelector("#precoData"); if (dt) dt.onchange = () => { dataPecas = dt.value || P.hojeISO(); render(el); };
     const bus = el.querySelector("#precoBusca");
     bus.oninput = () => { busca = bus.value; const pos = bus.selectionStart; render(el); const b2 = el.querySelector("#precoBusca"); b2.focus(); b2.setSelectionRange(pos, pos); };
     el.onclick = (e) => {
       const ab = e.target.closest("[data-aba]"); if (ab) { aba = ab.dataset.aba; busca = ""; render(el); return; }
       const b = e.target.closest("[data-a]"); if (!b) return;
+      if (b.dataset.a === "orc") { P.estado.param = { orcamento: b.dataset.id }; return P.ir?.("orcamentos", { orcamento: b.dataset.id }); }
       if (b.dataset.a === "novoItem") formItem(null, aba);
       if (b.dataset.a === "item") formItem(P.porId("catalogo", b.dataset.id));
       if (b.dataset.a === "novoProd") formProduto(null);
       if (b.dataset.a === "prod") formProduto(P.porId("produtos", b.dataset.id));
     };
+  }
+
+  // próximas datas com peças de aluguel: aceito = reservado; enviado = em proposta (ainda pode virar)
+  function agendaPecas() {
+    const hoje = P.hojeISO();
+    const orcs = (P.dados.orcamentos || []).filter((o) => o.data_inicio && (o.data_fim || o.data_inicio) >= hoje && [ "aceito", "enviado" ].includes(o.situacao))
+      .map((o) => { const pecas = {}; for (const l of o.calculo?.linhas || []) for (const c of l.componentes || []) if (c.tipo === "aluguel") pecas[c.nome] = (pecas[c.nome] || 0) + Number(c.qtd || 0);
+        return { o, pecas }; }).filter((x) => Object.keys(x.pecas).length).sort((a, b) => a.o.data_inicio.localeCompare(b.o.data_inicio));
+    if (!orcs.length) return "";
+    return `<h3 class="form-secao" style="margin-top:18px">Próximas datas com peças separadas</h3><ul class="agenda-pecas">${orcs.slice(0, 30).map(({ o, pecas }) => `<li>
+      <div><strong>${esc(P.dataBR(o.data_inicio))}${o.data_fim && o.data_fim !== o.data_inicio ? " a " + esc(P.dataBR(o.data_fim)) : ""}</strong> · ${esc(o.titulo)}
+        ${P.selo(o.situacao === "aceito" ? "reservado" : "em proposta", "orc-" + o.situacao)} <button type="button" class="link-botao" data-a="orc" data-id="${o.id}">abrir</button></div>
+      <div class="pecas">${Object.entries(pecas).map(([ n, q ]) => `<span>${esc(P.numero(q, 0))} × ${esc(n)}</span>`).join("")}</div></li>`).join("")}</ul>`;
   }
 
   async function formItem(x, tipo) {
@@ -124,6 +143,7 @@
         { id: "perda_pct", rotulo: "Perda / sobra (%)", tipo: "number", passo: "0.1", ajuda: "Somada na quantidade. Ex.: 5% de retalho." },
         { id: "estoque", rotulo: "Peças que a empresa tem (aluguel)", tipo: "number", passo: "1", ajuda: "Só para peças de aluguel: o orçamento avisa quando faltar peça na data." },
         { id: "ativo", rotulo: "Situação", tipo: "checkbox", texto: "Ativo (aparece nos orçamentos)" },
+        { id: "foto", rotulo: "Foto", tipo: "foto", largura: "inteira" },
         { id: "observacoes", rotulo: "Observações", tipo: "textarea" },
       ],
       valores: x || { tipo: tipo && tipo !== "produtos" ? tipo : "material", unidade: tipo === "servico" ? "m" : tipo === "aluguel" ? "un" : "m", ativo: true, perda_pct: 0 },
@@ -159,6 +179,7 @@
           <label class="inteira">Descrição para o cliente (vai no PDF)<textarea data-f="descricao" rows="2" ${dis}>${esc(v.descricao || "")}</textarea></label>
           <label>Etapas quando o orçamento for aceito<select data-f="modelo_id" ${dis}><option value="">—</option>${modelos.map((m) => `<option value="${m.id}" ${m.id === v.modelo_id ? "selected" : ""}>${esc(m.nome)}</option>`).join("")}</select></label>
           <label>Ordem na lista<input data-f="ordem" type="number" step="1" value="${v.ordem ?? 0}" ${dis}></label>
+          <div class="campo inteira">Foto (aparece na lista, no orçamento e no PDF)${P.campoFotoHtml("foto", v.foto)}</div>
           <label class="check inteira"><input type="checkbox" data-f="ativo" ${v.ativo ? "checked" : ""} ${dis}> Ativo (aparece nos orçamentos)</label>
           <div class="inteira"><h3 class="form-secao">Fórmula</h3>${v.componentes.map(linhaComp).join("")}
             ${pode ? `<button type="button" class="link-botao" data-add>+ Item na fórmula</button>` : ""}</div>
@@ -169,7 +190,8 @@
         <p class="erro" hidden></p>
         <footer>${pode && x ? `<button type="button" class="link-botao perigo" data-f="excluir">Excluir</button>` : ""}<span class="espaco"></span>
           <button type="button" class="botao" data-f="fechar">${pode ? "Cancelar" : "Fechar"}</button>${pode ? `<button type="submit" class="botao-principal">Salvar</button>` : ""}</footer></form>`;
-      mostrarSim();
+      mostrarSim(); P.ligarFotos(d);
+      if (!pode) d.querySelectorAll(".campo-foto button").forEach((b) => { b.hidden = true; });
     };
     const mostrarSim = () => {
       const { med, c } = simular();
@@ -181,6 +203,7 @@
     };
     const ler = () => {
       d.querySelectorAll("[data-f]").forEach((c) => { if (c.tagName === "BUTTON") return; v[c.dataset.f] = c.type === "checkbox" ? c.checked : c.type === "number" ? Number(c.value || 0) : c.value; });
+      v.foto = d.querySelector(".campo-foto input[type=hidden]")?.value || "";
       v.componentes = [ ...d.querySelectorAll(".orc-linha.comp") ].map((l) => ({ item_id: l.querySelector("[data-c=item_id]").value, modo: l.querySelector("[data-c=modo]").value, qtd: Number(l.querySelector("[data-c=qtd]").value || 0) }));
     };
     desenhar(); document.body.appendChild(d);
@@ -199,7 +222,7 @@
         if (!v.nome.trim()) throw new Error("Escreva o nome do produto.");
         const comps = v.componentes.filter((c) => c.item_id && c.qtd > 0);
         if (!comps.length) throw new Error("Coloque pelo menos um item na fórmula.");
-        await P.salvar("produtos", { nome: v.nome.trim(), categoria: v.categoria || null, unidade: v.unidade, descricao: v.descricao || null, componentes: comps,
+        await P.salvar("produtos", { nome: v.nome.trim(), categoria: v.categoria || null, unidade: v.unidade, descricao: v.descricao || null, foto: v.foto || null, componentes: comps,
           modelo_id: v.modelo_id || null, ativo: !!v.ativo, ordem: Number(v.ordem) || 0, id: x?.id, version: x?.version });
         d.close(); P.toast("Produto salvo."); P.redesenhar();
       } catch (err) { erro.textContent = P.msgErro(err); erro.hidden = false; }

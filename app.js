@@ -3,7 +3,7 @@
 // configuracoes.js, tutoriais.js, busca.js) e se registra com P.pagina(...).
 (() => {
   "use strict";
-  const APP_VERSION = "1.4.0";
+  const APP_VERSION = "1.4.1";
   const CFG = window.SKL_PROC_CONFIG;
   const NO_PC = !!window.sklDesktop;
   const LINK = CFG.link || "";
@@ -241,11 +241,12 @@
         entrada = `<div class="grupo-checks">${ops.map(([ k, l ]) => `<label class="check"><input type="checkbox" name="${c.id}" value="${esc(k)}" ${marcadas.has(String(k)) ? "checked" : ""}> ${esc(l)}</label>`).join("") || `<span class="sub">—</span>`}
           ${c.comHora ? `<span class="avisos-hora">às <input type="time" name="${c.id}_hora" value="${esc(v0.hora || "08:00")}"></span>` : ""}</div>`;
       } else if (c.tipo === "checkbox") entrada = `<span class="check"><input type="checkbox" name="${c.id}" ${v ? "checked" : ""}> ${esc(c.texto || "")}</span>`;
+      else if (c.tipo === "foto") entrada = P.campoFotoHtml(c.id, v);
       else if (c.tipo === "datetime") {
         let vv = ""; if (v) { const dt = new Date(v); dt.setMinutes(dt.getMinutes() - dt.getTimezoneOffset()); vv = dt.toISOString().slice(0, 16); }
         entrada = `<input type="datetime-local" name="${c.id}" value="${vv}" ${req}>`;
       } else entrada = `<input type="${c.tipo === "number" ? "number" : c.tipo || "text"}" ${c.tipo === "number" ? `step="${c.passo || "any"}"` : ""} name="${c.id}" value="${esc(c.tipo === "date" ? String(v).slice(0, 10) : v)}" ${req} ${c.placeholder ? `placeholder="${esc(c.placeholder)}"` : ""}>`;
-      const tag = c.tipo === "avisos" || c.tipo === "checks" ? "div" : "label";
+      const tag = c.tipo === "avisos" || c.tipo === "checks" || c.tipo === "foto" ? "div" : "label";
       return `<${tag} class="campo ${larg} ${c.tipo === "avisos" ? "inteira campo-avisos" : ""}">${c.tipo === "avisos" ? "🔔 " : ""}${esc(c.rotulo)}${c.obrig ? " *" : ""}${entrada}${c.ajuda ? `<small>${esc(c.ajuda)}</small>` : ""}</${tag}>`;
     }).join("");
     d.innerHTML = `<form method="dialog" class="form-corpo">
@@ -259,6 +260,7 @@
         <button type="submit" class="botao-principal" data-f="salvar">${esc(salvarTexto)}</button>
       </footer></form>`;
     document.body.appendChild(d);
+    P.ligarFotos(d);
     // lista que depende de outro campo (ex.: imóveis do cliente escolhido), com "Mostrar todos…"
     for (const c of campos.filter((x) => x.dependeDe && x.opcoesPor)) {
       const pai = d.querySelector(`[name="${c.dependeDe}"]`), filho = d.querySelector(`select[name="${c.id}"]`);
@@ -297,6 +299,35 @@
     };
     d.showModal();
     d.querySelector("input,select,textarea")?.focus();
+  });
+
+  // ---------- foto de produto / peça: guardada no próprio cadastro, já reduzida (sem servidor de arquivos) ----------
+  // aceita só caminho do próprio app (ex.: demo/eventos/castelo.jpg), data: (foto reduzida) ou https do Supabase
+  P.fotoUrl = (f) => { const s = String(f || "").trim(); if (!s) return "";
+    if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s) || /^https:\/\/[a-z0-9-]+\.supabase\.co\//i.test(s)) return s;
+    return /^[\w./-]+\.(jpe?g|png|webp)$/i.test(s) && !s.includes("..") ? s : ""; };
+  P.miniFoto = (f, cls = "") => { const u = P.fotoUrl(f); return u ? `<img class="mini-foto ${cls}" src="${esc(u)}" alt="" loading="lazy">` : `<span class="mini-foto vazia ${cls}"></span>`; };
+  P.campoFotoHtml = (id, v) => `<div class="campo-foto" data-foto="${esc(id)}"><input type="hidden" name="${esc(id)}" value="${esc(v || "")}">
+    <div class="campo-foto-img">${P.fotoUrl(v) ? `<img src="${esc(P.fotoUrl(v))}" alt="">` : "<span>sem foto</span>"}</div>
+    <div class="campo-foto-botoes"><button type="button" class="botao pequeno" data-foto-escolher>📁 Escolher foto</button>
+      <button type="button" class="botao pequeno so-toque" data-foto-camera>📷 Tirar foto</button>
+      <button type="button" class="link-botao perigo" data-foto-tirar ${v ? "" : "hidden"}>tirar a foto</button>
+      <input type="file" accept="image/*" hidden data-foto-arq><input type="file" accept="image/*" capture="environment" hidden data-foto-cam></div></div>`;
+  P.reduzirFoto = (arq, lado = 560) => new Promise((ok, erro) => {
+    const url = URL.createObjectURL(arq); const img = new Image();
+    img.onload = () => { const k = Math.min(1, lado / Math.max(img.width, img.height)); const cv = document.createElement("canvas");
+      cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url); ok(cv.toDataURL("image/jpeg", 0.72)); };
+    img.onerror = () => { URL.revokeObjectURL(url); erro(new Error("Não deu para abrir essa imagem.")); };
+    img.src = url; });
+  P.ligarFotos = (raiz) => raiz.querySelectorAll(".campo-foto").forEach((cx) => {
+    const h = cx.querySelector("input[type=hidden]"); const box = cx.querySelector(".campo-foto-img"); const tirar = cx.querySelector("[data-foto-tirar]");
+    const por = (v) => { h.value = v; box.innerHTML = v ? `<img src="${esc(v)}" alt="">` : "<span>sem foto</span>"; tirar.hidden = !v; h.dispatchEvent(new Event("input", { bubbles: true })); };
+    const ler = async (inp) => { const f = inp.files?.[0]; inp.value = ""; if (!f) return; try { por(await P.reduzirFoto(f)); } catch (e) { P.toast(P.msgErro(e)); } };
+    cx.querySelector("[data-foto-escolher]").onclick = () => cx.querySelector("[data-foto-arq]").click();
+    cx.querySelector("[data-foto-camera]").onclick = () => cx.querySelector("[data-foto-cam]").click();
+    cx.querySelector("[data-foto-arq]").onchange = (e) => ler(e.target); cx.querySelector("[data-foto-cam]").onchange = (e) => ler(e.target);
+    tirar.onclick = () => por("");
   });
 
   P.opcoesHtml = (c, ops, v) => `${c.vazio !== false ? `<option value="">${esc(c.vazio || "—")}</option>` : ""}${ops.map(([ ov, ol ]) => `<option value="${esc(ov)}" ${String(ov) === String(v ?? "") ? "selected" : ""}>${esc(ol)}</option>`).join("")}`;

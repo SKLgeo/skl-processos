@@ -128,6 +128,7 @@
     const itens = lista.slice().sort((a, b) => ordem.indexOf(P.segmentoDe(a)) - ordem.indexOf(P.segmentoDe(b)));
     document.querySelector("#escolhaView h2").textContent = "Escolha o sistema";
     document.querySelector(".escolha-cartao").classList.add("vitrine");
+    document.getElementById("escolhaView").classList.add("escolha-skl"); // cores padrão da SKL (azul-marinho e dourado)
     return itens.map((x) => { const s = SEG[P.segmentoDe(x)];
       return `<button type="button" data-esc="${esc(x.id)}" class="vitrine-cartao"><span class="vitrine-icone">${s.icone}</span>
         <span><strong>${esc(s.titulo)}</strong><small>${esc(s.desc)}</small><em>${esc(x.nome)}</em></span></button>`; }).join("");

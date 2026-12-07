@@ -28,6 +28,7 @@
   const total = (o) => o.calculo ? calcular(o) : (o.itens || []).reduce((s, i) => s + Number(i.valor || 0), 0);
   const medidaTxt = (l) => { const un = P.R.unidadeItem?.[l.unidade] || l.unidade || ""; const m = l.medida ? `${P.numero(l.medida)} ${un}` : "";
     return [ m, Number(l.quantidade || 1) !== 1 ? `× ${P.numero(l.quantidade)}` : "" ].filter(Boolean).join(" "); };
+  const fotoDe = (l) => P.fotoUrl?.(l.produto_id ? P.porId("produtos", l.produto_id)?.foto : l.item_id ? P.porId("catalogo", l.item_id)?.foto : "") || "";
   const nomeCliente = (o) => P.porId("pessoas", o.cliente_id)?.nome || o.cliente_nome || "—";
   const nomeImovel = (o) => { const i = P.porId("imoveis", o.imovel_id); return i ? `${i.denominacao}${i.municipio ? " — " + i.municipio : ""}` : (o.imovel_texto || ""); };
 
@@ -99,7 +100,7 @@
           <input data-k="quantidade" type="number" step="any" min="0" title="Quantidade (quantas vezes)" value="${l.quantidade ?? 1}" ${dis}>
           <input data-k="preco_final" type="number" step="0.01" title="Valor final da linha (em branco = calculado)" placeholder="${esc(P.moeda(l.preco_calc || 0))}" value="${l.preco_final ?? ""}" ${dis}>
           ${pode ? `<button type="button" class="x" data-rmc="${i}" title="Tirar">×</button>` : ""}</div>
-          ${ref ? `<div class="orc-calc-info"><span>${esc(un)} · calculado: <strong>${esc(P.moeda(l.preco_calc))}</strong>${vc ? ` · custo ${esc(P.moeda(l.custo))}` : ""}${l.preco_final != null && l.preco_final !== "" ? " · <em>valor ajustado</em>" : ""}</span>
+          ${ref ? `<div class="orc-calc-info">${fotoDe(l) ? `<img class="orc-calc-foto" src="${esc(fotoDe(l))}" alt="">` : ""}<span>${esc(un)} · calculado: <strong>${esc(P.moeda(l.preco_calc))}</strong>${vc ? ` · custo ${esc(P.moeda(l.custo))}` : ""}${l.preco_final != null && l.preco_final !== "" ? " · <em>valor ajustado</em>" : ""}</span>
             <details><summary>ver os ${(l.componentes || []).length} itens da conta</summary><ul>${(l.componentes || []).map((c) => `<li>${esc(P.numero(c.qtd))} ${esc(P.R.unidadeItem?.[c.unidade] || c.unidade)} — ${esc(c.nome)}: ${esc(P.moeda(c.preco))}</li>`).join("")}</ul></details>
             ${alug.map((f) => f.c.qtd > f.livre ? `<span class="txt-alerta">⚠ ${esc(f.c.nome)}: precisa de ${f.c.qtd}, ${Math.max(0, f.livre) === 1 ? "livre" : "livres"} ${Math.max(0, f.livre)} de ${f.est}${ini ? " nesta data" : ""}${f.oc.proposta ? ` (+${f.oc.proposta} em outras propostas)` : ""}</span>`
               : ini ? `<span class="sub">✓ ${esc(f.c.nome)}: ${f.livre} ${f.livre === 1 ? "livre" : "livres"} de ${f.est} nesta data${f.oc.proposta ? ` (${f.oc.proposta} em outras propostas)` : ""}</span>` : "").join("")}</div>` : ""}`;
@@ -273,7 +274,7 @@
     // linha sem descrição (gravada incompleta): recalcula numa cópia, sem mexer no orçamento guardado
     if ((C.linhas || []).some((l) => !l.descricao && (l.produto_id || l.item_id))) { const c = { ...o, calculo: JSON.parse(JSON.stringify(C)) }; calcular(c); C = c.calculo; }
     const datas = o.data_inicio ? P.dataBR(o.data_inicio) + (o.data_fim && o.data_fim !== o.data_inicio ? " a " + P.dataBR(o.data_fim) : "") : "";
-    const linhas = (C.linhas || []).map((l) => `<tr><td><strong>${esc(l.descricao)}</strong>${l.descricao_cliente ? `<br><small>${esc(l.descricao_cliente)}</small>` : ""}</td>
+    const linhas = (C.linhas || []).map((l) => `<tr><td>${fotoDe(l) ? `<img class="doc-foto" src="${esc(fotoDe(l))}" alt="">` : ""}<strong>${esc(l.descricao)}</strong>${l.descricao_cliente ? `<br><small>${esc(l.descricao_cliente)}</small>` : ""}</td>
       <td>${esc(medidaTxt(l))}</td><td class="num">${esc(P.moeda(valorLinha(l)))}</td></tr>`).join("");
     const parc = (o.parcelas || []).map((x) => `<tr><td>${esc(x.descricao || "Parcela")}</td><td>${esc(x.vencimento ? P.dataBR(x.vencimento) : "")}</td><td class="num">${esc(P.moeda(x.valor))}</td></tr>`).join("");
     return `<div class="doc">${P.cabecalhoDoc()}
