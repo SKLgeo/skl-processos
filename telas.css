@@ -371,3 +371,114 @@ dialog.orc-dialog { width: min(900px, 97vw); }
 .escolha-skl .vitrine-cartao strong { color: #0a2a4a; }
 .escolha-skl .vitrine-cartao small, .escolha-skl .vitrine-cartao em { color: #5b6f82; }
 .escolha-skl .link-botao { color: #0a2a4a; }
+
+/* ---------- Cerimonial: ficha do evento, checklist e painel (evento.js) ---------- */
+.ev-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.ev-grade > .cartao { margin: 0; }
+.ev-resumo { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px 22px; align-items: start; }
+.ev-resumo .acoes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ev-data { background: var(--mata); color: var(--creme); border-radius: var(--raio); padding: 12px 18px; text-align: center; min-width: 150px; }
+.ev-data span { display: block; font-size: 12px; text-transform: capitalize; opacity: .85; }
+.ev-data strong { display: block; font-size: 24px; letter-spacing: .5px; }
+.ev-data em { display: block; font-style: normal; color: var(--dourado); font-weight: 600; }
+.ev-data small { display: block; opacity: .85; }
+.ev-data.perto { background: var(--terra); } .ev-data.hoje { background: var(--dourado); color: var(--mata-escuro); } .ev-data.hoje em { color: var(--mata-escuro); }
+.ev-data.passou { background: #6d7266; }
+.ev-info > div { margin-bottom: 6px; }
+.ev-homenageados { font-size: 20px; font-weight: 600; color: var(--mata); }
+.ev-prog .barra-prog { margin: 6px 0 2px; }
+.ev-prog small { color: var(--texto-suave); }
+.ev-status select { margin-left: 6px; }
+.ev-alerta { border-left: 4px solid var(--terra); }
+.ev-alerta ul { margin: 0; padding-left: 18px; }
+.ev-mini { align-self: center; }
+.cartao .pre { white-space: pre-wrap; }
+.selo.ev-tipo { background: #EFE4F3; color: #5B2C6F; }
+.selo.ev-st-confirmado, .selo.ev-st-planejamento { background: #E2E8F5; color: #2B4A7A; }
+.selo.ev-st-pronto, .selo.ev-st-concluido { background: #DCEFD5; color: #2F5E1E; }
+.selo.ev-st-em_execucao { background: var(--dourado); color: var(--mata-escuro); }
+.selo.ev-st-consulta, .selo.ev-st-proposta, .selo.ev-st-aguardando_contrato { background: #FBEBC8; color: #7A5208; }
+.selo.ev-st-cancelado, .selo.ev-st-arquivado { background: #EEE; color: #666; }
+.selo.ev-d { background: var(--mata); color: var(--creme); font-variant-numeric: tabular-nums; }
+.selo.ev-pri-alta { background: #FBEBC8; color: #7A5208; } .selo.ev-pri-urgente { background: #F6E1D6; color: var(--terra); }
+.ev-fase { margin: 16px 0 2px; font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--texto-suave); }
+.ev-lista li.ev-tarefa { grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; }
+.ev-lista li.ev-tarefa .check input { width: 20px; height: 20px; margin-top: 2px; }
+.ev-lista li.feita .titulo { text-decoration: line-through; opacity: .6; }
+.ev-lista li.cancelada { opacity: .5; }
+.ev-previa ul.ev-prev { margin: 4px 0 10px; padding-left: 18px; font-size: 14px; }
+.ev-painel { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.ev-painel > .cartao { margin: 0; }
+.ev-lista-eventos li { grid-template-columns: 74px minmax(0, 1fr); }
+.ev-linha-data { text-align: center; background: var(--trigo-claro); border-radius: 8px; padding: 6px 4px; }
+.ev-linha-data strong { display: block; font-size: 18px; color: var(--mata); }
+.ev-linha-data small { display: block; font-size: 11px; color: var(--texto-suave); }
+.ev-linha-data.perto { background: #F6E1D6; } .ev-linha-data.hoje { background: var(--dourado); }
+.ev-cal-cab { display: flex; align-items: center; justify-content: space-between; }
+.cartao h3 .ev-add { font-size: 14px; font-weight: 500; margin-left: 8px; }
+.ev-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.ev-cal-sem { text-align: center; font-size: 12px; color: var(--texto-suave); padding: 2px 0; }
+.ev-cal-dia { min-height: 62px; border: 1px solid var(--trigo-claro); border-radius: 6px; padding: 2px 3px; font-size: 12px; overflow: hidden; }
+.ev-cal-dia.vazio { border: 0; }
+.ev-cal-dia > span { color: var(--texto-suave); }
+.ev-cal-dia.hoje { border-color: var(--dourado); background: #FFF8E4; }
+.ev-cal-dia.varios { border-color: var(--terra); }
+.ev-cal-ev { display: block; width: 100%; text-align: left; border: 0; border-radius: 4px; margin-top: 2px; padding: 1px 4px; font-size: 11px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; background: #E2E8F5; color: #2B4A7A; }
+.ev-cal-ev.ev-st-pronto, .ev-cal-ev.ev-st-concluido { background: #DCEFD5; color: #2F5E1E; }
+.ev-cal-ev.ev-st-consulta, .ev-cal-ev.ev-st-proposta, .ev-cal-ev.ev-st-aguardando_contrato { background: #FBEBC8; color: #7A5208; }
+@media (max-width: 900px) { .ev-painel { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .ev-resumo { grid-template-columns: minmax(0, 1fr); }
+  .ev-data { min-width: 0; }
+  .ev-cal-dia { min-height: 44px; }
+  .ev-cal-ev { font-size: 0; height: 8px; padding: 0; }
+}
+
+/* ---------- Cerimonial: roteiro do dia e modo execução (roteiro.js) ---------- */
+.rt-cab { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.rt-cab .acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.rt-lista { list-style: none; margin: 0 0 10px; padding: 0; }
+.rt-item { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--borda); align-items: start; }
+.rt-hora { font-weight: 700; color: var(--mata); font-size: 17px; }
+.rt-hora small { display: block; font-weight: 400; font-size: 12px; color: var(--texto-suave); }
+.rt-corpo .titulo { font-weight: 600; }
+.rt-instr { font-style: italic; }
+.rt-item.rt-feito .titulo { color: var(--texto-suave); text-decoration: line-through; }
+.rt-item.rt-cancelado { opacity: .5; }
+.rt-item.rt-interno { background: #FBF7EA; }
+.selo.rt-selo-interno { background: #EFE7D2; color: #6A5A2E; }
+.selo.rt-st-em_andamento { background: var(--dourado); color: var(--mata-escuro); }
+.selo.rt-st-feito { background: #DCEFD5; color: #2F5E1E; }
+.selo.rt-st-cancelado { background: #eee; color: #666; }
+.rt-doc td:first-child { white-space: nowrap; font-weight: 700; }
+body.rt-exec-aberto { overflow: hidden; }
+.rt-exec { position: fixed; inset: 0; z-index: 900; background: var(--mata-escuro); color: var(--creme); overflow-y: auto; padding: 16px max(16px, env(safe-area-inset-left)) 40px; }
+.rt-exec-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+.rt-exec-topo small { display: block; opacity: .8; }
+.rt-exec-topo strong { font-size: 40px; letter-spacing: 1px; color: var(--dourado); }
+.rt-aviso-dia { color: var(--trigo); }
+.rt-exec-cartao { background: rgba(255,255,255,.08); border-radius: var(--raio); padding: 14px 16px; margin-bottom: 12px; max-width: 760px; }
+.rt-exec-cartao.agora { background: var(--creme); color: var(--texto); border-left: 6px solid var(--dourado); }
+.rt-exec-cartao > span { display: block; font-size: 13px; text-transform: uppercase; letter-spacing: .5px; opacity: .85; }
+.rt-exec-cartao > strong { display: block; font-size: 22px; margin: 4px 0; }
+.rt-exec-cartao .sub { color: inherit; opacity: .85; }
+.rt-atraso { color: #E06C3C; }
+.rt-exec-botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.rt-exec-botoes button { min-height: 48px; font-size: 16px; }
+.rt-exec .botao { color: var(--texto); }
+.rt-exec-contatos { margin: 0 0 12px; max-width: 760px; }
+.rt-exec-contatos summary { cursor: pointer; padding: 8px 0; font-weight: 600; color: var(--trigo); }
+.rt-exec-contatos a { display: block; margin: 6px 0; text-align: left; }
+.rt-exec h4 { margin: 18px 0 6px; color: var(--trigo); }
+.rt-exec-lista { list-style: none; margin: 0; padding: 0; max-width: 760px; }
+.rt-exec-lista li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto auto; gap: 8px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.12); align-items: center; }
+.rt-exec-lista li.rt-feito { opacity: .55; }
+.rt-exec-lista li.rt-em_andamento { color: var(--dourado); font-weight: 700; }
+.rt-exec-lista li.rt-atrasado span:nth-child(3) { color: #E06C3C; }
+.rt-exec .link-botao { color: var(--trigo); }
+@media (max-width: 560px) {
+  .rt-item { grid-template-columns: 52px minmax(0, 1fr); }
+  .rt-item > .link-botao { grid-column: 2; justify-self: start; }
+  .rt-exec-topo strong { font-size: 32px; }
+}

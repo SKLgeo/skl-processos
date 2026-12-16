@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://*.supabase.co; connect-src https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="theme-color" content="#1B1F3B">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Meu treino</title>
+  <link rel="icon" href="icone.png">
+  <link rel="apple-touch-icon" href="icone-512.png">
+  <link rel="stylesheet" href="aluno.css">
+</head>
+<body>
+  <header class="al-topo">
+    <img id="logo" src="icone.png" alt="">
+    <div class="al-topo-txt"><span id="nomeAcademia">Academia</span><strong id="saudacao">Olá!</strong></div>
+    <button type="button" id="btInstalar" class="al-instalar" hidden>Instalar</button>
+  </header>
+  <main id="conteudo"><div class="al-carregando"><span></span>Carregando…</div></main>
+  <nav class="al-nav" id="nav" hidden>
+    <button type="button" data-tela="treino" class="ativo"><i>🏋️</i>Treino</button>
+    <button type="button" data-tela="aulas"><i>📅</i>Aulas</button>
+    <button type="button" data-tela="evolucao"><i>📈</i>Evolução</button>
+    <button type="button" data-tela="pagamentos" id="navPag"><i>💳</i>Pagamentos</button>
+    <button type="button" data-tela="perfil"><i>👤</i>Perfil</button>
+  </nav>
+  <div id="toast" class="al-toast" hidden></div>
+  <div id="areaRecibo"></div>
+  <script src="config.js"></script>
+  <script src="aluno.js"></script>
+</body>
+</html>

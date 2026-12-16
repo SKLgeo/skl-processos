@@ -108,3 +108,12 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--dourado); o
 
 .toast:not([hidden]) { display: block; position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--mata); color: var(--creme); padding: 11px 18px; border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.25); z-index: 50; max-width: 90vw; }
 
+
+/* detalhes do pagamento (maquininha-ler.js) */
+.pag-det{margin:2px 0 4px;border:1px dashed #cfd8cf;border-radius:10px;padding:6px 10px}
+.pag-det summary{cursor:pointer;font-weight:600}.pag-det summary small{font-weight:400;opacity:.7}
+.pag-det-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
+.pag-det-grade label{display:grid;gap:3px;font-size:13px}
+.pag-det-grade input,.pag-det-grade select{width:100%}
+.pag-det-grade[hidden],.pag-det-dica[hidden],.pag-det [data-pag-so][hidden]{display:none!important}
+.pag-det-dica{margin:8px 0 2px;opacity:.7;font-size:13px}

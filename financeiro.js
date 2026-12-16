@@ -43,8 +43,8 @@
       <div class="cartao"><div class="tabela-rol"><table class="tabela"><thead><tr><th>Processo / cliente</th><th>Descrição</th><th>Vencimento</th><th>Valor</th><th>Situação</th><th></th></tr></thead><tbody>
       ${lista.map((r) => `<tr><td><a href="#" data-a="proc" data-id="${r.projeto_id}">${esc(nomeProj(r.projeto_id))}</a><br><small>${esc(P.clienteDe(P.porId("projetos", r.projeto_id))?.nome || "")}</small></td>
         <td>${esc(r.descricao)}</td><td class="${r.situacao === "aberto" && r.vencimento && r.vencimento < P.hojeISO() ? "txt-alerta" : ""}">${esc(P.dataBR(r.vencimento))}</td><td>${esc(P.moeda(r.valor))}</td>
-        <td>${r.situacao === "recebido" ? `Recebido ${esc(P.dataBR(r.recebido_em))}` : esc(r.situacao === "aberto" ? "A receber" : "Cancelado")}</td>
-        <td>${gerir ? `${r.situacao === "aberto" ? `<button type="button" class="botao pequeno" data-a="baixar" data-id="${r.id}">✓ Recebi</button> ` : ""}<button type="button" class="link-botao" data-a="editarParcela" data-id="${r.id}">editar</button>` : ""}${P.extRecebivel ? P.extRecebivel(r) : ""}</td></tr>`).join("") || `<tr><td colspan="6">${P.vazio("Nada aqui.")}</td></tr>`}
+        <td>${r.situacao === "recebido" ? `Recebido ${esc(P.dataBR(r.recebido_em))}${r.forma || r.pagamento_info ? `<br><small>${esc([ P.nomeForma ? P.nomeForma(r.forma) : r.forma, window.SKLPagamento && r.pagamento_info ? window.SKLPagamento.resumo(r.pagamento_info) : "" ].filter(Boolean).join(" · "))}</small>` : ""}` : esc(r.situacao === "aberto" ? "A receber" : "Cancelado")}</td>
+        <td>${gerir ? `${r.situacao === "aberto" ? `<button type="button" class="botao pequeno" data-a="baixar" data-id="${r.id}">✓ Recebi</button> ` : `<button type="button" class="link-botao" data-a="detPag" data-id="${r.id}">detalhes</button> `}<button type="button" class="link-botao" data-a="editarParcela" data-id="${r.id}">editar</button>` : ""}${P.extRecebivel ? P.extRecebivel(r) : ""}</td></tr>`).join("") || `<tr><td colspan="6">${P.vazio("Nada aqui.")}</td></tr>`}
       </tbody></table></div></div>`;
   }
   function custas() {
@@ -105,6 +105,7 @@
           case "novaParcela": return P.formRecebivel(null);
           case "editarParcela": return P.formRecebivel(P.porId("recebiveis", id).projeto_id, P.porId("recebiveis", id));
           case "baixar": return P.formBaixa(P.porId("recebiveis", id));
+          case "detPag": return P.formDetalhesPagamento(P.porId("recebiveis", id));
           case "novaCusta": return P.formCusta(null);
           case "editarCusta": return P.formCusta(null, P.porId("custas", id));
           case "reembolsado": { const c = P.porId("custas", id); await P.salvar("custas", { id: c.id, version: c.version, reembolsado_em: P.hojeISO() }); return P.redesenhar(); }

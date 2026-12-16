@@ -107,6 +107,22 @@
       if (r) { it.escolha = r.id; usados.add(r.id); }
     }
   }
+  // crédito sem parcela que bate com a soma dos líquidos previstos da maquininha (aba Maquininha) = depósito da maquininha
+  async function acharDepositosMaq(itens) {
+    if (!window.SKLMaquininhaLer || !P.funcao("maquininha")) return;
+    const sem = itens.filter((i) => !i.ja && i.valor > 0 && !i.escolha && !i.sugestao);
+    if (!sem.length) return;
+    const { data } = await P.sb.from("proc_maquininha_vendas").select("id, recebimentos").eq("escritorio_id", P.estado.escritorio.id).neq("situacao", "ignorada").limit(5000);
+    const recs = [];
+    (data || []).forEach((v) => (v.recebimentos || []).forEach((r, idx) => { if (!r.depositado_em) recs.push({ venda_id: v.id, idx, data: r.data, valor: Number(r.valor) }); }));
+    if (!recs.length) return;
+    const achados = window.SKLMaquininhaLer.acharDepositos(sem.map((i) => ({ chave: i.chave, data: i.data, valor: i.valor })), recs);
+    sem.forEach((i) => { const a = achados.get(i.chave); if (a) i.deposito = a; });
+    marcarMaq(itens);
+  }
+  function marcarMaq(itens) {
+    itens.forEach((i) => { if (i.deposito && !i.ja && !i.escolha) { i.escolha = "__maq"; i.motivo = `depósito da maquininha: ${i.deposito.length} recebimento(s) previsto(s) somam ${P.moeda(i.deposito.reduce((s, r) => s + Number(r.valor), 0))}`; } });
+  }
   const rotuloRec = (r) => { const p = P.porId("projetos", r.projeto_id); const c = clienteDoRec(r);
     return `${P.moeda(r.valor)} · ${r.descricao || "Parcela"}${r.vencimento ? " · vence " + P.dataBR(r.vencimento) : ""} · ${c?.nome || p?.titulo || ""}`; };
 
@@ -121,6 +137,7 @@
     }
     for (const it of itens) it.ja = ja.has(it.chave);
     casar(itens);
+    await acharDepositosMaq(itens);
     st = { arquivo: f.name, itens };
   }
 
@@ -143,7 +160,7 @@
         <p class="ajuda">Confira cada linha. "Ignorar" guarda a linha como vista (não é de cliente) e ela não volta na próxima importação. Saídas (débitos) não aparecem.</p>
         <div class="tabela-rol"><table class="tabela ext-tabela"><thead><tr><th>Data</th><th>Valor</th><th>Histórico do banco</th><th>Dar baixa em</th></tr></thead><tbody>
         ${creditos.map((it, i) => `<tr class="${it.ja ? "feito" : ""}"><td>${esc(P.dataBR(it.data))}</td><td>${esc(P.moeda(it.valor))}</td><td>${esc(it.descricao)}</td>
-          <td>${it.ja ? "Já lançado antes" : `<select data-ext="${i}"><option value="">— deixar para depois —</option><option value="__ignorar" ${it.escolha === "__ignorar" ? "selected" : ""}>Ignorar (não é de cliente)</option>
+          <td>${it.ja ? "Já lançado antes" : `<select data-ext="${i}"><option value="">— deixar para depois —</option><option value="__ignorar" ${it.escolha === "__ignorar" ? "selected" : ""}>Ignorar (não é de cliente)</option>${it.deposito ? `<option value="__maq" ${it.escolha === "__maq" ? "selected" : ""}>💳 Depósito da maquininha</option>` : ""}
             ${abertos.map((r) => `<option value="${r.id}" ${it.escolha === r.id ? "selected" : ""}>${esc(rotuloRec(r))}</option>`).join("")}</select>
             ${it.motivo ? `<div class="sub">${it.escolha && it.escolha !== "__ignorar" ? "✓ " : "⚠ "}${esc(it.motivo)}${!it.escolha && it.sugestao ? ` · sugestão: <button type="button" class="link-botao" data-usar="${i}">${esc(rotuloRec(it.sugestao))}</button>` : ""}</div>` : ""}`}</td></tr>`).join("")}
         </tbody></table></div>
@@ -157,7 +174,7 @@
         <div class="acoes"><label class="botao"><input type="file" id="extArquivo" accept=".ofx,.csv,.txt" hidden>📄 Escolher extrato</label></div></div>
       ${corpo}
       <div class="cartao"><h3>Últimas linhas lançadas</h3>${hist.length ? `<ul class="lista-itens">${hist.map((x) => `<li><div><div class="titulo">${esc(P.moeda(x.valor))} · ${esc(x.descricao || "")}</div>
-        <div class="sub">${esc(P.dataBR(x.data))} · ${x.acao === "baixar" ? "baixa de " + esc(P.porId("recebiveis", x.recebivel_id)?.descricao || "parcela") : "ignorada"} · ${esc(x.arquivo || "")}</div></div></li>`).join("")}</ul>` : P.vazio("Nada lançado pelo extrato ainda.")}</div>`;
+        <div class="sub">${esc(P.dataBR(x.data))} · ${x.acao === "baixar" ? "baixa de " + esc(P.porId("recebiveis", x.recebivel_id)?.descricao || "parcela") : x.acao === "maquininha" ? "💳 depósito da maquininha" : "ignorada"} · ${esc(x.arquivo || "")}</div></div></li>`).join("")}</ul>` : P.vazio("Nada lançado pelo extrato ainda.")}</div>`;
     el.querySelector("#extArquivo").onchange = async (e) => {
       const f = e.target.files?.[0]; if (!f) return;
       try { await lerArquivo(f); } catch (err) { P.toast(err.message || String(err)); }
@@ -169,20 +186,28 @@
     const fe = el.querySelector("#extFechar"); if (fe) fe.onclick = () => { st = null; render(aba, el); };
     const ok = el.querySelector("#extConfirmar");
     if (ok) ok.onclick = async () => {
-      const escolhidos = st.itens.filter((i) => i.valor > 0 && !i.ja && i.escolha);
+      const todosEsc = st.itens.filter((i) => i.valor > 0 && !i.ja && i.escolha);
+      const maq = todosEsc.filter((i) => i.escolha === "__maq"), escolhidos = todosEsc.filter((i) => i.escolha !== "__maq");
       const repetido = escolhidos.filter((i) => i.escolha !== "__ignorar").map((i) => i.escolha).find((id, k, a) => a.indexOf(id) !== k);
       if (repetido) { P.toast("A mesma parcela foi escolhida em duas linhas. Corrija antes de confirmar."); return; }
       ok.disabled = true; ok.textContent = "Lançando…";
       try {
-        const { data, error } = await P.sb.rpc("proc_conciliar_extrato", { p_escritorio: P.estado.escritorio.id, p_conta: conta || null, p_arquivo: st.arquivo,
+        let maqFeitos = 0;
+        if (maq.length) {
+          const r = await P.sb.rpc("proc_maquininha_depositos", { p_escritorio: P.estado.escritorio.id, p_arquivo: st.arquivo,
+            p_itens: maq.map((i) => ({ chave: i.chave, data: i.data, valor: i.valor, descricao: i.descricao, recebimentos: i.deposito.map((d) => ({ venda_id: d.venda_id, idx: d.idx })) })) });
+          if (r.error) throw r.error;
+          maqFeitos = r.data.feitos; maq.forEach((i) => { i.ja = true; });
+        }
+        const { data, error } = escolhidos.length ? await P.sb.rpc("proc_conciliar_extrato", { p_escritorio: P.estado.escritorio.id, p_conta: conta || null, p_arquivo: st.arquivo,
           p_itens: escolhidos.map((i) => ({ chave: i.chave, data: i.data, valor: i.valor, descricao: i.descricao,
-            recebivel_id: i.escolha === "__ignorar" ? null : i.escolha, acao: i.escolha === "__ignorar" ? "ignorar" : "baixar" })) });
+            recebivel_id: i.escolha === "__ignorar" ? null : i.escolha, acao: i.escolha === "__ignorar" ? "ignorar" : "baixar" })) }) : { data: { feitos: 0, itens: [] }, error: null };
         if (error) throw error;
         const falhas = (data.itens || []).filter((x) => !x.ok);
         for (const x of data.itens || []) { const it = st.itens.find((i) => i.chave === x.chave); if (it && x.ok) it.ja = true; }
         await P.carregar([ "recebiveis" ]);
-        casar(st.itens);
-        P.toast(`${data.feitos} linha(s) lançada(s).${falhas.length ? ` ${falhas.length} não entraram: ${P.msgErro(falhas[0].erro)}` : ""}`, 6000);
+        casar(st.itens); marcarMaq(st.itens);
+        P.toast(`${data.feitos} linha(s) lançada(s).${maqFeitos ? ` ${maqFeitos} depósito(s) da maquininha conferido(s).` : ""}${falhas.length ? ` ${falhas.length} não entraram: ${P.msgErro(falhas[0].erro)}` : ""}`, 6000);
       } catch (err) { P.toast(P.msgErro(err)); }
       render(aba, el);
     };

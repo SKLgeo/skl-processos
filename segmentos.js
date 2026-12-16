@@ -34,12 +34,21 @@
       exemplo: "Ex.: Aniversário de 15 anos — Salão Primavera",
       tipos: { decoracao: "Decoração", mobiliario: "Mobiliário", buffet: "Buffet e doces", som_luz: "Som e iluminação", locacao: "Locação de peças", outro: "Outro" },
     },
+    academia: {
+      titulo: "Academias e estúdios", icone: "🏋️", sub: "Gestão de academia",
+      desc: "Alunos, planos e mensalidades, aulas com reserva, ficha de treino, avaliação física e o app do aluno.",
+      processo: [ "matrícula", "matrículas" ], academia: true,
+      exemplo: "Ex.: Matrícula — Ana Souza",
+      tipos: { musculacao: "Musculação", funcional: "Funcional", pilates: "Pilates", outro: "Outro" },
+      papel: { administrador: "Gerência", tecnico: "Professor / personal", financeiro: "Recepção / financeiro", consulta: "Consulta" },
+    },
   };
   P.SEGMENTOS = SEG;
   P.segmentoDe = (E) => (E?.config?.segmento && SEG[E.config.segmento]) ? E.config.segmento : "agrimensura";
   P.seg = () => SEG[P.segmentoDe(P.estado.escritorio)];
   P.segCalculo = () => !!P.seg().calculo;
   P.segAgri = () => P.segmentoDe(P.estado.escritorio) === "agrimensura";
+  P.segAcademia = () => P.segmentoDe(P.estado.escritorio) === "academia";
 
   // ---------------- palavras da tela ----------------
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -84,7 +93,7 @@
 
   // chamado ao abrir um escritório (app.js). Devolve false quando a página precisa recarregar (troca de segmento).
   let aplicado = null;
-  const R0 = JSON.parse(JSON.stringify({ tipoServico: P.R.tipoServico, tipoComp: P.R.tipoComp, quemAge: P.R.quemAge, tipoCusta: P.R.tipoCusta }));
+  const R0 = JSON.parse(JSON.stringify({ tipoServico: P.R.tipoServico, tipoComp: P.R.tipoComp, quemAge: P.R.quemAge, tipoCusta: P.R.tipoCusta, papel: P.R.papel }));
   P.aplicarSegmento = (E) => {
     const chave = P.segmentoDe(E);
     if (aplicado && aplicado !== chave) { P.gravarLocal("skl_proc_escritorio", E.id); try { sessionStorage.setItem("skl_proc_vitrine_aberto", E.id); } catch { /* */ } location.reload(); return false; }
@@ -100,6 +109,11 @@
     if (chave === "eventos") delete P.R.tipoComp.producao;
     P.R.quemAge = { escritorio: "Empresa", cliente: "Cliente", fornecedor: "Fornecedor", terceiro: "Terceiro" };
     P.R.tipoCusta = { material: "Material", mao_obra: "Mão de obra terceirizada", frete: "Frete", deslocamento: "Deslocamento", terceirizado: "Terceirizado", outro: "Outro" };
+    if (s.papel) P.R.papel = { ...P.R.papel, ...s.papel };
+    if (chave === "academia") {
+      P.R.tipoComp = { aula_experimental: "Aula experimental", avaliacao: "Avaliação física", reuniao: "Reunião", manutencao: "Manutenção de aparelho", outro: "Outro" };
+      P.R.tipoCusta = { manutencao: "Manutenção", material: "Material", limpeza: "Limpeza", outro: "Outro" };
+    }
     ativas = regras(s);
     passar(document.body);
     obs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: [ "placeholder", "title", "aria-label" ] });
@@ -107,7 +121,8 @@
   };
   // o que some no segmento (menus e abas da ficha)
   P.segOculta = (nome) => P.segmentoDe(P.estado.escritorio) !== "agrimensura"
-    && [ "imoveis", "mapa", "protocolos", "assinaturas", "documentos" ].includes(nome);
+    && ([ "imoveis", "mapa", "protocolos", "assinaturas", "documentos" ].includes(nome)
+      || (P.segAcademia() && [ "processos", "pessoas" ].includes(nome))); // na academia: as matrículas ficam na tela Alunos
 
   document.addEventListener("skl-proc-entrou", () => {
     const sub = document.getElementById("nomeEscritorio"); if (sub) sub.textContent = P.seg().sub;

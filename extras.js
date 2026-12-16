@@ -19,12 +19,18 @@
     [ "importar", "Importar planilha", "Cadastra clientes, imóveis e processos de uma planilha de uma vez." ],
     [ "agenda_celular", "Agenda no celular", "Compromissos e prazos na agenda do Google ou do iPhone." ],
     [ "extrato", "Baixa pelo extrato do banco", "Lê o extrato (OFX ou CSV) e dá baixa nas parcelas que casam." ],
+    [ "cerimonial", "Cerimonial (ficha do evento e checklist)", "Ficha do evento com data, horários, locais e equipe, checklist com prazos contados da data (D-30, D-7…), painel de eventos e aviso de conflito de data." ],
+    // ramo academia (só aparecem nele)
+    [ "acad_fotos_aluno", "Fotos de evolução pelo app do aluno", "O aluno manda fotos de evolução ao professor pelo app (só com a autorização dele, na ciência da LGPD). Só a gerência e o professor veem." ],
+    [ "acad_peso_aluno", "Aluno informa o peso no app", "O aluno lança o próprio peso no app; aparece no gráfico marcado como “informado pelo aluno”." ],
+    [ "acad_reserva_portal", "Reserva de aulas pelo app", "O aluno reserva e cancela aulas pelo app (entra na lista de espera se a turma estiver cheia)." ],
+    [ "maquininha", "Relatório da maquininha de cartão", "Lê o relatório de vendas da maquininha (CSV ou Excel), dá baixa nas parcelas pagas no cartão, guarda taxa e líquido e reconhece o depósito no extrato." ],
   ];
   P.renderConfigFuncoes = (el) => {
     const f = P.estado.escritorio.funcoes || {};
     el.innerHTML = `<div class="cartao"><h3>Funções do sistema</h3>
       <p class="ajuda">Desligue o que o escritório não usa: some da tela de todos. Dá para ligar de novo quando quiser, nada se perde.</p>
-      <ul class="lista-funcoes">${FUNCOES.map(([ k, t, d ]) => `<li><label class="check"><input type="checkbox" data-funcao="${k}" ${f[k] === false ? "" : "checked"}>
+      <ul class="lista-funcoes">${FUNCOES.filter(([ k ]) => (k !== "cerimonial" || P.segmentoDe?.(P.estado.escritorio) === "eventos") && (!k.startsWith("acad_") || !!P.segAcademia?.())).map(([ k, t, d ]) => `<li><label class="check"><input type="checkbox" data-funcao="${k}" ${f[k] === false ? "" : "checked"}>
         <span><strong>${esc(t)}</strong><small>${esc(d)}</small></span></label></li>`).join("")}</ul></div>`;
     el.onchange = async (e) => {
       const c = e.target.closest("[data-funcao]"); if (!c) return;
@@ -188,7 +194,7 @@
       <h1 class="doc-titulo">RECIBO</h1><p class="doc-valor">${esc(P.moeda(valor))}</p>
       <p class="doc-texto">Recebemos de <strong>${esc(cli?.nome || "—")}</strong>${cli?.documento ? `, ${cli.tipo === "pj" ? "CNPJ" : "CPF"} ${esc(cli.documento)}` : ""},
         a importância de <strong>${esc(P.moeda(valor))}</strong> (${esc(extenso(valor))}), referente a <strong>${esc(r.descricao)}</strong>
-        ${p ? ` do processo <strong>${esc(p.codigo)} — ${esc(p.titulo)}</strong>` : ""}${r.forma ? `, pago por ${esc(({ pix: "PIX", transferencia: "transferência", dinheiro: "dinheiro", boleto: "boleto", cartao: "cartão", cheque: "cheque", deposito: "depósito" })[r.forma] || r.forma)}` : ""}.</p>
+        ${p ? ` do processo <strong>${esc(p.codigo)} — ${esc(p.titulo)}</strong>` : ""}${r.forma ? `, pago por ${esc(({ pix: "PIX", transferencia: "transferência", dinheiro: "dinheiro", boleto: "boleto", cartao: "cartão", cartao_credito: "cartão de crédito", cartao_debito: "cartão de débito", cheque: "cheque", deposito: "depósito" })[r.forma] || r.forma)}` : ""}${r.pagamento_info && window.SKLPagamento && window.SKLPagamento.resumo(r.pagamento_info, { publico: true }) ? ` (${esc(window.SKLPagamento.resumo(r.pagamento_info, { publico: true }))})` : ""}.</p>
       <p class="doc-texto">Para clareza, firmamos o presente recibo.</p>
       <p class="doc-local">${esc([ E.cidade, E.uf ].filter(Boolean).join("/") || "")}${E.cidade ? ", " : ""}${esc(new Date((r.recebido_em || P.hojeISO()) + "T12:00:00").toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" }))}.</p>
       <div class="doc-assinatura"><span></span>${esc(P.marcaAtual?.nome || E.nome)}${E.cnpj ? `<small>CNPJ ${esc(E.cnpj)}</small>` : ""}</div>

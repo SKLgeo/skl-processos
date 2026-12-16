@@ -3,7 +3,7 @@
 // configuracoes.js, tutoriais.js, busca.js) e se registra com P.pagina(...).
 (() => {
   "use strict";
-  const APP_VERSION = "1.4.1";
+  const APP_VERSION = "1.5.0";
   const CFG = window.SKL_PROC_CONFIG;
   const NO_PC = !!window.sklDesktop;
   const LINK = CFG.link || "";
@@ -145,13 +145,22 @@
     protocolos: "proc_protocolos", exigencias: "proc_exigencias", documentos: "proc_documentos", partes: "proc_partes",
     compromissos: "proc_compromissos", custas: "proc_custas", contas: "proc_contas", notas: "proc_notas", recebiveis: "proc_recebiveis",
     servico_docs: "proc_servico_docs", orcamentos: "proc_orcamentos", catalogo: "proc_catalogo", produtos: "proc_produtos",
+    eventos: "proc_eventos", evento_modelos: "proc_evento_modelos", evento_roteiro: "proc_evento_roteiro",
+    // ramo academia (só carregadas quando o segmento é academia; as fotos de evolução são lidas pela própria tela, sob demanda)
+    acad_alunos: "proc_acad_alunos", acad_planos: "proc_acad_planos", acad_saude: "proc_acad_saude", acad_avaliacoes: "proc_acad_avaliacoes",
+    acad_exercicios: "proc_acad_exercicios", acad_treinos: "proc_acad_treinos", acad_treino_registros: "proc_acad_treino_registros",
+    acad_turmas: "proc_acad_turmas", acad_reservas: "proc_acad_reservas", acad_aparelhos: "proc_acad_aparelhos", acad_manutencoes: "proc_acad_manutencoes",
   };
+  const DESDE = { acad_reservas: 120, acad_treino_registros: 180 }; // tabelas que crescem: só os últimos N dias
+  const usaTabela = (n) => !n.startsWith("acad_") || !!P.segAcademia?.();
   const FINANCEIRAS = new Set([ "contas", "notas", "recebiveis" ]);
   async function lerTabela(nome) {
     if (FINANCEIRAS.has(nome) && !P.pode("ver_financeiro")) return [];
     const todos = []; const passo = 1000;
     for (let de = 0; de < 50000; de += passo) {
-      const { data, error } = await sb.from(TABELAS[nome]).select("*").eq("escritorio_id", P.estado.escritorio.id).range(de, de + passo - 1);
+      let q = sb.from(TABELAS[nome]).select("*").eq("escritorio_id", P.estado.escritorio.id);
+      if (DESDE[nome]) q = q.gte("data", P.somarDias(P.hojeISO(), -DESDE[nome]));
+      const { data, error } = await q.range(de, de + passo - 1);
       if (error) throw error;
       todos.push(...data);
       if (data.length < passo) break;
@@ -159,7 +168,7 @@
     return todos;
   }
   P.carregar = async (nomes) => {
-    const lista = nomes || Object.keys(TABELAS);
+    const lista = (nomes || Object.keys(TABELAS)).filter(usaTabela);
     const res = await Promise.all(lista.map(lerTabela));
     lista.forEach((n, i) => { P.dados[n] = res[i]; });
     indexar();
@@ -182,6 +191,7 @@
     FUNCAO_DESLIGADA: "Esta função está desligada (Configurações → Funções).", JA_LANCADO: "Essa linha do extrato já foi lançada antes.",
     JA_RECEBIDO: "Essa parcela já estava recebida.", MUITAS_LINHAS: "Planilha grande demais: envie até 2.000 linhas por vez.",
     MUITOS_ITENS: "Extrato grande demais: até 500 linhas por vez.", SEM_TITULO: "Linha sem título do processo.",
+    EQUIPE_INVALIDA: "Escolha a equipe entre as pessoas desta empresa.", EVENTO_SEM_HORARIO: "Preencha o horário de início do evento primeiro.", DADOS_INVALIDOS: "Confira os dados: algum campo está inválido.",
   };
   P.msgErro = (e) => {
     const m = String(e?.message || e?.erro || e || "");
@@ -205,7 +215,7 @@
   P.excluir = async (tabela, id, recarregar) => {
     const { error } = await sb.rpc("proc_excluir", { p_tabela: tabela, p_id: id });
     if (error) throw new Error(P.msgErro(error));
-    await P.carregar(recarregar || Object.keys(TABELAS));
+    await P.carregar(recarregar);
   };
   P.anotar = async (projetoId, texto, servicoId) => {
     const { error } = await sb.rpc("proc_anotar", { p_projeto: projetoId, p_texto: texto, p_servico: servicoId || null });
@@ -226,6 +236,7 @@
     d.className = "form-dialog";
     const html = campos.map((c) => {
       if (c.tipo === "titulo") return `<h3 class="form-secao">${esc(c.rotulo)}</h3>`;
+      if (c.tipo === "pagamento") return `<div class="campo inteira" data-pagbox="${esc(c.id)}">${window.SKLPagamento ? window.SKLPagamento.html(valores[c.id] || null, {}) : ""}</div>`;
       let v = valores[c.id]; if (v == null) v = c.padrao ?? "";
       const req = c.obrig ? "required" : "";
       const larg = c.largura === "inteira" || c.tipo === "textarea" ? "inteira" : "";
@@ -261,6 +272,13 @@
       </footer></form>`;
     document.body.appendChild(d);
     P.ligarFotos(d);
+    // detalhes do pagamento (opcionais): mostra só os campos da forma escolhida
+    for (const c of campos.filter((x) => x.tipo === "pagamento")) {
+      const box = d.querySelector(`[data-pagbox="${c.id}"]`), fsel = d.querySelector(`[name="${c.formaDe || "forma"}"]`);
+      const atualizar = () => window.SKLPagamento && window.SKLPagamento.mostrar(box, fsel ? fsel.value : "");
+      if (fsel) fsel.addEventListener("change", atualizar);
+      atualizar();
+    }
     // lista que depende de outro campo (ex.: imóveis do cliente escolhido), com "Mostrar todos…"
     for (const c of campos.filter((x) => x.dependeDe && x.opcoesPor)) {
       const pai = d.querySelector(`[name="${c.dependeDe}"]`), filho = d.querySelector(`select[name="${c.id}"]`);
@@ -282,6 +300,7 @@
       const f = e.target; const out = {};
       for (const c of campos) {
         if (c.tipo === "titulo") continue;
+        if (c.tipo === "pagamento") { out[c.id] = window.SKLPagamento ? window.SKLPagamento.ler(d.querySelector(`[data-pagbox="${c.id}"]`), null) : null; continue; }
         const el = f.elements[c.id];
         if (c.tipo === "avisos" || c.tipo === "checks") {
           const chaves = [ ...f.querySelectorAll(`input[name="${c.id}"]:checked`) ].map((i) => i.value);
@@ -363,13 +382,15 @@
     [ "agenda", "Agenda" ], [ "financeiro", "Financeiro" ], [ "tutoriais", "Tutoriais" ], [ "config", "Configurações" ],
   ];
   // telas que dependem de uma função ligada: [nome no menu, depois de qual item, função]
-  const MENU_EXTRA = { orcamentos: [ "Orçamentos", "processos", "orcamentos" ], catalogo: [ "Preços", "processos", "__calculo" ], mapa: [ "Mapa", "imoveis", "mapa" ], indicadores: [ "Indicadores", "financeiro", "indicadores" ] };
+  const MENU_EXTRA = { eventos: [ "Painel de eventos", "hoje", "__cerimonial" ], orcamentos: [ "Orçamentos", "processos", "orcamentos" ], catalogo: [ "Preços", "processos", "__calculo" ], mapa: [ "Mapa", "imoveis", "mapa" ], indicadores: [ "Indicadores", "financeiro", "indicadores" ],
+    alunos: [ "Alunos", "hoje", "__academia" ], aulas: [ "Aulas e turmas", "hoje", "__academia" ], treinos: [ "Treinos", "hoje", "__academia" ],
+    aparelhos: [ "Aparelhos", "agenda", "__academia" ], planos: [ "Planos", "financeiro", "__academia" ] };
   P.pagina = (nome, def) => { P.paginas[nome] = def; };
   function montarMenu() {
     const itens = [];
     for (const it of MENU) {
       itens.push(it);
-      for (const [ n, [ t, depois, f ] ] of Object.entries(MENU_EXTRA)) if (depois === it[0] && P.paginas[n] && (f === "__calculo" ? P.segCalculo?.() : P.funcao(f))) itens.push([ n, t ]);
+      for (const [ n, [ t, depois, f ] ] of Object.entries(MENU_EXTRA)) if (depois === it[0] && P.paginas[n] && (f === "__calculo" ? P.segCalculo?.() : f === "__cerimonial" ? P.segCerimonial?.() : f === "__academia" ? P.segAcademia?.() : P.funcao(f))) itens.push([ n, t ]);
     }
     $("menu").innerHTML = itens.filter(([ n ]) => !P.segOculta?.(n)).filter(([ n ]) => n !== "financeiro" || P.pode("ver_financeiro") || P.pode("lancar_custas"))
       .map(([ n, t ]) => `<button type="button" data-pagina="${n}">${t}</button>`).join("");
@@ -414,7 +435,8 @@
     if (canal) sb.removeChannel(canal);
     const E = P.estado.escritorio.id;
     canal = sb.channel("proc-" + E);
-    for (const t of Object.values(TABELAS)) {
+    for (const [ n, t ] of Object.entries(TABELAS)) {
+      if (!usaTabela(n)) continue;
       canal.on("postgres_changes", { event: "*", schema: "public", table: t, filter: `escritorio_id=eq.${E}` }, () => agendarAtualizacao());
     }
     canal.subscribe((st) => {

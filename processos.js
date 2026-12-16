@@ -196,6 +196,7 @@
 
   // segmentos sem cadastro de imóveis: local (e data do evento) vêm do orçamento que abriu o pedido
   function linhaLocalDoOrcamento(p) {
+    const doEvento = P.linhaLocalEvento ? P.linhaLocalEvento(p) : ""; if (doEvento) return doEvento;
     const o = (P.dados.orcamentos || []).find((x) => x.projeto_id === p.id);
     const datas = o?.data_inicio ? P.dataBR(o.data_inicio) + (o.data_fim && o.data_fim !== o.data_inicio ? " a " + P.dataBR(o.data_fim) : "") : "";
     return `<div><span>Local${datas ? " · data" : ""}</span>${esc(o?.imovel_texto || "—")}${datas ? " · " + esc(datas) : ""}${o ? ` · <a href="#" data-a="verOrc" data-id="${o.id}">orçamento nº ${o.numero}</a>` : ""}</div>`;
@@ -203,8 +204,10 @@
   function renderFicha(el, id, aba) {
     const p = P.porId("projetos", id);
     if (!p) { el.innerHTML = `<button type="button" class="link-botao" data-voltar>‹ Processos</button>${P.vazio("Processo não encontrado (pode ter sido excluído).")}`; el.querySelector("[data-voltar]").onclick = () => P.ir("processos"); return; }
-    aba = aba || abaPadrao();
-    if (P.segOculta?.(aba)) aba = "servicos";
+    // abas extras de outros módulos (ex.: evento.js no ramo eventos): [[chave, título, desenhar(corpo, p, servs)]]
+    const extras = P.abasFichaExtra ? P.abasFichaExtra(p) : [];
+    aba = aba || (extras.length ? extras[0][0] : abaPadrao());
+    if (P.segOculta?.(aba) || ![ ...extras, ...ABAS ].some(([ k ]) => k === aba)) aba = extras.length ? extras[0][0] : "servicos";
     const cli = P.clienteDe(p); const imvs = P.imoveisDoProjeto(p.id); const servs = P.servicosDoProjeto(p.id);
     const sids = new Set(servs.map((s) => s.id));
     const nPend = (P.dados.pendencias || []).filter((x) => x.projeto_id === p.id && x.situacao === "aberta").length;
@@ -235,10 +238,11 @@
           ${extraFicha}
         </div>
       </div>
-      <div class="abas">${ABAS.filter(([ k ]) => !P.segOculta?.(k)).filter(([ k ]) => k !== "financeiro" || P.pode("ver_financeiro") || P.pode("lancar_custas")).map(([ k, t ]) => `<button type="button" data-aba="${k}" class="${k === aba ? "ativo" : ""}">${t}${contagem[k] ? ` <span class="contador">${contagem[k]}</span>` : ""}</button>`).join("")}</div>
+      <div class="abas">${[ ...extras.map(([ k, t ]) => [ k, t ]), ...ABAS ].filter(([ k ]) => !P.segOculta?.(k)).filter(([ k ]) => k !== "financeiro" || P.pode("ver_financeiro") || P.pode("lancar_custas")).map(([ k, t ]) => `<button type="button" data-aba="${k}" class="${k === aba ? "ativo" : ""}">${t}${contagem[k] ? ` <span class="contador">${contagem[k]}</span>` : ""}</button>`).join("")}</div>
       <div id="fichaAba"></div>`;
     const corpo = el.querySelector("#fichaAba");
     const abas = { servicos: abaServicos, pendencias: abaPendencias, protocolos: abaProtocolos, assinaturas: abaAssinaturas, documentos: abaDocumentos, financeiro: abaFinanceiro, historico: abaHistorico };
+    for (const [ k, , fn ] of extras) abas[k] = fn;
     (abas[aba] || abaServicos)(corpo, p, servs);
 
     el.onclick = async (e) => {
@@ -636,11 +640,26 @@
     titulo: "Registrar recebimento", subtitulo: `${x.descricao} · ${P.moeda(x.valor)}`, campos: [
       { id: "recebido_em", rotulo: "Recebido em", tipo: "date", obrig: true },
       { id: "valor_recebido", rotulo: "Valor recebido (R$)", tipo: "number", passo: "0.01", obrig: true },
-      { id: "forma", rotulo: "Forma", placeholder: "PIX, transferência…" },
+      { id: "forma", rotulo: "Forma", tipo: "select", vazio: false, opcoes: () => P.formasPagamento(x.forma) },
       { id: "conta_id", rotulo: "Conta", tipo: "select", opcoes: () => (P.dados.contas || []).filter((c) => c.ativo).map((c) => [ c.id, c.nome ]) },
+      { id: "pagamento_info", tipo: "pagamento", rotulo: "" },
     ],
-    valores: { recebido_em: P.hojeISO(), valor_recebido: x.valor, forma: "PIX" }, salvarTexto: "Recebido",
+    valores: { recebido_em: P.hojeISO(), valor_recebido: x.valor, forma: x.forma || "pix", pagamento_info: x.pagamento_info }, salvarTexto: "Recebido",
     aoSalvar: (v) => P.salvar("recebiveis", { ...v, id: x.id, version: x.version, situacao: "recebido" }),
+  }).then(() => P.redesenhar());
+  // formas de pagamento (código guardado em proc_recebiveis.forma); um valor antigo fora da lista continua aparecendo
+  P.FORMAS_PG = [ [ "pix", "PIX" ], [ "cartao_credito", "Cartão de crédito" ], [ "cartao_debito", "Cartão de débito" ], [ "boleto", "Boleto" ],
+    [ "transferencia", "Transferência" ], [ "deposito", "Depósito" ], [ "dinheiro", "Dinheiro" ], [ "cheque", "Cheque" ], [ "cartao", "Cartão" ] ];
+  P.formasPagamento = (atual) => { const l = P.FORMAS_PG.filter(([ k ]) => k !== "cartao" || atual === "cartao"); if (atual && !l.some(([ k ]) => k === atual)) l.push([ atual, atual ]); return l; };
+  P.nomeForma = (f) => (P.FORMAS_PG.find(([ k ]) => k === f) || [])[1] || f || "";
+  // detalhes do pagamento de uma parcela já recebida (banco, bandeira, NSU...)
+  P.formDetalhesPagamento = (x) => P.form({
+    titulo: "Detalhes do pagamento", subtitulo: `${x.descricao} · ${P.moeda(x.valor_recebido ?? x.valor)} · recebido ${P.dataBR(x.recebido_em)}`, campos: [
+      { id: "forma", rotulo: "Forma", tipo: "select", vazio: false, opcoes: () => P.formasPagamento(x.forma) },
+      { id: "pagamento_info", tipo: "pagamento", rotulo: "" },
+    ],
+    valores: { forma: x.forma || "pix", pagamento_info: x.pagamento_info },
+    aoSalvar: (v) => P.salvar("recebiveis", { id: x.id, version: x.version, forma: v.forma, pagamento_info: v.pagamento_info }),
   }).then(() => P.redesenhar());
   P.formCusta = (projetoId, x) => P.form({
     titulo: x ? "Editar custa" : "Nova custa / despesa do processo", campos: [

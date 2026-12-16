@@ -148,10 +148,11 @@
   function render(el, param) {
     if (param?.aba) { aba = param.aba; P.estado.param = null; }
     const abas = [ [ "computador", "Este computador" ], [ "avisos", "Avisos" ], [ "escritorio", "Escritório" ], [ "equipe", "Equipe" ], [ "modelos", "Modelos de etapas" ],
+      ...(P.segCerimonial?.() ? [ [ "checklists", "Checklists de eventos" ] ] : []),
       ...(P.pode("ver_financeiro") ? [ [ "contas", "Contas" ] ] : []),
       ...(P.pode("configurar") ? [ [ "funcoes", "Funções" ] ] : []),
       ...(P.pode("configurar") && P.funcao("importar") ? [ [ "importar", "Importar planilha" ] ] : []) ];
-    const ESPECIAIS = { avisos: P.renderConfigAvisos, funcoes: P.renderConfigFuncoes, importar: P.renderImportar };
+    const ESPECIAIS = { checklists: P.renderConfigChecklists, avisos: P.renderConfigAvisos, funcoes: P.renderConfigFuncoes, importar: P.renderImportar };
     if (!abas.some(([ k ]) => k === aba)) aba = "computador";
     el.innerHTML = `<div class="abas">${abas.map(([ k, t ]) => `<button type="button" data-aba="${k}" class="${k === aba ? "ativo" : ""}">${t}</button>`).join("")}</div>
       <div id="cfgCorpo">${ESPECIAIS[aba] ? "" : { computador, escritorio, equipe, modelos, contas }[aba]()}</div>`;
