@@ -1,0 +1,46 @@
+/* Página pública do QR-Code do aparelho (celular primeiro). Cores = marca da academia (aparelho.js troca --cor/--destaque). */
+:root { --cor: #1B1F3B; --cor-escura: #13162a; --cor-clara: #e8e9ee; --destaque: #FF6B2C; --destaque-claro: #ffe1d5;
+  --fundo: #F4F5F8; --texto: #1d2230; --suave: #6b7280; --borda: #e5e7eb; --raio: 18px; --sombra: 0 6px 20px rgba(20, 24, 40, .07); }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--fundo); color: var(--texto); font-size: 16px; line-height: 1.45; }
+[hidden] { display: none !important; }
+.ap-topo { display: flex; align-items: center; gap: 10px; padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+  background: linear-gradient(135deg, var(--cor), var(--cor-escura)); color: #fff; font-weight: 600; }
+.ap-topo img { width: 36px; height: 36px; border-radius: 10px; object-fit: contain; background: #fff; padding: 3px; }
+main { max-width: 640px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.ap-carregando { text-align: center; padding: 60px 0; color: var(--suave); }
+.ap-carregando span { display: block; width: 34px; height: 34px; margin: 0 auto 12px; border-radius: 50%; border: 3px solid var(--borda); border-top-color: var(--destaque); animation: gira .8s linear infinite; }
+@keyframes gira { to { transform: rotate(360deg); } }
+.ap-hero { display: flex; gap: 14px; align-items: center; background: #fff; border-radius: var(--raio); padding: 14px; box-shadow: var(--sombra); }
+.ap-hero img, .ap-hero-ic { width: 96px; height: 96px; border-radius: 14px; object-fit: cover; flex: 0 0 auto; background: var(--cor-clara); }
+.ap-hero-ic { display: grid; place-items: center; font-size: 44px; }
+.ap-hero h1 { margin: 2px 0 0; font-size: 23px; line-height: 1.15; color: var(--cor); }
+.ap-eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--destaque); font-weight: 700; }
+.ap-sub { margin: 4px 0 0; color: var(--suave); font-size: 14px; }
+.ap-cartao { background: #fff; border-radius: var(--raio); padding: 16px; box-shadow: var(--sombra); }
+.ap-cartao h2 { margin: 0 0 10px; font-size: 17px; color: var(--cor); }
+.ap-cartao p { margin: 0; }
+.ap-musc { font-size: 17px; font-weight: 600; }
+.ap-check, .ap-erros, .ap-seg ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ap-check li, .ap-erros li, .ap-seg li { position: relative; padding-left: 30px; }
+.ap-check li::before { content: "✓"; position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%; background: var(--cor-clara); color: var(--cor); font-size: 13px; font-weight: 700; display: grid; place-items: center; }
+.ap-erros li::before { content: "✕"; position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%; background: #fee2e2; color: #b91c1c; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+.ap-seg { background: #FFF7ED; border: 1px solid #FED7AA; }
+.ap-seg li::before { content: "!"; position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%; background: #F97316; color: #fff; font-size: 13px; font-weight: 800; display: grid; place-items: center; }
+.ap-passos { margin: 0; padding: 0; list-style: none; counter-reset: p; display: flex; flex-direction: column; gap: 10px; }
+.ap-passos li { counter-increment: p; position: relative; padding: 10px 12px 10px 50px; background: var(--fundo); border-radius: 12px; }
+.ap-passos li::before { content: counter(p); position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; border-radius: 50%; background: var(--destaque); color: #fff; font-weight: 800; display: grid; place-items: center; }
+.ap-resp { background: var(--cor-clara); }
+.ap-serie { border-left: 5px solid var(--destaque); }
+.ap-serie small { display: block; margin-top: 6px; color: var(--suave); }
+.ap-alerta { display: flex; gap: 12px; align-items: center; background: #FEF3C7; color: #78350F; }
+.ap-alerta.parado { background: #FEE2E2; color: #7F1D1D; }
+.ap-alerta span { font-size: 28px; }
+.ap-video { position: relative; display: block; padding: 0; overflow: hidden; text-decoration: none; }
+.ap-video img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.ap-video span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,.72); color: #fff; font-weight: 700; padding: 10px 18px; border-radius: 999px; }
+.ap-aviso { text-align: center; padding: 30px 18px; }
+.ap-aviso h1 { font-size: 20px; margin: 6px 0; }
+.ap-aviso-ic { font-size: 40px; }
+.ap-rodape { max-width: 640px; margin: 0 auto; padding: 4px 16px calc(24px + env(safe-area-inset-bottom)); color: var(--suave); font-size: 12.5px; text-align: center; }

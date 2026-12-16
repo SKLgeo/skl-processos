@@ -27,6 +27,8 @@
     LIMITE_SEMANA: "Você já chegou ao limite de aulas desta semana do seu plano.",
     LGPD_PENDENTE: "Antes, leia e dê ciência sobre os seus dados (aba Perfil).", FOTOS_NAO_ACEITAS: "Autorize as fotos de evolução no Perfil para enviar.",
     MUITOS_ENVIOS: "Você já enviou bastante hoje. Tente amanhã.", DADOS_INVALIDOS: "Confira os dados e tente de novo.",
+    MODALIDADE_NAO_MATRICULADO: "Você não está nesta modalidade: fale com o professor.", JA_LANCADO_PELO_PROFESSOR: "O professor já lançou o seu resultado deste WOD.",
+    LUGAR_OCUPADO: "Essa bike acabou de ser escolhida por outra pessoa. Escolha outra.",
   };
   const msg = (c) => ERROS[c] || "Não foi possível agora. Confira a internet e tente de novo.";
 
@@ -74,7 +76,7 @@
   let D = null; let tela = "treino"; let semana = null; let ocupado = false;
   const letraEscolhida = {};
   async function carregar(manter) {
-    let r; try { r = await ler(semana); } catch { r = { erro: "REDE" }; }
+    let r; try { [ r ] = await Promise.all([ ler(semana), carregarMod() ]); } catch { r = { erro: "REDE" }; }
     if (r?.erro) {
       if (r.erro === "LINK_INVALIDO") { try { localStorage.removeItem(CHAVE); } catch { /* */ } }
       if (!manter || !D) aviso(r.erro === "REDE" ? "Sem conexão" : "Não foi possível abrir", msg(r.erro));
@@ -94,6 +96,7 @@
     ({ treino: telaTreino, aulas: telaAulas, evolucao: telaEvolucao, pagamentos: telaPagamentos, perfil: telaPerfil }[tela] || telaTreino)(el);
     el.querySelectorAll("[data-largura]").forEach((x) => { x.style.width = x.dataset.largura + "%"; });
     el.querySelectorAll("[data-cor]").forEach((x) => { x.style.background = x.dataset.cor; });
+    el.querySelectorAll("[data-mcor]").forEach((x) => { if (x.dataset.mcor) x.style.borderLeftColor = x.dataset.mcor; });
   }
 
   // ---------------- treino ----------------
@@ -115,7 +118,7 @@
     const freq = D.frequencia || {};
     const resumo = `<section class="al-numeros"><div><strong>${freq.mes ?? 0}</strong><span>treinos e aulas no mês</span></div><div><strong>${freq.trinta ?? 0}</strong><span>nos últimos 30 dias</span></div>
       <div><strong>${proximaAula() || "—"}</strong><span>próxima aula</span></div></section>`;
-    if (!ts.length) { el.innerHTML = `${semLgpd}${resumo}<section class="al-cartao al-vazio"><div class="al-aviso-ic">🏋️</div><h2>Seu treino ainda não foi montado</h2><p>${D.aluno.professor ? `O(a) ${esc(D.aluno.professor)} vai montar a sua ficha.` : "Fale com um professor para montar a sua ficha."}</p></section>`; return; }
+    if (!ts.length) { el.innerHTML = `${semLgpd}${resumo}${modsHtml()}<section class="al-cartao al-vazio"><div class="al-aviso-ic">🏋️</div><h2>${(M?.modalidades || []).some((m) => m.tipo !== "musculacao") ? "Ficha de musculação ainda não montada" : "Seu treino ainda não foi montado"}</h2><p>${D.aluno.professor ? `O(a) ${esc(D.aluno.professor)} vai montar a sua ficha.` : "Fale com um professor para montar a sua ficha."}</p></section>`; return; }
     const t = ts[0];
     const L = letraEscolhida[t.id] || proximaDivisao(t);
     const d = (t.divisoes || []).find((x) => x.letra === L) || t.divisoes[0];
@@ -123,7 +126,7 @@
     const ck = lerChecks(t, d.letra);
     const total = (d.itens || []).length; const marcados = (d.itens || []).filter((_, i) => ck.has(i)).length;
     const venc = t.validade ? diasAte(t.validade) : null;
-    el.innerHTML = `${semLgpd}${resumo}
+    el.innerHTML = `${semLgpd}${resumo}${modsHtml()}
       <section class="al-treino-hero"><div><span class="al-eyebrow">${feito ? "Treino de hoje concluído ✓" : "Treino de hoje"}</span><h2>Treino ${esc(d.letra)}${d.nome ? ` · ${esc(d.nome)}` : ""}</h2>
         <small>${esc(t.nome)}${t.professor ? ` · ${esc(t.professor)}` : ""}${venc != null && venc < 0 ? " · ficha vencida: peça a próxima ao professor" : ""}</small></div>
         <div class="al-anel" data-pct="${total ? Math.round(marcados / total * 100) : 0}"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" class="fundo"/><circle cx="18" cy="18" r="15.9" class="valor" stroke-dasharray="${total ? Math.round(marcados / total * 100) : 0} 100"/></svg><b>${marcados}/${total}</b></div></section>
@@ -184,6 +187,36 @@
       if (r) { toast(cancelar ? "Reserva cancelada." : r.situacao === "espera" ? "Você entrou na lista de espera. Avisamos a recepção se abrir vaga." : "Aula reservada! ✓"); await carregar(true); }
       else b.disabled = false;
     };
+    marcarBikes(el);
+  }
+  // aulas com bike numerada: depois de reservar, o aluno escolhe a bike (o app pergunta ao banco quais estão livres)
+  const lugaresCache = {};
+  async function marcarBikes(el) {
+    const agora = new Date();
+    const minhas = (D.aulas || []).filter((a) => a.minha === "reservado" && new Date(`${a.data}T${a.hora}:00`) > agora);
+    for (const a of minhas) {
+      const k = a.turma_id + a.data;
+      try { lugaresCache[k] = await rpc("proc_acad_portal_lugares", { p_token: TK, p_turma: a.turma_id, p_data: a.data }); } catch { continue; }
+      const L = lugaresCache[k]; if (!L?.lugares) continue;
+      const alvo = el.querySelector(`[data-cancelar="${a.turma_id}"][data-dia="${a.data}"]`)?.parentElement; if (!alvo || alvo.querySelector("[data-bike]")) continue;
+      const bt = document.createElement("button"); bt.type = "button"; bt.className = "al-bt pequeno"; bt.dataset.bike = k; bt.textContent = L.meu ? `🚴 Bike ${L.meu}` : "🚴 Escolher bike";
+      alvo.prepend(bt);
+    }
+  }
+  function escolherBike(k) {
+    const L = lugaresCache[k]; if (!L?.reserva) return;
+    const ocup = new Set(L.ocupados || []);
+    const d = folha(`<h3>Escolha a sua bike</h3><p class="al-sub">A frente da sala é onde fica o professor. As cinzas já foram escolhidas.</p>
+      <div class="al-palco">🎧 Professor</div>
+      <div class="al-sala">${Array.from({ length: L.lugares }, (_, i) => i + 1).map((n) => `<button type="button" class="al-bike ${L.meu === n ? "minha" : ""}" data-n="${n}" ${ocup.has(n) ? "disabled" : ""}>${n}</button>`).join("")}</div>
+      <div class="al-folha-acoes">${L.meu ? `<button type="button" class="al-bt secundario" data-n="0">Sem bike marcada</button>` : ""}<button type="button" class="al-bt secundario" data-fechar>Fechar</button></div>`);
+    d.addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-n]"); if (!b || b.disabled) return;
+      const n = Number(b.dataset.n);
+      let r; try { r = await rpc("proc_acad_portal_lugar", { p_token: TK, p_reserva: L.reserva, p_lugar: n || null }); } catch { r = { erro: "REDE" }; }
+      if (r?.erro) return toast(msg(r.erro));
+      d.close(); toast(n ? `Bike ${n} é sua ✓` : "Bike desmarcada."); await carregar(true);
+    });
   }
 
   // ---------------- evolução ----------------
@@ -422,6 +455,121 @@
   if (!/iphone|ipad|ipod/i.test(navigator.userAgent)) { const l = document.createElement("link"); l.rel = "manifest"; l.href = "aluno.webmanifest"; document.head.appendChild(l); }
 
   // ---------------- início ----------------
+  // ---------------- modalidades (faixa, WOD do dia, recordes, corrida) ----------------
+  let M = null;
+  async function carregarMod() { try { const r = await rpc("proc_acad_portal_modalidades", { p_token: TK }); M = r?.erro ? null : r; } catch { M = null; } }
+  const tempoTxt = (s) => { if (s == null || s === "") return "—"; s = Math.round(Number(s)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+    return h ? `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` : `${m}:${String(x).padStart(2, "0")}`; };
+  const lerTempo = (t) => { const p = String(t || "").trim().split(":").map(Number); if (!p.length || p.some((x) => Number.isNaN(x))) return null;
+    return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p.length === 2 ? p[0] * 60 + p[1] : p[0] * 60; };
+  const FORMATO = { for_time: "For Time", amrap: "AMRAP", emom: "EMOM", tabata: "Tabata", chipper: "Chipper", forca: "Força", outro: "Treino" };
+  const ICONE = { musculacao: "🏋️", cross: "🔥", endurance: "🏃", luta: "🥋", bike: "🚴", danca: "💃", outra: "⭐" };
+  function faixa(g, grau) {
+    if (!g) return "";
+    const ponta = (g.graus || 0) > 0 || g.cor2;
+    return `<span class="al-faixa" data-cor="${esc(g.cor || "#ddd")}">${ponta ? `<i data-cor="${esc(g.cor2 || (g.cor === "#111827" ? "#B91C1C" : "#111827"))}">${Array.from({ length: grau || 0 }, () => "<b></b>").join("")}</i>` : ""}</span>`;
+  }
+  const valorWod = (w, r) => r?.texto || r?.dados?.texto || (w.pontuacao === "tempo" ? tempoTxt(r.valor) : w.pontuacao === "carga" ? `${num(r.valor, 1)} kg` : w.pontuacao === "rounds" ? `${Math.floor(r.valor / 1000)} + ${r.valor % 1000}` : num(r.valor, 0));
+  function modsHtml() {
+    const ms = (M?.modalidades || []).filter((m) => m.tipo !== "musculacao"); if (!ms.length) return "";
+    const pode = !!M.registro_aluno; const regs = M.registros || [];
+    return ms.map((m) => {
+      let corpo = "";
+      if (m.tipo === "luta") corpo = `<div class="al-grad">${faixa(m.graduacao, m.grau)}<div><strong>${esc(m.graduacao?.nome || "Sem graduação")}${m.grau ? ` · ${m.grau}º grau` : ""}</strong>
+        <small>${m.graduado_em ? `desde ${esc(dataBR(m.graduado_em))}` : `na modalidade desde ${esc(dataBR(m.desde))}`}${m.proxima ? ` · próxima faixa: ${esc(m.proxima.nome)}` : ""}</small></div></div>
+        ${regs.filter((r) => r.modalidade_id === m.modalidade_id && r.tipo === "graduacao").slice(0, 3).map((r) => `<p class="al-sub">🎖️ ${esc(dataBR(r.data))}: ${esc(r.dados?.de || "")} → ${esc(r.dados?.para || r.titulo)}</p>`).join("")}`;
+      if (m.tipo === "cross") {
+        const w = (M.wods || []).find((x) => x.modalidade_id === m.modalidade_id);
+        const prs = {}; for (const r of regs.filter((r) => r.modalidade_id === m.modalidade_id && r.tipo === "pr")) if (!prs[r.titulo] || (r.unidade === "s" ? r.valor < prs[r.titulo].valor : r.valor > prs[r.titulo].valor)) prs[r.titulo] = r;
+        corpo = (w ? `<div class="al-wod"><span class="al-eyebrow">${w.data === hoje() ? "WOD de hoje" : `WOD de ${esc(dataBR(w.data).slice(0, 5))}`} · ${esc(FORMATO[w.formato] || "")}${w.time_cap_min ? ` · ${w.time_cap_min} min` : ""}</span><h4>${esc(w.titulo)}</h4>
+          <pre>${esc(w.descricao || "")}</pre>${w.escalas ? `<p class="al-sub"><b>Adaptado:</b> ${esc(w.escalas)}</p>` : ""}
+          ${w.meu ? `<p class="al-meu">Seu resultado: <b>${esc(valorWod(w, w.meu))}</b> ${w.meu.dados?.rx ? "· RX" : "· adaptado"}</p>` : ""}
+          ${pode && w.pontuacao !== "nenhuma" && (!w.meu || w.meu.origem === "aluno") ? `<button type="button" class="al-bt pequeno" data-md="wod" data-id="${w.id}">${w.meu ? "Corrigir meu resultado" : "Lançar meu resultado"}</button>` : ""}
+          ${(w.ranking || []).length ? `<ol class="al-rank">${w.ranking.slice(0, 10).map((r, i) => `<li class="${r.eu ? "eu" : ""}"><span>${i + 1}</span><span>${esc(r.nome)}${r.eu ? " (você)" : ""}</span><small>${r.rx ? "RX" : "adapt."}</small><b>${esc(valorWod(w, r))}</b></li>`).join("")}</ol>` : ""}</div>`
+          : `<p class="al-sub">Nenhum WOD nos últimos dias.</p>`)
+          + `<h4 class="al-h4">🏆 Meus recordes</h4>${Object.keys(prs).length ? `<div class="al-prs">${Object.values(prs).map((r) => `<div><span>${esc(r.titulo)}</span><b>${r.unidade === "s" ? esc(tempoTxt(r.valor)) : `${num(r.valor, r.unidade === "kg" ? 1 : 0)} ${esc(r.unidade || "")}`}</b><small>${esc(dataBR(r.data))}</small></div>`).join("")}</div>` : `<p class="al-sub">Nenhum ainda.</p>`}
+          ${pode ? `<button type="button" class="al-bt pequeno secundario" data-md="pr" data-mod="${m.modalidade_id}">+ Novo recorde</button>` : ""}`;
+      }
+      if (m.tipo === "endurance") {
+        const tr = regs.filter((r) => r.modalidade_id === m.modalidade_id && [ "treino", "prova", "teste" ].includes(r.tipo));
+        const km30 = tr.filter((r) => r.data >= somar(hoje(), -29)).reduce((s, r) => s + Number(r.dados?.distancia_km || 0), 0);
+        corpo = `<div class="al-prs"><div><span>Km em 30 dias</span><b>${num(km30, 1)}</b></div><div><span>Treinos em 30 dias</span><b>${tr.filter((r) => r.data >= somar(hoje(), -29)).length}</b></div>${m.objetivo ? `<div><span>Objetivo</span><b class="al-pq">${esc(m.objetivo)}</b></div>` : ""}</div>
+          ${tr.slice(0, 5).map((r) => `<p class="al-linha-reg"><b>${esc(dataBR(r.data).slice(0, 5))}</b> ${esc(r.titulo)} · ${r.dados?.distancia_km != null ? `${num(r.dados.distancia_km, 1)} km` : ""} ${r.dados?.tempo_s ? `em ${esc(tempoTxt(r.dados.tempo_s))}` : ""}${r.dados?.pace_s_km ? ` · ${esc(tempoTxt(r.dados.pace_s_km))}/km` : ""}${r.origem === "aluno" ? " 📱" : ""}</p>`).join("")}
+          ${pode ? `<button type="button" class="al-bt pequeno" data-md="treino" data-mod="${m.modalidade_id}">+ Registrar treino</button>` : ""}`;
+      }
+      if (m.tipo === "bike" || m.tipo === "danca" || m.tipo === "outra") corpo = `<p class="al-sub">${m.tipo === "bike" ? "Reserve a aula e escolha a sua bike na aba Aulas." : "Veja os horários e reserve na aba Aulas."}</p><button type="button" class="al-bt pequeno secundario" data-ir="aulas">Ver aulas</button>`;
+      return `<section class="al-cartao al-mod" data-mcor="${esc(m.cor || "")}"><h3><span>${ICONE[m.tipo] || "⭐"}</span>${esc(m.nome)}${m.categoria ? `<span class="al-chip">${esc(m.categoria)}</span>` : ""}</h3>${corpo}</section>`;
+    }).join("");
+  }
+  function formWod(w) {
+    const campo = w.pontuacao === "tempo" ? `<label class="al-campo">Seu tempo (min:seg)<input id="mv" inputmode="numeric" placeholder="5:40"></label>`
+      : w.pontuacao === "rounds" ? `<div class="al-duo"><label class="al-campo">Rounds<input id="mv" inputmode="numeric"></label><label class="al-campo">+ repetições<input id="mv2" inputmode="numeric"></label></div>`
+      : `<label class="al-campo">${w.pontuacao === "carga" ? "Carga (kg)" : "Repetições"}<input id="mv" inputmode="decimal"></label>`;
+    const d = folha(`<h3>${esc(w.titulo)}</h3><p class="al-sub">Lance com sinceridade: o ranking é da turma toda. O professor pode corrigir.</p>${campo}
+      <label class="al-check"><input type="checkbox" id="mrx" checked> Fiz RX (como prescrito)</label>
+      <div class="al-folha-acoes"><button type="button" class="al-bt secundario" data-fechar>Cancelar</button><button type="button" class="al-bt" id="mok">Salvar</button></div>`);
+    d.querySelector("#mok").onclick = async () => {
+      const v1 = d.querySelector("#mv").value.trim().replace(",", "."); const v2 = d.querySelector("#mv2")?.value.trim() || "0";
+      let valor, texto, unidade;
+      if (w.pontuacao === "tempo") { valor = lerTempo(v1); texto = valor != null ? tempoTxt(valor) : ""; unidade = "s"; }
+      else if (w.pontuacao === "rounds") { valor = Number(v1) * 1000 + Number(v2); texto = `${Number(v1)} + ${Number(v2)}`; unidade = "rounds"; }
+      else { valor = Number(v1); texto = w.pontuacao === "carga" ? `${num(valor, 1)} kg` : `${valor} reps`; unidade = w.pontuacao === "carga" ? "kg" : "reps"; }
+      if (valor == null || Number.isNaN(valor) || !v1) return toast("Confira o valor.");
+      let r; try { r = await rpc("proc_acad_portal_registrar", { p_token: TK, p_dados: { tipo: "wod", wod_id: w.id, valor, unidade, dados: { rx: d.querySelector("#mrx").checked, texto } } }); } catch { r = { erro: "REDE" }; }
+      if (r?.erro) return toast(msg(r.erro));
+      d.close(); toast("Resultado lançado 💪"); await carregarMod(); desenhar();
+    };
+  }
+  function formPr(m) {
+    const movs = m.config?.movimentos || [];
+    const d = folha(`<h3>Novo recorde pessoal</h3>
+      <label class="al-campo">Movimento<input id="mt" list="mlist" placeholder="Back squat, Deadlift, Fran…"><datalist id="mlist">${movs.map((x) => `<option value="${esc(x)}">`).join("")}</datalist></label>
+      <div class="al-posicoes"><label><input type="radio" name="mu" value="kg" checked><span>Carga (kg)</span></label><label><input type="radio" name="mu" value="s"><span>Tempo</span></label><label><input type="radio" name="mu" value="reps"><span>Repetições</span></label></div>
+      <label class="al-campo">Valor<input id="mv" inputmode="decimal" placeholder="kg, min:seg ou repetições"></label>
+      <div class="al-folha-acoes"><button type="button" class="al-bt secundario" data-fechar>Cancelar</button><button type="button" class="al-bt" id="mok">Salvar</button></div>`);
+    d.querySelector("#mok").onclick = async () => {
+      const titulo = d.querySelector("#mt").value.trim(); const u = d.querySelector('[name="mu"]:checked').value; const v = d.querySelector("#mv").value.trim();
+      const valor = u === "s" ? lerTempo(v) : Number(v.replace(",", "."));
+      if (!titulo || valor == null || Number.isNaN(valor) || !v) return toast("Preencha o movimento e o valor.");
+      let r; try { r = await rpc("proc_acad_portal_registrar", { p_token: TK, p_dados: { tipo: "pr", modalidade_id: m.modalidade_id, titulo, valor, unidade: u, dados: { reps: 1, ...(u === "s" ? { texto: tempoTxt(valor) } : {}) } } }); } catch { r = { erro: "REDE" }; }
+      if (r?.erro) return toast(msg(r.erro));
+      d.close(); toast("Recorde registrado 🏆"); await carregarMod(); desenhar();
+    };
+  }
+  function formTreino(m) {
+    const zonas = m.config?.zonas || [ { z: "Z1", nome: "Regenerativo" }, { z: "Z2", nome: "Base" }, { z: "Z3", nome: "Moderado" }, { z: "Z4", nome: "Limiar" }, { z: "Z5", nome: "Máximo" } ];
+    const esportes = m.config?.esportes || [ "Corrida" ];
+    const d = folha(`<h3>Registrar treino</h3>
+      <div class="al-posicoes">${esportes.map((x, i) => `<label><input type="radio" name="me" value="${esc(x)}" ${i ? "" : "checked"}><span>${esc(x)}</span></label>`).join("")}</div>
+      <label class="al-campo">Descrição<input id="mt" placeholder="Rodagem leve, intervalado, longão…"></label>
+      <div class="al-duo"><label class="al-campo">Distância (km)<input id="mk" inputmode="decimal"></label><label class="al-campo">Tempo (h:mm:ss ou min:seg)<input id="ms" inputmode="numeric" placeholder="32:10"></label></div>
+      <p class="al-sub">Como foi o esforço?</p><div class="al-posicoes">${zonas.map((z) => `<label><input type="radio" name="mz" value="${esc(z.z)}"><span>${esc(z.z)}<br><small>${esc(z.nome)}</small></span></label>`).join("")}</div>
+      <label class="al-check"><input type="checkbox" id="mp"> Foi uma prova</label>
+      <div class="al-folha-acoes"><button type="button" class="al-bt secundario" data-fechar>Cancelar</button><button type="button" class="al-bt" id="mok">Salvar</button></div>`);
+    d.querySelector("#mok").onclick = async () => {
+      const km = d.querySelector("#mk").value.trim() ? Number(d.querySelector("#mk").value.replace(",", ".")) : null;
+      const ts = d.querySelector("#ms").value.trim() ? lerTempo(d.querySelector("#ms").value) : null;
+      if ((km != null && (Number.isNaN(km) || km <= 0 || km > 500)) || (d.querySelector("#ms").value.trim() && ts == null)) return toast("Confira a distância e o tempo.");
+      if (km == null && ts == null) return toast("Informe a distância ou o tempo.");
+      const esporte = d.querySelector('[name="me"]:checked')?.value; const zona = d.querySelector('[name="mz"]:checked')?.value || null;
+      const prova = d.querySelector("#mp").checked;
+      let r; try { r = await rpc("proc_acad_portal_registrar", { p_token: TK, p_dados: { tipo: prova ? "prova" : "treino", modalidade_id: m.modalidade_id,
+        titulo: d.querySelector("#mt").value.trim() || (prova ? "Prova" : "Treino"), valor: km, unidade: "km",
+        dados: { esporte, distancia_km: km, tempo_s: ts, pace_s_km: km && ts ? Math.round(ts / km) : null, zona } } }); } catch { r = { erro: "REDE" }; }
+      if (r?.erro) return toast(msg(r.erro));
+      d.close(); toast("Treino registrado 🏃"); await carregarMod(); desenhar();
+    };
+  }
+  $("conteudo").addEventListener("click", (e) => {
+    const bk = e.target.closest("[data-bike]"); if (bk) return escolherBike(bk.dataset.bike);
+    const ir = e.target.closest(".al-mod [data-ir]"); if (ir) { tela = ir.dataset.ir; return desenhar(); }
+    const b = e.target.closest("[data-md]"); if (!b) return;
+    if (b.dataset.md === "wod") { const w = (M?.wods || []).find((x) => x.id === b.dataset.id); if (w) formWod(w); }
+    const m = (M?.modalidades || []).find((x) => x.modalidade_id === b.dataset.mod);
+    if (b.dataset.md === "pr" && m) formPr(m);
+    if (b.dataset.md === "treino" && m) formTreino(m);
+  });
+
   $("nav").onclick = (e) => { const b = e.target.closest("[data-tela]"); if (!b) return; tela = b.dataset.tela; desenhar(); window.scrollTo(0, 0); };
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && D) carregar(true); });
   if (!TK) aviso("Link incompleto", "Abra pelo link que a academia mandou para você no WhatsApp.");

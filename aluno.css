@@ -213,3 +213,40 @@ dialog.al-folha::backdrop { background: rgba(10, 12, 24, .55); }
 .al-seg > div { background: var(--cor-clara); border-radius: 10px; padding: 8px; text-align: center; display: flex; flex-direction: column; font-size: 13px; }
 .al-seg b { font-size: 11.5px; color: var(--suave); }
 .al-seg > div.al-seg-vazio { background: none; font-size: 26px; opacity: .35; justify-content: center; }
+
+/* modalidades */
+.al-mod { border-left: 6px solid var(--cor); }
+.al-mod h3 span:first-child { font-size: 20px; }
+.al-mod .al-chip { margin-left: auto; }
+.al-grad { display: flex; gap: 14px; align-items: center; background: var(--fundo); border-radius: 14px; padding: 12px; }
+.al-grad strong { display: block; } .al-grad small { color: var(--suave); }
+.al-faixa { position: relative; flex: 0 0 auto; width: 110px; height: 24px; border-radius: 5px; border: 1px solid rgba(0,0,0,.25); overflow: hidden; }
+.al-faixa i { position: absolute; right: 8%; top: 0; bottom: 0; width: 30%; display: flex; gap: 3px; justify-content: center; }
+.al-faixa i b { width: 5px; background: #fff; }
+.al-wod { background: var(--fundo); border-radius: 14px; padding: 12px; }
+.al-wod h4 { margin: 2px 0 6px; font-size: 18px; color: var(--cor); }
+.al-wod pre { white-space: pre-wrap; font: inherit; margin: 0 0 8px; line-height: 1.5; }
+.al-eyebrow { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--destaque); }
+.al-meu { margin: 6px 0; }
+.al-rank { list-style: none; margin: 10px 0 0; padding: 0; }
+.al-rank li { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--borda); font-size: 14px; }
+.al-rank li span:nth-child(2) { flex: 1; }
+.al-rank li span:first-child { width: 24px; height: 24px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+.al-rank li.eu { font-weight: 700; color: var(--cor); }
+.al-rank small { color: var(--suave); }
+.al-h4 { margin: 14px 0 8px; font-size: 15px; }
+.al-prs { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.al-prs > div { background: var(--fundo); border-radius: 12px; padding: 8px 10px; }
+.al-prs span { display: block; font-size: 12px; color: var(--suave); }
+.al-prs b { display: block; font-size: 18px; color: var(--cor); }
+.al-prs b.al-pq { font-size: 14px; }
+.al-prs small { color: var(--suave); font-size: 11.5px; }
+.al-linha-reg { margin: 4px 0; font-size: 14px; }
+.al-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.al-duo .al-campo input { width: 100%; }
+/* escolher bike */
+.al-palco { text-align: center; background: var(--cor); color: #fff; border-radius: 10px 10px 36px 36px; padding: 8px; font-size: 13px; margin: 10px 0 14px; }
+.al-sala { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.al-bike { border: 2px solid var(--borda); background: #fff; border-radius: 14px; padding: 14px 0; font-size: 20px; font-weight: 800; color: var(--texto); cursor: pointer; }
+.al-bike:disabled { background: var(--borda); color: #9ca3af; cursor: default; }
+.al-bike.minha { border-color: var(--destaque); background: var(--destaque-claro); color: var(--destaque); }

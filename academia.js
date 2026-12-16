@@ -185,6 +185,8 @@
     if (treinosVenc.length) atencao.push([ "📋", `${treinosVenc.length} ficha${treinosVenc.length > 1 ? "s" : ""} de treino vencendo ou vencida${treinosVenc.length > 1 ? "s" : ""}`, "hora de montar o próximo treino", "treinos" ]);
     if (sumidos.length) atencao.push([ "🚪", `${sumidos.length} aluno${sumidos.length > 1 ? "s" : ""} sem treinar há 14 dias ou mais`, "risco de desistência: vale uma mensagem", "sumidos" ]);
     if (aparelhos.length) atencao.push([ "🔧", `${aparelhos.length} aparelho${aparelhos.length > 1 ? "s" : ""} pedindo atenção`, "parados, em manutenção ou revisão vencendo", "aparelhos" ]);
+    if (P.funcao("acad_loja") && window.SKLAcadLoja) { const pr = D("acad_produtos"); const b = pr.filter(window.SKLAcadLoja.baixo).length, v = pr.filter(window.SKLAcadLoja.vencendo).length;
+      if (b || v) atencao.push([ "🛒", [ b ? `${b} produto${b > 1 ? "s" : ""} da loja abaixo do mínimo` : "", v ? `${v} vencendo em 30 dias` : "" ].filter(Boolean).join(" · "), "repor ou vender antes de vencer", "loja" ]); }
     if (semLgpd.length) atencao.push([ "🔒", `${semLgpd.length} aluno${semLgpd.length > 1 ? "s" : ""} sem a ciência da LGPD`, "sem ela não dá para lançar avaliação, saúde nem fotos", "lgpd" ]);
 
     el.innerHTML = `<div class="ac ac-pagina">
@@ -352,7 +354,7 @@
   }
 
   // ---------------- ficha do aluno ----------------
-  const ABAS = [ [ "resumo", "Resumo" ], [ "treino", "🏋️ Treino" ], [ "avaliacoes", "📏 Avaliações", true ], [ "saude", "❤️ Saúde", true ], [ "fotos", "📸 Fotos", true ],
+  const ABAS = [ [ "resumo", "Resumo" ], [ "treino", "🏋️ Treino" ], [ "modalidades", "🥋 Modalidades" ], [ "avaliacoes", "📏 Avaliações", true ], [ "saude", "❤️ Saúde", true ], [ "fotos", "📸 Fotos", true ],
     [ "mensalidades", "💸 Mensalidades" ], [ "frequencia", "📅 Frequência" ], [ "lgpd", "🔒 LGPD" ] ];
   const abaAtual = {};
   function fichaAluno(el, a, abaPedida) {
@@ -379,7 +381,7 @@
       <nav class="ac-abas">${ABAS.map(([ k, t, sens ]) => `<button type="button" data-aba="${k}" class="${aba === k ? "ativo" : ""}" ${sens && !veSensivel(a) ? 'title="Só a gerência e o professor do aluno"' : ""}>${esc(t)}${k === "fotos" && novasDoAluno && veSensivel(a) ? `<span class="ac-cont">${novasDoAluno}</span>` : ""}${k === "mensalidades" && atr.length ? `<span class="ac-cont">${atr.length}</span>` : ""}</button>`).join("")}</nav>
       <div id="acAba"></div></div>`;
     const alvo = el.querySelector("#acAba");
-    ({ resumo: abaResumo, treino: abaTreino, avaliacoes: abaAvaliacoes, saude: abaSaude, fotos: abaFotos, mensalidades: abaMensalidades, frequencia: abaFrequencia, lgpd: abaLgpd }[aba] || abaResumo)(alvo, a);
+    ({ resumo: abaResumo, treino: abaTreino, modalidades: (al, x) => window.SKLAcadMod ? window.SKLAcadMod.abaAluno(al, x) : (al.innerHTML = ""), avaliacoes: abaAvaliacoes, saude: abaSaude, fotos: abaFotos, mensalidades: abaMensalidades, frequencia: abaFrequencia, lgpd: abaLgpd }[aba] || abaResumo)(alvo, a);
     el.onclick = async (e) => {
       const ab = e.target.closest("[data-aba]")?.dataset.aba; if (ab) { abaAtual[a.id] = ab; return fichaAluno(el, P.porId("acad_alunos", a.id), null); }
       const t = e.target.closest("[data-a]"); if (!t) return;
@@ -1062,7 +1064,7 @@
         <button type="button" class="botao" data-a="turmas">${mostrarTurmas ? "Ver a semana" : "⚙️ Turmas e horários"}</button>
         ${podeEditar() ? `<button type="button" class="botao-principal" data-a="novaTurma">+ Nova turma</button>` : ""}</div>
       ${mostrarTurmas ? `<div class="ac-cartao tabela-rol"><table class="tabela"><thead><tr><th>Turma</th><th>Dias e hora</th><th>Professor</th><th>Vagas</th><th>Sala</th><th></th></tr></thead><tbody>
-          ${turmas.map((t) => `<tr class="${t.ativo ? "" : "inativo"}"><td><span class="ac-chip" data-cor="${esc(t.cor || "#EEF0F3")}">&nbsp;</span> <strong>${esc(t.nome)}</strong><br><small class="ac-sub">${esc(t.modalidade || "")}</small></td>
+          ${turmas.map((t) => `<tr class="${t.ativo ? "" : "inativo"}"><td><span class="ac-chip" data-cor="${esc(t.cor || "#EEF0F3")}">&nbsp;</span> <strong>${esc(t.nome)}</strong><br><small class="ac-sub">${esc((t.modalidade_id && P.porId("acad_modalidades", t.modalidade_id)?.nome) || t.modalidade || "")}${t.lugares ? ` · ${t.lugares} lugares` : ""}</small></td>
             <td>${esc((t.dias || []).map((x) => DIAS[x]).join(", "))} · ${esc(hora(t.hora))} (${t.duracao_min} min)</td><td>${esc(P.nomeUsuario(t.professor_id))}</td><td>${t.vagas}</td><td>${esc(t.sala || "")}</td>
             <td>${podeEditar() ? `<button type="button" class="link-botao" data-a="editarTurma" data-id="${t.id}">editar</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="6">Nenhuma turma.</td></tr>`}
         </tbody></table></div>`
@@ -1091,12 +1093,14 @@
     await P.form({
       titulo: t ? "Editar turma" : "Nova turma", campos: [
         { id: "nome", rotulo: "Nome", obrig: true },
-        { id: "modalidade", rotulo: "Modalidade", placeholder: "Funcional, Pilates, Spinning…" },
+        { id: "modalidade_id", rotulo: "Modalidade", tipo: "select", vazio: "— sem modalidade —", opcoes: () => D("acad_modalidades").filter((m) => m.ativo || m.id === t?.modalidade_id).map((m) => [ m.id, m.nome ]),
+          ajuda: "Liga a turma às ferramentas da modalidade (WOD, faixas, bikes…). Crie em Modalidades." },
         { id: "professor_id", rotulo: "Professor", tipo: "select", opcoes: P.opEquipe() },
         { id: "dias", rotulo: "Dias da semana", tipo: "checks", opcoes: [ 1, 2, 3, 4, 5, 6, 0 ].map((x) => [ x, DIAS[x] ]) },
         { id: "hora", rotulo: "Horário", tipo: "time", obrig: true },
         { id: "duracao_min", rotulo: "Duração (min)", tipo: "number", passo: "5" },
         { id: "vagas", rotulo: "Vagas", tipo: "number", passo: "1", obrig: true },
+        { id: "lugares", rotulo: "Bikes / lugares numerados", tipo: "number", passo: "1", ajuda: "Só para aulas com lugar marcado (ciclismo indoor). O aluno escolhe a bike no app. Vazio = sem lugar marcado." },
         { id: "sala", rotulo: "Sala" },
         { id: "cor", rotulo: "Cor na agenda", tipo: "color" },
         { id: "descricao", rotulo: "Descrição (aparece no app do aluno)", tipo: "textarea" },
@@ -1105,7 +1109,10 @@
       valores: t ? { ...t, hora: hora(t.hora) } : { duracao_min: 50, vagas: 12, cor: "#2563EB", ativo: true, dias: [ 1, 3, 5 ] },
       aoSalvar: (v) => {
         const dias = (v.dias || []).map(Number); if (!dias.length) throw new Error("Escolha ao menos um dia da semana.");
-        return P.salvar("acad_turmas", { ...v, dias, id: t?.id, version: t?.version });
+        const mod = v.modalidade_id ? P.porId("acad_modalidades", v.modalidade_id) : null;
+        const lugares = v.lugares ? Math.round(Number(v.lugares)) : null;
+        if (lugares && lugares < Number(v.vagas || 0)) throw new Error("Com lugares numerados, as vagas não podem passar do número de bikes/lugares.");
+        return P.salvar("acad_turmas", { ...v, dias, lugares, modalidade: mod ? mod.nome : (t?.modalidade_id ? null : t?.modalidade ?? null), id: t?.id, version: t?.version });
       },
       aoExcluir: t ? () => P.excluir("acad_turmas", t.id, [ "acad_turmas", "acad_reservas" ]) : null,
     });
@@ -1126,6 +1133,7 @@
         <div class="ac-corpo">
           ${rs.length ? `<ul class="ac-lista-aula">${rs.map((r) => { const a = P.porId("acad_alunos", r.aluno_id);
             return `<li>${avatar(nomeDe(a))}<div><strong>${esc(nomeDe(a))}</strong><div class="ac-sub">${r.origem === "aluno" ? "reservou pelo app" : "reservado pela equipe"}</div></div><span class="espaco"></span>
+              ${t.lugares && r.situacao !== "espera" ? (podeEditar() ? `<select class="ac-lugar" data-lugar="${r.id}" title="Bike / lugar"><option value="">bike?</option>${Array.from({ length: t.lugares }, (_, i) => i + 1).map((n) => `<option value="${n}" ${r.lugar === n ? "selected" : ""} ${rs.some((o) => o !== r && o.lugar === n) ? "disabled" : ""}>${n}</option>`).join("")}</select>` : (r.lugar ? chip("bike " + r.lugar, "escuro") : "")) : ""}
               ${chip(SITS[r.situacao][0], SITS[r.situacao][1])}
               ${podeEditar() ? `<button type="button" class="ac-icone-bt" data-r="presente" data-id="${r.id}" title="Presente">✅</button><button type="button" class="ac-icone-bt" data-r="faltou" data-id="${r.id}" title="Faltou">❌</button>
                 <button type="button" class="ac-icone-bt" data-r="cancelado" data-id="${r.id}" title="Cancelar reserva">🗑</button>` : ""}</li>`; }).join("")}</ul>` : `<p class="ac-vazio">Ninguém reservou ainda.</p>`}
@@ -1151,6 +1159,12 @@
         } else await salvarRes(P.porId("acad_reservas", b.dataset.id), op);
         await P.carregar([ "acad_reservas" ]); desenhar();
       } catch (err) { const x = er(); if (x) { x.textContent = P.msgErro(err); x.hidden = false; } }
+    });
+    d.addEventListener("change", async (e) => {
+      const sel = e.target.closest("[data-lugar]"); if (!sel) return;
+      const r = P.porId("acad_reservas", sel.dataset.lugar); const x = d.querySelector(".erro");
+      try { await P.salvar("acad_reservas", { id: r.id, version: r.version, lugar: sel.value ? Number(sel.value) : null }); desenhar(); }
+      catch (err) { if (x) { x.textContent = /proc_acad_reservas_lugar|duplicate/i.test(String(err.message)) ? "Essa bike já está com outro aluno." : P.msgErro(err); x.hidden = false; } }
     });
     d.addEventListener("close", () => { d.remove(); P.redesenhar(); });
     document.body.appendChild(d); desenhar(); d.showModal();
@@ -1216,14 +1230,18 @@
   // APARELHOS
   // ======================================================================
   let filtroAp = "";
+  let abaAp = "lista";
   function paginaAparelhos(el) {
+    const abasAp = `<nav class="ac-abas"><button type="button" data-apaba="lista" class="${abaAp === "lista" ? "ativo" : ""}">🏋️ Aparelhos e manutenção</button>
+      <button type="button" data-apaba="qr" class="${abaAp === "qr" ? "ativo" : ""}">📱 QR-Codes e dicas</button></nav>`;
+    if (abaAp === "qr") return window.SKLAcadQR ? window.SKLAcadQR.render(el, abasAp, () => { abaAp = "lista"; paginaAparelhos(el); }) : null;
     const h = hoje(); const ap = D("acad_aparelhos");
     const venc = (x) => x.proxima_manutencao && x.proxima_manutencao < h;
     const lista = ap.filter((x) => !filtroAp || (filtroAp === "vencida" ? venc(x) : x.situacao === filtroAp)).sort((x, y) => {
       const ord = { parado: 0, manutencao: 1, atencao: 2, ok: 3 }; return ord[x.situacao] - ord[y.situacao] || String(x.proxima_manutencao || "9").localeCompare(String(y.proxima_manutencao || "9")); });
     const custo = D("acad_manutencoes").filter((m) => m.data >= P.somarDias(h, -365)).reduce((s, m) => s + Number(m.custo || 0), 0);
     const kp = (ic, rot, n, f, cls = "") => `<button type="button" class="ac-kpi ${cls}" data-f="${f}"><div class="ac-kpi-ic">${ic}</div><span>${esc(rot)}</span><strong>${esc(n)}</strong></button>`;
-    el.innerHTML = `<div class="ac ac-pagina">
+    el.innerHTML = `<div class="ac ac-pagina">${abasAp}
       <div class="ac-kpis">${kp("🏋️", "Aparelhos", ap.length, "")}${kp("✅", "Funcionando", ap.filter((x) => x.situacao === "ok").length, "ok", "ok")}
         ${kp("⚠️", "Atenção", ap.filter((x) => x.situacao === "atencao").length, "atencao")}${kp("🔧", "Em manutenção", ap.filter((x) => x.situacao === "manutencao").length, "manutencao")}
         ${kp("⛔", "Parados", ap.filter((x) => x.situacao === "parado").length, "parado", ap.some((x) => x.situacao === "parado") ? "alerta" : "")}
@@ -1238,10 +1256,12 @@
             ${x.garantia_ate && x.garantia_ate >= h ? chip(`garantia até ${P.dataBR(x.garantia_ate)}`, "azul") : ""}</div>
           ${x.observacoes ? `<p class="ac-sub">📝 ${esc(x.observacoes)}</p>` : ""}
           ${ms.length ? `<details><summary>Histórico (${ms.length})</summary><ul class="ac-atencao">${ms.map((m) => `<li><span class="ac-ic">${m.tipo === "corretiva" ? "🛠️" : m.tipo === "limpeza" ? "🧽" : "🔧"}</span><div><strong>${esc(P.dataBR(m.data))} · ${esc(m.tipo)}</strong><div class="ac-sub">${esc([ m.descricao, m.fornecedor, m.custo ? P.moeda(m.custo) : "" ].filter(Boolean).join(" · "))}</div></div></li>`).join("")}</ul></details>` : ""}
-          ${podeEditar() ? `<div class="mini-acoes"><button type="button" class="botao pequeno" data-a="manut" data-id="${x.id}">🔧 Registrar manutenção</button><button type="button" class="link-botao" data-a="editar" data-id="${x.id}">editar</button></div>` : ""}
+          ${podeEditar() ? `<div class="mini-acoes"><button type="button" class="botao pequeno" data-a="manut" data-id="${x.id}">🔧 Registrar manutenção</button>${P.funcao("acad_qr_aparelhos") ? `<button type="button" class="botao pequeno" data-a="dicas" data-id="${x.id}">📱 Dicas ${x.dicas && Object.keys(x.dicas).length ? "✓" : ""}</button>` : ""}<button type="button" class="link-botao" data-a="editar" data-id="${x.id}">editar</button></div>` : ""}
         </article>`; }).join("")}</div>` : `<p class="ac-vazio">Nenhum aparelho${filtroAp ? " com esse filtro" : ""}.</p>`}</div>`;
     el.onclick = (e) => {
+      const ab = e.target.closest("[data-apaba]"); if (ab) { abaAp = ab.dataset.apaba; return paginaAparelhos(el); }
       const f = e.target.closest("[data-f]"); if (f) { filtroAp = f.dataset.f; return paginaAparelhos(el); }
+      if (e.target.closest('[data-a="dicas"]')) return window.SKLAcadQR?.editarDicas(P.porId("acad_aparelhos", e.target.closest('[data-a="dicas"]').dataset.id));
       const b = e.target.closest("[data-a]"); if (!b) return;
       if (b.dataset.a === "novo") return formAparelho(null);
       if (b.dataset.a === "editar") return formAparelho(P.porId("acad_aparelhos", b.dataset.id));
@@ -1432,6 +1452,44 @@
     { t: "Planos", p: [
       "Planos → \"+ Plano\": valor de cada cobrança, de quanto em quanto tempo (mensal, trimestral, anual…), limite de aulas por semana e taxa de matrícula.",
       "A tela mostra a receita mensal prevista e o ticket médio dos alunos ativos.",
+    ] },
+    { t: "Modalidades: musculação, cross, corrida, lutas, bike e dança", p: [
+      "Menu Modalidades → \"+ Modalidade\" e escolha um modelo pronto: Cross training, Corrida e endurance, Jiu-jitsu (adulto ou kids), Muay Thai, Ciclismo indoor, Dança fitness, Musculação ou Outra (pilates, yoga, natação…). Depois mude nome, cor e listas em ⚙️ Configurar.",
+      "Ligue cada turma à modalidade: Aulas e turmas → editar a turma → campo \"Modalidade\". É assim que as presenças contam para a faixa e para a frequência da modalidade.",
+      "Coloque os alunos: na modalidade (👥 Alunos → \"+ Incluir aluno\") ou na ficha do aluno (aba 🥋 Modalidades). Ali vão a faixa atual, a categoria (RX/Adaptado) e o objetivo (ex.: meia maratona).",
+      "O que o professor registra não é dado de saúde (só carga, tempo, distância, esforço e zona), por isso toda a equipe vê. Saúde e avaliações continuam protegidas.",
+    ] },
+    { t: "Cross training: WOD do dia, ranking e recordes", p: [
+      "Modalidade → 🔥 WOD do dia → \"+ WOD\". Dá para começar de um benchmark (Fran, Cindy, Grace, Helen, Karen, Murph) ou escrever o seu: formato (For Time, AMRAP, EMOM, Tabata…), como pontua (tempo, rounds, carga, repetições), time cap e versão adaptada.",
+      "\"+ Lançar resultado\": escolha o aluno, digite o tempo (5:40), os rounds + repetições ou a carga e marque se fez RX. O ranking se monta sozinho (RX primeiro). \"🖨️ Quadro\" imprime o WOD com o ranking para pendurar no box.",
+      "🏆 Recordes (PR): carga máxima, tempo de benchmark ou repetições por movimento. A lista de movimentos fica em ⚙️ Configurar.",
+      "Com a função \"Aluno lança resultados pelo app\" ligada, o próprio aluno lança o WOD e os recordes no celular (aparece com 📱). O professor pode corrigir.",
+    ] },
+    { t: "Lutas: faixas, graus e quem está apto a graduar", p: [
+      "Jiu-jitsu e Muay Thai já vêm com as faixas (modelo IBJJF e kruang). Em ⚙️ Configurar, cada linha é uma faixa: nome ; cor ; cor da ponta ; graus ; meses por grau ; meses até a próxima ; aulas ; idade mínima. Confira com a sua federação.",
+      "🎖️ Graduações mostra quantos alunos há em cada faixa e separa quem já cumpre tempo, aulas e idade (\"Aptos a graduar\") de quem está a caminho. É só uma ajuda: quem decide é o professor.",
+      "\"Graduar\": escolha a faixa e o grau, a data e uma observação (exame, banca). Fica no 📜 Histórico e na ficha do aluno, e o aluno vê a faixa nova no app.",
+    ] },
+    { t: "Corrida e endurance: treinos, provas e volume", p: [
+      "🏃 Treinos e provas → \"+ Registrar\": esporte (corrida, ciclismo, natação, triatlo), distância, tempo, zona (Z1 a Z5) e esforço de 0 a 10. O ritmo por km sai sozinho.",
+      "Provas e testes (ex.: 5 km) ficam marcados e aparecem na ficha do aluno com o tempo e o ritmo.",
+      "📊 Volume semanal mostra os quilômetros de cada aluno nas últimas 8 semanas: aumentos grandes de uma semana para outra merecem atenção.",
+    ] },
+    { t: "Ciclismo indoor: bikes numeradas", p: [
+      "Na turma de bike, informe quantas bikes há na sala (campo \"Bikes / lugares numerados\").",
+      "Depois de reservar a aula no app, o aluno toca em \"🚴 Escolher bike\" e vê a sala com as bikes livres. A recepção também pode trocar a bike de alguém em 🚴 Sala e bikes ou na lista da aula.",
+    ] },
+    { t: "QR-Code nos aparelhos", p: [
+      "Aparelhos → 📱 QR-Codes e dicas. Em cada aparelho, \"✏️ Dicas\": músculos trabalhados, regulagem, passo a passo, erros comuns, segurança, respiração, sugestão para iniciantes e, se quiser, um vídeo do YouTube.",
+      "Marque os aparelhos e toque em \"🖨️ Imprimir etiquetas\" (média: 6 por folha, grande: 2 por folha). Imprima em papel adesivo e cole num lugar visível do aparelho.",
+      "O aluno aponta a câmera do celular e abre a página com as dicas, sem login e sem nada pessoal. \"👁️ Ver como o aluno vê\" mostra a página.",
+      "Etiqueta arrancada ou fotografada fora da academia? \"mais…\" → gerar código novo: a etiqueta antiga para de funcionar. Dá para desligar o QR de um aparelho ou de todos (Configurações → Funções).",
+    ] },
+    { t: "Loja e estoque (suplementos, luvas, bebidas…)", p: [
+      "Loja e estoque → \"+ Produto\": nome, categoria, preço, custo, estoque inicial, estoque mínimo e validade.",
+      "\"🛒 Nova venda\": toque nos produtos, escolha a forma (PIX, dinheiro, cartão ou na conta do aluno) e conclua. O estoque baixa sozinho e sai o recibo. \"Na conta do aluno\" vira uma cobrança no financeiro dele, junto da mensalidade.",
+      "\"🔁 Entrada / ajuste\": compra (com custo e fornecedor), contagem (informe quanto tem), perda/vencido ou uso interno. Cada produto tem o histórico completo em 🔁 Movimentos.",
+      "Os números do topo mostram vendas e lucro do mês, o valor parado em estoque, o que está abaixo do mínimo e o que vence em 30 dias. Cancelar uma venda devolve os itens ao estoque.",
     ] },
   ];
   const tutOrig = P.paginas.tutoriais;

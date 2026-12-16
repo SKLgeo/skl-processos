@@ -24,6 +24,9 @@
     [ "acad_fotos_aluno", "Fotos de evolução pelo app do aluno", "O aluno manda fotos de evolução ao professor pelo app (só com a autorização dele, na ciência da LGPD). Só a gerência e o professor veem." ],
     [ "acad_peso_aluno", "Aluno informa o peso no app", "O aluno lança o próprio peso no app; aparece no gráfico marcado como “informado pelo aluno”." ],
     [ "acad_reserva_portal", "Reserva de aulas pelo app", "O aluno reserva e cancela aulas pelo app (entra na lista de espera se a turma estiver cheia)." ],
+    [ "acad_qr_aparelhos", "QR-Code nos aparelhos", "Etiqueta com QR-Code em cada aparelho: o aluno aponta a câmera e vê como usar (regulagem, passo a passo, cuidados). Sem login." ],
+    [ "acad_loja", "Loja e estoque", "Venda de suplementos, luvas, bebidas e acessórios, com estoque, validade, margem e venda na conta do aluno." ],
+    [ "acad_registro_aluno", "Aluno lança resultados pelo app", "Nas modalidades (cross, corrida…), o aluno lança o resultado do WOD, recordes e treinos; o professor vê e corrige." ],
     [ "maquininha", "Relatório da maquininha de cartão", "Lê o relatório de vendas da maquininha (CSV ou Excel), dá baixa nas parcelas pagas no cartão, guarda taxa e líquido e reconhece o depósito no extrato." ],
   ];
   P.renderConfigFuncoes = (el) => {
