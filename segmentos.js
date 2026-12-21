@@ -1,5 +1,5 @@
 // SKL Gestão — um código só para vários segmentos. O segmento de cada escritório/empresa fica em
-// proc_escritorios.config.segmento (gravado pela SKL): agrimensura (padrão) | calhas | planejados | eventos.
+// proc_escritorios.config.segmento (gravado pela SKL): agrimensura (padrão) | calhas | planejados | eventos | refrigeracao | academia.
 // O segmento muda: palavras da tela ("processo" → "pedido"/"evento"), tipos de serviço, tipos da agenda e das pendências,
 // menus e abas que não fazem sentido no ramo, e liga o catálogo de preços com orçamento calculado.
 // Link de demonstração (config.js com `vitrine`): a escolha mostra um cartão por sistema.
@@ -33,6 +33,13 @@
       processo: [ "evento", "eventos" ], calculo: true, datas: true,
       exemplo: "Ex.: Aniversário de 15 anos — Salão Primavera",
       tipos: { decoracao: "Decoração", mobiliario: "Mobiliário", buffet: "Buffet e doces", som_luz: "Som e iluminação", locacao: "Locação de peças", outro: "Outro" },
+    },
+    refrigeracao: {
+      titulo: "Refrigeração e ar-condicionado", icone: "❄️", sub: "Gestão de assistência técnica",
+      desc: "Equipamentos de cada cliente, manutenção preventiva com data certa, medições, relatório técnico e plano de manutenção.",
+      processo: [ "atendimento", "atendimentos" ], calculo: true,
+      exemplo: "Ex.: Manutenção preventiva — Clínica Sorriso Pleno",
+      tipos: { instalacao: "Instalação", preventiva: "Manutenção preventiva", corretiva: "Conserto (corretiva)", higienizacao: "Higienização", carga_gas: "Carga de fluido", pmoc: "Contrato de manutenção (PMOC)", desinstalacao: "Desinstalação", outro: "Outro" },
     },
     academia: {
       titulo: "Academias e estúdios", icone: "🏋️", sub: "Gestão de academia",
@@ -107,6 +114,7 @@
     if (chave !== "planejados") delete P.R.tipoComp.montagem;
     if (chave !== "eventos") delete P.R.tipoComp.evento;
     if (chave === "eventos") delete P.R.tipoComp.producao;
+    if (chave === "refrigeracao") P.R.tipoComp = { visita: "Visita / manutenção", instalacao: "Instalação", reuniao: "Reunião", outro: "Outro" };
     P.R.quemAge = { escritorio: "Empresa", cliente: "Cliente", fornecedor: "Fornecedor", terceiro: "Terceiro" };
     P.R.tipoCusta = { material: "Material", mao_obra: "Mão de obra terceirizada", frete: "Frete", deslocamento: "Deslocamento", terceirizado: "Terceirizado", outro: "Outro" };
     if (s.papel) P.R.papel = { ...P.R.papel, ...s.papel };

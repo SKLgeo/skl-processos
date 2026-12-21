@@ -3,7 +3,7 @@
 // configuracoes.js, tutoriais.js, busca.js) e se registra com P.pagina(...).
 (() => {
   "use strict";
-  const APP_VERSION = "1.6.0";
+  const APP_VERSION = "1.7.0";
   const CFG = window.SKL_PROC_CONFIG;
   const NO_PC = !!window.sklDesktop;
   const LINK = CFG.link || "";
@@ -146,6 +146,7 @@
     compromissos: "proc_compromissos", custas: "proc_custas", contas: "proc_contas", notas: "proc_notas", recebiveis: "proc_recebiveis",
     servico_docs: "proc_servico_docs", orcamentos: "proc_orcamentos", catalogo: "proc_catalogo", produtos: "proc_produtos",
     eventos: "proc_eventos", evento_modelos: "proc_evento_modelos", evento_roteiro: "proc_evento_roteiro",
+    equipamentos: "proc_equipamentos", equipamento_servicos: "proc_equipamento_servicos", // ramo refrigeração
     // ramo academia (só carregadas quando o segmento é academia; as fotos de evolução são lidas pela própria tela, sob demanda)
     acad_alunos: "proc_acad_alunos", acad_planos: "proc_acad_planos", acad_saude: "proc_acad_saude", acad_avaliacoes: "proc_acad_avaliacoes",
     acad_exercicios: "proc_acad_exercicios", acad_treinos: "proc_acad_treinos", acad_treino_registros: "proc_acad_treino_registros",
@@ -154,7 +155,7 @@
     acad_produtos: "proc_acad_produtos", acad_vendas: "proc_acad_vendas", acad_estoque_mov: "proc_acad_estoque_mov",
   };
   const DESDE = { acad_reservas: 120, acad_treino_registros: 180, acad_wods: 120, acad_desempenho: 400, acad_vendas: 400, acad_estoque_mov: 365 }; // tabelas que crescem: só os últimos N dias
-  const usaTabela = (n) => !n.startsWith("acad_") || !!P.segAcademia?.();
+  const usaTabela = (n) => (n.startsWith("acad_") ? !!P.segAcademia?.() : n.startsWith("equipamento") ? !!P.segRefrig?.() : true);
   const FINANCEIRAS = new Set([ "contas", "notas", "recebiveis" ]);
   async function lerTabela(nome) {
     if (FINANCEIRAS.has(nome) && !P.pode("ver_financeiro")) return [];
@@ -386,6 +387,7 @@
   ];
   // telas que dependem de uma função ligada: [nome no menu, depois de qual item, função]
   const MENU_EXTRA = { eventos: [ "Painel de eventos", "hoje", "__cerimonial" ], orcamentos: [ "Orçamentos", "processos", "orcamentos" ], catalogo: [ "Preços", "processos", "__calculo" ], mapa: [ "Mapa", "imoveis", "mapa" ], indicadores: [ "Indicadores", "financeiro", "indicadores" ],
+    equipamentos: [ "Equipamentos", "processos", "__refrigeracao" ],
     alunos: [ "Alunos", "hoje", "__academia" ], aulas: [ "Aulas e turmas", "hoje", "__academia" ], treinos: [ "Treinos", "hoje", "__academia" ],
     modalidades: [ "Modalidades", "hoje", "__academia" ],
     aparelhos: [ "Aparelhos", "agenda", "__academia" ], planos: [ "Planos", "financeiro", "__academia" ], loja: [ "Loja e estoque", "financeiro", "__academia:acad_loja" ] };
@@ -394,7 +396,7 @@
     const itens = [];
     for (const it of MENU) {
       itens.push(it);
-      for (const [ n, [ t, depois, f ] ] of Object.entries(MENU_EXTRA)) if (depois === it[0] && P.paginas[n] && (f === "__calculo" ? P.segCalculo?.() : f === "__cerimonial" ? P.segCerimonial?.() : f === "__academia" ? P.segAcademia?.() : f.startsWith("__academia:") ? P.segAcademia?.() && P.funcao(f.slice(11)) : P.funcao(f))) itens.push([ n, t ]);
+      for (const [ n, [ t, depois, f ] ] of Object.entries(MENU_EXTRA)) if (depois === it[0] && P.paginas[n] && (f === "__calculo" ? P.segCalculo?.() : f === "__cerimonial" ? P.segCerimonial?.() : f === "__academia" ? P.segAcademia?.() : f === "__refrigeracao" ? P.segRefrig?.() : f.startsWith("__academia:") ? P.segAcademia?.() && P.funcao(f.slice(11)) : P.funcao(f))) itens.push([ n, t ]);
     }
     $("menu").innerHTML = itens.filter(([ n ]) => !P.segOculta?.(n)).filter(([ n ]) => n !== "financeiro" || P.pode("ver_financeiro") || P.pode("lancar_custas"))
       .map(([ n, t ]) => `<button type="button" data-pagina="${n}">${t}</button>`).join("");

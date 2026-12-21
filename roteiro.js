@@ -50,7 +50,7 @@
           <p class="ajuda">O passo a passo do dia, com horário, local, quem conduz, fornecedor e música. É separado do checklist (que é o que fazer antes).</p></div>
           <div class="acoes">
             ${itens.length ? `<button type="button" class="botao-principal" data-rt="executar">▶ Modo execução</button>
-              <button type="button" class="botao" data-rt="imprimir">🖨 Imprimir</button>` : ""}
+              <button type="button" class="botao" data-rt="imprimir">🖨️ Imprimir</button>` : ""}
             ${pode ? `<button type="button" class="botao" data-rt="modelo">Aplicar modelo</button><button type="button" class="botao" data-rt="novo">+ Item</button>` : ""}
           </div></div>
         ${itens.length ? grupos.map((g) => `<h4 class="ev-fase">${esc(GRUPOS[g])}</h4><ul class="rt-lista">${itens.filter((r) => r.grupo === g).map(linha).join("")}</ul>`).join("")

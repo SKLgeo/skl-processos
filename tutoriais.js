@@ -116,10 +116,41 @@
       "Financeiro → \"🏦 Extrato do banco\": baixe o extrato em OFX ou CSV no internet banking e escolha o arquivo. O arquivo é lido no próprio aparelho.",
       "Cada entrada aparece com a parcela que bate (valor + nome do cliente). Confira, escolha a conta e confirme. A mesma linha nunca é lançada duas vezes.",
     ] },
+    { s: ["calhas","planejados","eventos","refrigeracao"], t: "Preços e orçamento calculado", p: [
+      "Preços: cadastre materiais e mão de obra com custo e preço; em Produtos (fórmulas) junte os itens de cada produto (por medida ou fixo).",
+      "Orçamentos → + Orçamento: escolha o produto e digite a medida; o sistema soma, mostra custo e lucro (só para a equipe). \"+ Linha\" para outro produto.",
+      "Para ajustar uma linha, escreva o valor final dela. Depois: PDF, Enviar e ✓ Aceito (vira pedido/atendimento).",
+    ] },
+    { s: ["eventos"], t: "Peças de aluguel livres na data", p: [
+      "Preços → Peças de aluguel → \"Ver livres em\": escolha a data do evento e veja quantas peças sobram.",
+      "Peça em orçamento enviado ainda não está separada: vale o primeiro cliente que aceitar.",
+    ] },
+    { s: ["eventos"], t: "Ficha do evento e checklist", p: [
+      "No evento, aba 🎉 Evento: Editar ficha (data, convidados, locais, contatos e equipe).",
+      "Checklist → Aplicar modelo: as tarefas entram com prazo em dias antes do evento. \"Mudar data\" leva os prazos junto.",
+      "Painel de eventos: próximos eventos, tarefas atrasadas, eventos sem checklist e o calendário.",
+    ] },
+    { s: ["eventos"], t: "Roteiro do dia e modo execução", p: [
+      "Aba 🕒 Roteiro → Aplicar modelo e ajuste horário, local, responsável, fornecedor e música de cada item. \"Só para a equipe\" não sai na versão dos fornecedores.",
+      "🖨️ Imprimir: versão da equipe, dos fornecedores, de um fornecedor ou de uma pessoa.",
+      "No dia: ▶ Modo execução mostra agora e próximo; Começar, Concluído, Atrasar (com os seguintes) e Anotar.",
+    ] },
+    { s: ["refrigeracao"], t: "Equipamentos e manutenção", p: [
+      "Equipamentos → + Equipamento: cliente, ambiente, tipo, BTUs, fluido, série, garantia e \"manutenção a cada (meses)\". A próxima data é calculada.",
+      "Os números do topo filtram: manutenção vencida, vence em 30 dias, na garantia. \"+ Atendimento\" abre a preventiva com o cliente.",
+      "Aparelho trocado ou retirado: Situação \"Removido / trocado\" (o histórico fica).",
+    ] },
+    { s: ["refrigeracao"], t: "Registrar serviço e relatório técnico", p: [
+      "No atendimento, aba ❄️ Equipamentos → 🔧 Registrar serviço: medições, checklist, defeito, solução e peças. A próxima manutenção é recalculada.",
+      "🖨️ Relatório técnico: o atendimento com medições e assinaturas. 🖨️ Plano de manutenção: inventário e rotina, de apoio ao PMOC.",
+      "O relatório não substitui laudo nem ART/TRT; o PMOC final é do responsável técnico habilitado (Lei 13.589/2018).",
+    ] },
   ];
   function render(el) {
+    const seg = P.segmentoDe ? P.segmentoDe(P.estado.escritorio) : "";
+    const lista = T.filter((x) => !x.s || x.s.includes(seg));
     el.innerHTML = `<div class="cartao"><p class="ajuda">Passo a passo rápido de cada parte do sistema. Suporte: contato@sklgeosolucoes.com.br · (66) 99273-7646.</p></div>
-      ${T.map((x, i) => `<details class="cartao tutorial" ${i === 0 ? "open" : ""}><summary>${esc(x.t)}</summary><ol>${x.p.map((l) => `<li>${esc(l)}</li>`).join("")}</ol></details>`).join("")}`;
+      ${lista.map((x, i) => `<details class="cartao tutorial" ${i === 0 ? "open" : ""}><summary>${esc(x.t)}</summary><ol>${x.p.map((l) => `<li>${esc(l)}</li>`).join("")}</ol></details>`).join("")}`;
   }
   P.pagina("tutoriais", { titulo: "Tutoriais", render });
 })();

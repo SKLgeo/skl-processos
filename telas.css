@@ -482,3 +482,37 @@ body.rt-exec-aberto { overflow: hidden; }
   .rt-item > .link-botao { grid-column: 2; justify-self: start; }
   .rt-exec-topo strong { font-size: 32px; }
 }
+
+/* ---------------- Ramo refrigeração: equipamentos dos clientes ---------------- */
+.eq-pagina,.eq-ficha{display:grid;gap:14px}
+.eq-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.eq-kpi{display:grid;gap:2px;text-align:left;padding:12px 14px;border:1px solid var(--linha,#dfe3dc);border-radius:12px;background:#fff;cursor:pointer;font:inherit;color:inherit}
+.eq-kpi:hover,.eq-kpi.ativo{border-color:var(--verde,#2f6b3f);box-shadow:0 0 0 2px rgba(47,107,63,.12)}
+.eq-kpi span{font-size:13px;color:#5c6660}.eq-kpi strong{font-size:22px}.eq-kpi-ic{font-size:20px}
+.eq-kpi.alerta strong{color:#b3261e}
+.eq-barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.eq-barra input[type=search]{flex:1 1 260px;min-width:0}.eq-barra select{flex:0 1 240px;min-width:0}
+.eq-barra .sub{margin:0;flex:1 1 280px}
+.eq-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.eq-cartao{display:grid;gap:8px;align-content:start;padding:14px;border:1px solid var(--linha,#dfe3dc);border-radius:12px;background:#fff;min-width:0}
+.eq-cartao.removido,.eq-cartao.inativo{opacity:.7}
+.eq-cab{display:flex;gap:10px;align-items:flex-start}.eq-cab h4{margin:0 0 2px;font-size:16px}
+.eq-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start}
+.eq-chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:#eef1ec;color:#3d4a42}
+.eq-chip.vermelho{background:#fde4e1;color:#9b1c13}.eq-chip.ambar{background:#fdf1d6;color:#7a5200}.eq-chip.verde{background:#e2f2e5;color:#1f5a2e}
+.eq-chip.azul{background:#e1eefb;color:#14497a}.eq-chip.cinza{background:#eceeed;color:#5c6660}
+.eq-hist summary{cursor:pointer;font-size:13px;color:var(--verde,#2f6b3f)}
+.eq-hist ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.eq-hist li{padding:8px 10px;border-left:3px solid #cfd8cc;background:#f7f9f6;border-radius:6px}
+.eq-doc h2{margin:10px 0 4px}.eq-doc h3{margin:16px 0 6px;font-size:15px}
+.eq-doc-sub{color:#444;margin:0 0 8px}.eq-doc-item{break-inside:avoid;border-top:1px solid #ccc;padding-top:8px;margin-top:10px}
+.eq-doc-tab{border-collapse:collapse;margin:6px 0;min-width:0}.eq-doc-tab td,.eq-doc-tab th{border:1px solid #bbb;padding:4px 8px;font-size:12px;text-align:left}
+.eq-doc-tab.larga{width:100%}.eq-doc-chk{columns:2;margin:6px 0;padding-left:0;list-style:none;font-size:12px}
+.eq-doc-ass{display:flex;gap:40px;margin-top:48px}.eq-doc-ass div{flex:1;border-top:1px solid #333;padding-top:4px;text-align:center;font-size:12px}
+.eq-doc-nota{margin-top:18px;font-size:11px;color:#555}
+@media (max-width:600px){.eq-lista{grid-template-columns:minmax(0,1fr)}.eq-barra select,.eq-barra input[type=search]{flex:1 1 100%}.eq-doc-chk{columns:1}}
+.eq-doc-tab.resp td:first-child{width:36%}
+
+/* valores longos (R$) não vazam do cartão de número */
+.numero{min-width:0}
+.numero strong{font-size:clamp(20px,1.75vw,28px)}
