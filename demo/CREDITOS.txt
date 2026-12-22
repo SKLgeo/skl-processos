@@ -29,3 +29,5 @@ planejados/aereo.jpg — "Modern white kitchen" · licença CC0 1.0 · https://w
 planejados/guardaroupa.jpg — "Wardrobe Closet" por Oliver Klein · licença CC0 1.0 · https://stocksnap.io/photo/wardrobe-closet-YISUDLOYC3
 planejados/gaveteiro.jpg — "Antique chests of drawers" por quinet · licença BY 2.0 · https://www.flickr.com/photos/91994044@N00/52977809814
 planejados/projeto.jpg — "Kitchen Designer" por stonesynergyimages · licença BY 2.0 · https://www.flickr.com/photos/199208972@N03/53215044803
+
+impressao3d/*.jpg: pecas modeladas e renderizadas pela SKL (three.js), sem personagem nem marca de terceiros.

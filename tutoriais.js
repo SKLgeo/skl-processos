@@ -116,6 +116,32 @@
       "Financeiro → \"🏦 Extrato do banco\": baixe o extrato em OFX ou CSV no internet banking e escolha o arquivo. O arquivo é lido no próprio aparelho.",
       "Cada entrada aparece com a parcela que bate (valor + nome do cliente). Confira, escolha a conta e confirme. A mesma linha nunca é lançada duas vezes.",
     ] },
+    { s: ["impressao3d"], t: "Valores e preços (comece por aqui)", p: [
+      "Financeiro → Valores e preços: energia, filamento, impressora, mão de obra, imposto, lucro e a taxa de cada canal de venda. São esses números que formam o preço de todas as peças.",
+      "Energia: use a conta de luz (total pago ÷ kWh) ou toque em Buscar na ANEEL e some os impostos.",
+      "Mudou algum valor? Digite o novo e veja ao lado quanto era e quanto fica cada peça. Só vale depois de Salvar. Orçamento já enviado não muda.",
+      "Reajuste rápido: aumenta ou baixa materiais, mão de obra ou preços fixados em uma porcentagem.",
+      "Se aparecer o aviso do site, toque em Atualizar o site para levar os preços novos à loja. Ver histórico mostra quem mudou o quê.",
+    ] },
+    { s: ["impressao3d"], t: "Cadastrar uma peça", p: [
+      "Peças 3D → + Peça. Solte o arquivo já fatiado (.3mf ou .gcode): peso, tempo e material entram sozinhos. O STL não serve, porque não tem peso nem tempo.",
+      "Diga quantas peças saem daquela impressão. O sistema divide.",
+      "Escolha a bobina do estoque para dar baixa sozinho, ou só o material para calcular o preço.",
+      "Ao lado aparecem o custo real e o preço em cada canal. Para travar um preço, escreva em 📌 Fixar preço.",
+      "Fotos: até 5 por produto. A primeira é a capa. Elas aparecem na loja quando o site estiver ligado.",
+      "Para mostrar no site é preciso confirmar a licença: modelo próprio ou licença que permite vender.",
+    ] },
+    { s: ["impressao3d"], t: "Filamentos", p: [
+      "+ Bobina (escolher da lista): marca, material, linha e cor vêm de uma lista pública, com o peso do carretel quando existir. Falta só o preço que você pagou.",
+      "Pesar: ponha a bobina na balança com o carretel. O sistema desconta o carretel e corrige quanto resta.",
+      "Cada impressão pronta ou com falha tira o filamento gasto. Quando chega ao mínimo, a bobina vai para Hora de comprar.",
+    ] },
+    { s: ["impressao3d"], t: "Produção", p: [
+      "No pedido, aba Impressões: um toque manda todas as peças do orçamento para a fila, já com a data de entrega em dias úteis.",
+      "Iniciar escolhe a impressora. Pronta dá baixa no filamento e soma as horas. Falhou registra quanto se perdeu e o motivo.",
+      "Errou? Desfazer devolve o filamento e as horas.",
+      "Impressoras avisa a manutenção pelas horas de uso. Depois de fazer, toque em ✓ Fiz a manutenção.",
+    ] },
     { s: ["calhas","planejados","eventos","refrigeracao"], t: "Preços e orçamento calculado", p: [
       "Preços: cadastre materiais e mão de obra com custo e preço; em Produtos (fórmulas) junte os itens de cada produto (por medida ou fixo).",
       "Orçamentos → + Orçamento: escolha o produto e digite a medida; o sistema soma, mostra custo e lucro (só para a equipe). \"+ Linha\" para outro produto.",

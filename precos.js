@@ -20,6 +20,7 @@
   P.Calc = {
     // linha de orçamento: { produto_id | item_id, medida, quantidade } → componentes, custo e preço
     linha(l, ctx = {}) {
+      if (l.peca_id) return P.I3D ? P.I3D.linha(l, ctx) : { componentes: [], custo: 0, preco: Number(l.preco_final) || 0 };
       const mult = Math.max(0, Number(l.quantidade ?? 1) || 0);
       let comps = [];
       if (l.produto || l.produto_id) {

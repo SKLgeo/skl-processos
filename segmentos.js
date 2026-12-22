@@ -41,6 +41,13 @@
       exemplo: "Ex.: Manutenção preventiva — Clínica Sorriso Pleno",
       tipos: { instalacao: "Instalação", preventiva: "Manutenção preventiva", corretiva: "Conserto (corretiva)", higienizacao: "Higienização", carga_gas: "Carga de fluido", pmoc: "Contrato de manutenção (PMOC)", desinstalacao: "Desinstalação", outro: "Outro" },
     },
+    impressao3d: {
+      titulo: "Impressão 3D", icone: "🧊", sub: "Gestão de impressão 3D",
+      desc: "Preço certo de cada peça a partir do arquivo do fatiador, fila de impressão, filamentos, impressoras e fotos dos produtos para o site.",
+      processo: [ "pedido", "pedidos" ], calculo: true,
+      exemplo: "Ex.: 20 chaveiros personalizados — Escola Girassol",
+      tipos: { peca_pronta: "Peça de catálogo", sob_medida: "Sob medida", modelagem: "Modelagem 3D", brindes: "Brindes e lembranças", tecnica: "Peça técnica", outro: "Outro" },
+    },
     academia: {
       titulo: "Academias e estúdios", icone: "🏋️", sub: "Gestão de academia",
       desc: "Alunos, planos e mensalidades, aulas com reserva, ficha de treino, avaliação física e o app do aluno.",
@@ -115,6 +122,7 @@
     if (chave !== "eventos") delete P.R.tipoComp.evento;
     if (chave === "eventos") delete P.R.tipoComp.producao;
     if (chave === "refrigeracao") P.R.tipoComp = { visita: "Visita / manutenção", instalacao: "Instalação", reuniao: "Reunião", outro: "Outro" };
+    if (chave === "impressao3d") P.R.tipoComp = { producao: "Produção", entrega: "Entrega", reuniao: "Reunião", visita: "Visita / medição", outro: "Outro" };
     P.R.quemAge = { escritorio: "Empresa", cliente: "Cliente", fornecedor: "Fornecedor", terceiro: "Terceiro" };
     P.R.tipoCusta = { material: "Material", mao_obra: "Mão de obra terceirizada", frete: "Frete", deslocamento: "Deslocamento", terceirizado: "Terceirizado", outro: "Outro" };
     if (s.papel) P.R.papel = { ...P.R.papel, ...s.papel };

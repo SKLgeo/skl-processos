@@ -6,11 +6,12 @@ window.SKL_PROC_CONFIG = {
   link: "https://sklgeo.github.io/skl-processos/", // endereço do sistema na internet (celular / "Esqueci minha senha")
   // Link de demonstração: a escolha mostra um cartão por sistema, nesta ordem (segmento de cada escritório = config.segmento no banco).
   // A versão própria de um cliente (gerar_cliente.js) não leva isto: abre direto no escritório dele.
-  vitrine: [ "agrimensura", "calhas", "planejados", "eventos", "refrigeracao", "academia" ],
+  vitrine: [ "agrimensura", "calhas", "planejados", "eventos", "refrigeracao", "impressao3d", "academia" ],
   entrada: {
     texto: "Gestão de processos, equipes, agenda, orçamentos e financeiro, com a marca da sua empresa.",
     lista: [ "Agrimensura e meio ambiente: processos, protocolos e licenças", "Calhas, móveis planejados e eventos: orçamento calculado pelos seus preços",
       "Refrigeração e ar-condicionado: equipamentos, manutenção preventiva e relatório técnico",
+      "Impressão 3D: preço por peça, produção, filamentos e produtos com foto",
       "Academias e estúdios: alunos, treinos, aulas, avaliações e app do aluno",
       "Agenda, equipe, avisos e financeiro no mesmo lugar" ],
   },

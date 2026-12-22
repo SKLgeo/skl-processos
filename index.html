@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://*.supabase.co https://server.arcgisonline.com https://*.tile.openstreetmap.org; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://*.supabase.co https://server.arcgisonline.com https://*.tile.openstreetmap.org; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.openfilamentdatabase.org https://donkie.github.io https://api.bcb.gov.br https://brasilapi.com.br; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'">
   <meta name="theme-color" content="#1F4D2E">
   <title>SKL Processos</title>
   <link rel="icon" href="icone.png">
@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="telas.css">
   <link rel="stylesheet" href="academia.css">
+  <link rel="stylesheet" href="i3d.css">
 </head>
 <body>
   <!-- ENTRADA -->
@@ -119,6 +120,10 @@
   <script src="evento.js"></script>
   <script src="roteiro.js"></script>
   <script src="equipamentos.js"></script>
+  <script src="i3d-motor.js"></script>
+  <script src="i3d-apis.js"></script>
+  <script src="i3d.js"></script>
+  <script src="i3d-valores.js"></script>
   <script src="vendor/qrcode/qrcode.js"></script>
   <script src="academia.js"></script>
   <script src="academia-mod.js"></script>

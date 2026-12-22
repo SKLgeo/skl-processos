@@ -3,7 +3,7 @@
   "use strict";
   const P = window.SKLProc; const { esc } = P;
   let aba = "resumo"; const filtro = { rec: "aberto", custas: "acobrar", busca: "" };
-  P.abrirFinanceiro = (rec) => { aba = "receber"; filtro.rec = rec || "aberto"; filtro.busca = ""; P.ir("financeiro"); };
+  P.abrirFinanceiro = (rec, qual) => { aba = qual || "receber"; filtro.rec = rec || "aberto"; filtro.busca = ""; P.ir("financeiro"); };
   const nomeProj = (id) => { const p = P.porId("projetos", id); return p ? `${p.codigo} · ${p.titulo}` : "—"; };
   const soma = (arr, f) => arr.reduce((s, x) => s + Number(f(x) || 0), 0);
 
