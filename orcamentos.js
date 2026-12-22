@@ -35,7 +35,7 @@
 
   function render(el, param) {
     if (param?.orcamento) { const o = P.porId("orcamentos", param.orcamento); P.estado.param = null; if (o) setTimeout(() => editar(o), 0); }
-    const pode = P.pode("editar_processos");
+    const pode = P.pode("editar_processos"); const lk = P.OrcLink?.ligado(); if (lk) P.OrcLink.conferir().catch(() => {});
     const todos = (P.dados.orcamentos || []).slice().sort((a, b) => (b.numero || 0) - (a.numero || 0));
     const lista = todos.filter((o) => filtro === "todos" || (filtro === "abertos" ? [ "rascunho", "enviado" ].includes(o.situacao) : o.situacao === filtro));
     const somaAberto = todos.filter((o) => o.situacao === "enviado").reduce((s, o) => s + Number(o.valor_total || 0), 0);
@@ -46,10 +46,11 @@
       <span class="espaco"></span>${pode ? `<button type="button" class="botao-principal" data-a="novo">+ Orçamento</button>` : ""}</div>
       <div class="cartao">${lista.length ? `<ul class="lista-itens">${lista.map((o) => `<li><div class="clicavel" data-a="abrir" data-id="${o.id}">
           <div class="titulo">${P.selo("Nº " + o.numero, "codigo")}${esc(o.titulo)}</div>
-          <div class="sub">${esc(nomeCliente(o))}${nomeImovel(o) ? " · " + esc(nomeImovel(o)) : ""} · ${esc(P.moeda(o.valor_total))}${o.validade && [ "rascunho", "enviado" ].includes(o.situacao) ? ` · válido até ${esc(P.dataBR(o.validade))}` : ""}</div></div>
+          <div class="sub">${esc(nomeCliente(o))}${nomeImovel(o) ? " · " + esc(nomeImovel(o)) : ""} · ${esc(P.moeda(o.valor_total))}${o.validade && [ "rascunho", "enviado" ].includes(o.situacao) ? ` · válido até ${esc(P.dataBR(o.validade))}` : ""}</div>${lk ? P.OrcLink.selo(o) : ""}</div>
         <div class="quando">${P.selo(SIT[o.situacao], "orc-" + o.situacao)}
           <div class="mini-acoes"><button type="button" class="botao pequeno" data-a="pdf" data-id="${o.id}">📄 PDF</button>
           ${P.estado.perm.papel !== "consulta" && [ "rascunho", "enviado" ].includes(o.situacao) ? `<button type="button" class="botao pequeno zap" data-a="enviar" data-id="${o.id}">💬 Enviar</button>` : ""}
+          ${lk && pode && [ "rascunho", "enviado" ].includes(o.situacao) ? `<button type="button" class="link-botao" data-a="link" data-id="${o.id}">🔗 link</button>` : ""}
           ${pode && [ "rascunho", "enviado" ].includes(o.situacao) ? `<button type="button" class="botao pequeno" data-a="aceitar" data-id="${o.id}">✓ Aceito</button><button type="button" class="link-botao" data-a="recusar" data-id="${o.id}">recusado</button>` : ""}
           ${o.projeto_id ? `<button type="button" class="link-botao" data-a="proc" data-id="${o.projeto_id}">abrir o processo</button>` : ""}</div></div></li>`).join("")}</ul>`
         : P.vazio(filtro === "abertos" ? "Nenhum orçamento em aberto." : "Nada aqui.")}</div>`;
@@ -62,7 +63,8 @@
           case "novo": return editar();
           case "abrir": return editar(o);
           case "pdf": return P.imprimir(documento(o));
-          case "enviar": return enviar(o);
+          case "enviar": return await enviar(o);
+          case "link": return await copiarLink(o);
           case "aceitar": return aceitar(o);
           case "recusar": if (confirm("Marcar como recusado?")) { await P.salvar("orcamentos", { id: o.id, version: o.version, situacao: "recusado" }); P.redesenhar(); } return;
           case "proc": return P.abrirProjeto(b.dataset.id);
@@ -299,20 +301,29 @@
         <div class="doc-assinatura"><span></span>De acordo: ${esc(nomeCliente(o))}</div></div></div>`;
   }
 
+  async function copiarLink(o) {
+    const url = await P.OrcLink.gerar(o);
+    const r = await P.form({ titulo: `Link do orçamento nº ${o.numero}`, subtitulo: "O cliente abre sem senha, confere e aprova. Os links já enviados continuam valendo.", campos: [ { id: "link", rotulo: "Link", largura: "inteira" } ], valores: { link: url }, salvarTexto: "Copiar o link",
+      aoSalvar: async () => { try { await navigator.clipboard.writeText(url); } catch { throw new Error("Selecione o link acima e copie."); } return { ok: true }; }, aoExcluir: () => P.OrcLink.cancelar(o), excluirTexto: "Cancelar todos os links" });
+    if (r?.ok) { P.toast("Link copiado."); if (o.situacao === "rascunho") await P.salvar("orcamentos", { id: o.id, version: o.version, situacao: "enviado" }); }
+    await P.carregar([ "orcamento_links" ]); P.redesenhar();
+  }
   async function enviar(o) {
+    let url = ""; if (P.OrcLink?.ligado() && P.pode("editar_processos")) try { url = await P.OrcLink.gerar(o); } catch (e) { P.toast("O link de aprovação não foi criado: " + P.msgErro(e)); }
     const cli = P.porId("pessoas", o.cliente_id); const nome = P.marcaAtual?.nome || P.estado.escritorio.nome;
     const texto = `Olá${cli ? ", " + (cli.apelido || cli.nome.split(" ")[0]) : o.cliente_nome ? ", " + o.cliente_nome.split(" ")[0] : ""}! Segue o orçamento nº ${o.numero} da ${nome}:\n\n`
       + `${o.titulo}\n` + (o.calculo ? (o.calculo.linhas || []).map((l) => `• ${l.descricao}${medidaTxt(l) ? " (" + medidaTxt(l) + ")" : ""}: ${P.moeda(valorLinha(l))}`)
         .concat(Number(o.calculo.frete) ? [ `• Frete / deslocamento: ${P.moeda(o.calculo.frete)}` ] : [], Number(o.calculo.desconto) ? [ `• Desconto: − ${P.moeda(o.calculo.desconto)}` ] : [])
         : (o.itens || []).map((i) => `• ${i.descricao}: ${P.moeda(i.valor)}`)).join("\n")
       + `\n\nTotal: ${P.moeda(o.valor_total)}` + (o.prazo_texto ? `\nPrazo: ${o.prazo_texto}` : "") + (o.validade ? `\nVálido até ${P.dataBR(o.validade)}.` : "")
-      + `\n\nQualquer dúvida estamos à disposição.`;
+      + (url ? `\n\nVeja as fotos e os detalhes e aprove por aqui, sem senha:\n${url}` : "") + `\n\nQualquer dúvida estamos à disposição.`;
     const r = await P.form({ titulo: `Enviar o orçamento nº ${o.numero}`, subtitulo: "Para mandar o PDF junto: toque em 📄 PDF, salve e anexe na conversa.",
       campos: [ { id: "numero", rotulo: "Celular / WhatsApp", tipo: "tel" }, { id: "texto", rotulo: "Mensagem", tipo: "textarea", linhas: 10, largura: "inteira" } ],
       valores: { numero: cli?.celular || o.cliente_contato || "", texto }, salvarTexto: "💬 Abrir no WhatsApp", aoSalvar: (v) => v });
     if (!r) return;
     P.abrirWhatsApp(r.numero, r.texto);
-    if (o.situacao === "rascunho") { await P.salvar("orcamentos", { id: o.id, version: o.version, situacao: "enviado" }); P.redesenhar(); }
+    if (o.situacao === "rascunho") { await P.salvar("orcamentos", { id: o.id, version: o.version, situacao: "enviado" }); }
+    if (url) await P.carregar([ "orcamento_links" ]); P.redesenhar();
   }
 
   async function aceitar(o) {

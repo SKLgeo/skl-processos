@@ -12,6 +12,7 @@
     [ "documentos", "Lista de documentos do cliente", "Cada serviço traz a lista de documentos do modelo (recebido / pendente)." ],
     [ "cobrar_whatsapp", "Cobrar pelo WhatsApp", "Botão com a mensagem pronta para cobrar cliente, cartório ou confrontante." ],
     [ "orcamentos", "Orçamentos", "Orçamento em PDF com a marca do escritório; quando o cliente aceita, vira processo." ],
+    [ "orcamento_link", "Aprovar orçamento pelo link", "O cliente abre o orçamento no celular, sem senha, e aprova, pede ajuste ou recusa. A empresa recebe o aviso." ],
     [ "recibo", "Recibo de pagamento", "Recibo em PDF das parcelas recebidas." ],
     [ "mapa", "Mapa e perímetro (KML)", "Localização e perímetro dos imóveis no mapa de satélite e rota para o campo." ],
     [ "renovacao", "Renovação automática", "Abre sozinho o processo de renovação de licença, outorga e CAR antes de vencer." ],

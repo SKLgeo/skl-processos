@@ -3,7 +3,7 @@
 // configuracoes.js, tutoriais.js, busca.js) e se registra com P.pagina(...).
 (() => {
   "use strict";
-  const APP_VERSION = "1.8.0";
+  const APP_VERSION = "1.8.1";
   const CFG = window.SKL_PROC_CONFIG;
   const NO_PC = !!window.sklDesktop;
   const LINK = CFG.link || "";
@@ -144,7 +144,7 @@
     modelos: "proc_modelos", servicos: "proc_servicos", servico_etapas: "proc_servico_etapas", pendencias: "proc_pendencias",
     protocolos: "proc_protocolos", exigencias: "proc_exigencias", documentos: "proc_documentos", partes: "proc_partes",
     compromissos: "proc_compromissos", custas: "proc_custas", contas: "proc_contas", notas: "proc_notas", recebiveis: "proc_recebiveis",
-    servico_docs: "proc_servico_docs", orcamentos: "proc_orcamentos", catalogo: "proc_catalogo", produtos: "proc_produtos",
+    servico_docs: "proc_servico_docs", orcamentos: "proc_orcamentos", orcamento_links: "proc_orcamento_links", catalogo: "proc_catalogo", produtos: "proc_produtos",
     eventos: "proc_eventos", evento_modelos: "proc_evento_modelos", evento_roteiro: "proc_evento_roteiro",
     equipamentos: "proc_equipamentos", equipamento_servicos: "proc_equipamento_servicos", // ramo refrigeração
     i3d_valores: "proc_i3d_valores", i3d_filamentos: "proc_i3d_filamentos", i3d_impressoras: "proc_i3d_impressoras", i3d_pecas: "proc_i3d_pecas", i3d_impressoes: "proc_i3d_impressoes", // ramo impressão 3D
@@ -156,13 +156,15 @@
     acad_produtos: "proc_acad_produtos", acad_vendas: "proc_acad_vendas", acad_estoque_mov: "proc_acad_estoque_mov",
   };
   const DESDE = { acad_reservas: 120, acad_treino_registros: 180, acad_wods: 120, acad_desempenho: 400, acad_vendas: 400, acad_estoque_mov: 365 }; // tabelas que crescem: só os últimos N dias
+  // tabela com coluna que o programa não pode ler (o token do link): pede só as liberadas
+  const COLUNAS = { orcamento_links: "id,escritorio_id,orcamento_id,created_at,revogado_em,acessos,visto_em,ultimo_acesso_em,resposta,respondido_em,respondente_nome,mensagem,conteudo_hash" };
   const usaTabela = (n) => (n.startsWith("acad_") ? !!P.segAcademia?.() : n.startsWith("equipamento") ? !!P.segRefrig?.() : n.startsWith("i3d_") ? !!P.segI3D?.() : true);
   const FINANCEIRAS = new Set([ "contas", "notas", "recebiveis" ]);
   async function lerTabela(nome) {
     if (FINANCEIRAS.has(nome) && !P.pode("ver_financeiro")) return [];
     const todos = []; const passo = 1000;
     for (let de = 0; de < 50000; de += passo) {
-      let q = sb.from(TABELAS[nome]).select("*").eq("escritorio_id", P.estado.escritorio.id);
+      let q = sb.from(TABELAS[nome]).select(COLUNAS[nome] || "*").eq("escritorio_id", P.estado.escritorio.id);
       if (DESDE[nome]) q = q.gte("data", P.somarDias(P.hojeISO(), -DESDE[nome]));
       const { data, error } = await q.range(de, de + passo - 1);
       if (error) throw error;
@@ -194,6 +196,7 @@
     ORCAMENTO_JA_ACEITO: "Este orçamento já virou processo.", CLIENTE_OBRIGATORIO: "Escolha o cliente ou escreva o nome do cliente novo.",
     FUNCAO_DESLIGADA: "Esta função está desligada (Configurações → Funções).", JA_LANCADO: "Essa linha do extrato já foi lançada antes.",
     JA_RECEBIDO: "Essa parcela já estava recebida.", MUITAS_LINHAS: "Planilha grande demais: envie até 2.000 linhas por vez.",
+    LIMITE_LINKS: "Este orçamento já tem 50 links. Use um dos que você já mandou.",
     MUITOS_ITENS: "Extrato grande demais: até 500 linhas por vez.", SEM_TITULO: "Linha sem título do processo.",
     EQUIPE_INVALIDA: "Escolha a equipe entre as pessoas desta empresa.", EVENTO_SEM_HORARIO: "Preencha o horário de início do evento primeiro.", VENDA_CONTA_SEM_ALUNO: "Para lançar na conta, escolha o aluno.",
     VENDA_JA_RECEBIDA: "Essa venda já foi recebida: estorne o recebimento primeiro.", MOTIVO_OBRIGATORIO: "Escreva o motivo.", PRECO_SO_FINANCEIRO: "Só quem gere o financeiro muda preço e lucro.", IMPRESSAO_BAIXADA: "Essa impressão já deu baixa no filamento. Toque em “desfazer” antes de mudar ou excluir.", ESTOQUE_INSUFICIENTE: "Estoque insuficiente.", DADOS_INVALIDOS: "Confira os dados: algum campo está inválido.",

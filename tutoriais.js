@@ -90,6 +90,9 @@
     { t: "Orçamentos", p: [
       "Orçamentos → + Novo orçamento: cliente (cadastrado ou novo), imóvel, serviços (escolha o modelo para puxar as etapas), valores, parcelas, prazo e validade.",
       "\"📄 PDF\" gera a proposta com a marca do escritório. \"💬 Enviar\" manda pelo WhatsApp e marca como enviado.",
+      "A mensagem do WhatsApp leva um link: o cliente abre sem senha, vê os itens e aprova, pede ajuste ou recusa. A equipe recebe o aviso e a resposta aparece embaixo do orçamento, com nome, data e hora.",
+      "Mudou o orçamento depois que o cliente aprovou? O sistema avisa que a aprovação não vale mais para o valor novo: mande o link de novo.",
+      "\"🔗 link\" copia o link para mandar por outro lugar ou cancela todos. Não quer usar? Configurações → Funções → Aprovar orçamento pelo link.",
       "Cliente aceitou? \"✓ Aceito\" cria o cliente (se novo), o processo, os serviços com as etapas e as parcelas a receber, tudo de uma vez.",
     ] },
     { t: "Recibo", p: [ "Financeiro → A receber: na parcela recebida, \"🧾 recibo\" gera o recibo com o valor por extenso e a marca do escritório, pronto para imprimir ou salvar em PDF." ] },

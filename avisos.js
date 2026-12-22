@@ -89,6 +89,7 @@
         await P.sb.rpc("proc_avisos_lidos", { p_escritorio: P.estado.escritorio.id, p_ids: [ a.id ] });
         d.close(); carregarSino();
         if (a.projeto_id && P.porId("projetos", a.projeto_id)) P.abrirProjeto(a.projeto_id);
+        else if (a.tabela === "orcamentos" && P.porId("orcamentos", a.registro_id)) P.ir("orcamentos", { orcamento: a.registro_id });
       }
     });
     d.showModal();

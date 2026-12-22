@@ -516,3 +516,5 @@ body.rt-exec-aberto { overflow: hidden; }
 /* valores longos (R$) não vazam do cartão de número */
 .numero{min-width:0}
 .numero strong{font-size:clamp(20px,1.75vw,28px)}
+
+.orc-resp{margin-top:6px;padding:7px 10px;border-radius:8px;font-size:13px;background:#fdf1d6;color:#6b4800}.orc-resp.aprovado{background:#e2f2e5;color:#1f5a2e}.orc-resp.recusado{background:#fde4e1;color:#9b1c13}.orc-resp em{font-style:normal;font-weight:600}
