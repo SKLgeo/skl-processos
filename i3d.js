@@ -3,7 +3,7 @@
 (() => {
   "use strict";
   const P = window.SKLProc, M = window.SKL3D, A = window.SKL3DApis; if (!P || !M) return; const { esc } = P;
-  P.segI3D = () => P.segmentoDe(P.estado.escritorio) === "impressao3d";
+  P.segI3D = () => P.segmentoDe(P.estado.escritorio) === "impressao3d"; P.NOME_TELA.catalogo = () => P.segI3D() && "Serviços e extras";
   const D = (n) => P.dados[n] || []; const E = () => P.estado.escritorio.id;
   const pode = () => P.pode("editar_processos"); const podePreco = () => P.pode("gerir_financeiro") || P.pode("configurar"); const vc = () => P.verCusto();
   const V = () => M.valores(D("i3d_valores")[0]?.dados);

@@ -2,8 +2,9 @@
 (() => {
   "use strict";
   const P = window.SKLProc; const { esc } = P;
-  let aba = "resumo"; const filtro = { rec: "aberto", custas: "acobrar", busca: "" };
-  P.abrirFinanceiro = (rec, qual) => { aba = qual || "receber"; filtro.rec = rec || "aberto"; filtro.busca = ""; P.ir("financeiro"); };
+  let aba = "resumo"; const filtro = { rec: "aberto", custas: "acobrar", busca: "", so: null }; // so = {ids, nome}: recorte vindo de outra tela, sempre visível e com botão de tirar
+  document.addEventListener("skl-proc-fechou", () => { filtro.so = null; filtro.busca = ""; });
+  P.abrirFinanceiro = (rec, qual, so) => { filtro.so = so || null; aba = qual || "receber"; filtro.rec = rec || "aberto"; filtro.busca = ""; P.ir("financeiro"); };
   // nome do cliente só quando o título do processo ainda não diz quem é
   const clienteSeFalta = (id) => { const p = P.porId("projetos", id); const n = P.clienteDe(p)?.nome || ""; return n && !window.SKLRegras.tituloDizNome(p?.titulo, n) ? n : ""; };
   const nomeProj = (id) => { const p = P.porId("projetos", id); return p ? `${p.codigo} · ${p.titulo}` : "—"; };
@@ -35,11 +36,12 @@
   }
   function aReceber() {
     const hoje = P.hojeISO();
-    const lista = (P.dados.recebiveis || []).filter((r) => (filtro.rec === "todos" || (filtro.rec === "vencidas" ? r.situacao === "aberto" && r.vencimento && r.vencimento < hoje : r.situacao === filtro.rec)) && P.contem(`${r.descricao} ${nomeProj(r.projeto_id)} ${P.clienteDe(P.porId("projetos", r.projeto_id))?.nome || ""}`, filtro.busca))
+    const lista = (P.dados.recebiveis || []).filter((r) => (!filtro.so || filtro.so.ids.has(r.projeto_id)) && (filtro.rec === "todos" || (filtro.rec === "vencidas" ? r.situacao === "aberto" && r.vencimento && r.vencimento < hoje : r.situacao === filtro.rec)) && P.contem(`${r.descricao} ${nomeProj(r.projeto_id)} ${P.clienteDe(P.porId("projetos", r.projeto_id))?.nome || ""}`, filtro.busca))
       .sort((a, b) => (filtro.rec === "recebido" ? (b.recebido_em || "").localeCompare(a.recebido_em || "") : (a.vencimento || "9").localeCompare(b.vencimento || "9")));
     const gerir = P.pode("gerir_financeiro");
     return `<div class="barra-filtros"><input type="search" id="finBusca" placeholder="${P.rot("Processo, cliente, descrição…")}" value="${esc(filtro.busca)}">
       <select id="finRec"><option value="aberto" ${filtro.rec === "aberto" ? "selected" : ""}>A receber</option><option value="vencidas" ${filtro.rec === "vencidas" ? "selected" : ""}>Só as vencidas</option><option value="recebido" ${filtro.rec === "recebido" ? "selected" : ""}>Recebidas</option><option value="todos" ${filtro.rec === "todos" ? "selected" : ""}>Todas</option></select>
+      ${filtro.so ? `<button type="button" class="botao pequeno" data-a="tirarRecorte" title="Mostrar tudo">Só ${esc(filtro.so.nome)} ✕</button>` : ""}
       <span class="espaco"></span><strong>Total: ${esc(P.moeda(soma(lista, (r) => r.situacao === "recebido" ? (r.valor_recebido ?? r.valor) : r.valor)))}</strong>
       ${gerir ? `<button type="button" class="botao-principal" data-a="novaParcela">+ Parcela</button>` : ""}</div>
       <div class="cartao"><div class="tabela-rol"><table class="tabela"><thead><tr><th>${P.rot("Processo / cliente")}</th><th>Descrição</th><th>Vencimento</th><th>Valor</th><th>Situação</th><th></th></tr></thead><tbody>
@@ -104,6 +106,7 @@
       try {
         switch (bt.dataset.a) {
           case "proc": return P.abrirProjeto(id, "financeiro");
+          case "tirarRecorte": filtro.so = null; return render(el);
           case "novaParcela": return P.formRecebivel(null);
           case "editarParcela": return P.formRecebivel(P.porId("recebiveis", id).projeto_id, P.porId("recebiveis", id));
           case "baixar": return P.formBaixa(P.porId("recebiveis", id));

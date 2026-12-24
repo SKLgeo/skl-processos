@@ -38,15 +38,15 @@
   P.linhaProjeto = (proj) => proj ? `${P.selo(proj.codigo || "")}${esc(proj.titulo)}` : "";
 
   let soMeus = P.lerLocal("skl_proc_hoje_meus") === "1";
-  let soAtrasadas = false;
+  let modoPend = ""; // "" = próximos 7 dias | "atrasadas" | "todas"
 
   function render(el) {
     const D = P.dados; const h = P.hojeISO(); const sem = P.somarDias(h, 7); const eu = P.estado.usuario.id;
     const ativos = new Set((D.projetos || []).filter((p) => p.situacao === "ativo").map((p) => p.id));
     const meu = (uid) => !soMeus || uid === eu;
-    const pend = (D.pendencias || []).filter((p) => p.situacao === "aberta" && ativos.has(p.projeto_id));
+    const pend = (D.pendencias || []).filter((p) => p.situacao === "aberta" && ativos.has(p.projeto_id) && meu(p.acompanha_id)); // o número segue o "Só o que eu acompanho", igual à lista
     const atrasadas = pend.filter((p) => !p.conferir_em || p.conferir_em < h || (p.prazo && p.prazo < h));
-    const lista = (soAtrasadas ? atrasadas : pend).filter((p) => meu(p.acompanha_id) && (!p.conferir_em || p.conferir_em <= sem || (p.prazo && p.prazo <= sem)))
+    const lista = (modoPend === "atrasadas" ? atrasadas : pend).filter((p) => modoPend || !p.conferir_em || p.conferir_em <= sem || (p.prazo && p.prazo <= sem))
       .sort((a, b) => (a.conferir_em || "0") .localeCompare(b.conferir_em || "0"));
     const protAtivos = new Map((D.protocolos || []).map((p) => [ p.id, p ]));
     const exig = (D.exigencias || []).filter((x) => x.situacao === "aberta").sort((a, b) => (a.prazo || "9").localeCompare(b.prazo || "9"));
@@ -61,7 +61,7 @@
     const itemPend = (p) => {
       const q = P.quando(p.conferir_em || p.prazo); const proj = P.porId("projetos", p.projeto_id); const sv = P.porId("servicos", p.servico_id);
       return `<li data-projeto="${p.projeto_id}" data-aba="pendencias" class="clicavel"><div><div class="titulo">${esc(p.descricao)}</div>
-        <div class="sub">${P.linhaProjeto(proj)}${sv ? " · " + esc(sv.titulo) : ""}</div>
+        <div class="sub">${P.linhaProjeto(proj)}${sv && !P.iguais(proj?.titulo, sv.titulo) ? " · " + esc(sv.titulo) : ""}</div>
         <div class="sub">Quem age: <strong>${esc(P.quemAgeTexto(p))}</strong> · Acompanha: ${esc(P.nomeUsuario(p.acompanha_id))}</div></div>
         <div class="quando ${q.atrasado ? "atrasado" : q.hoje ? "hoje" : ""}">${p.conferir_em ? "conferir " : p.prazo ? "prazo " : ""}${esc(q.txt)}${p.prazo && p.conferir_em ? `<br><small>prazo ${esc(P.dataBR(p.prazo))}</small>` : ""}</div></li>`;
     };
@@ -80,7 +80,7 @@
     const itemVence = (s) => {
       const proj = P.porId("projetos", s.projeto_id); const d = P.diasAte(s.vence_em);
       return `<li data-projeto="${s.projeto_id}" class="clicavel"><div><div class="titulo">${esc(s.documento_emitido || s.titulo)}</div>
-        <div class="sub">${P.linhaProjeto(proj)} · ${esc(s.titulo)}</div></div>
+        <div class="sub">${P.linhaProjeto(proj)}${P.iguais(proj?.titulo, s.titulo) ? "" : " · " + esc(s.titulo)}</div></div>
         <div class="quando ${d < 60 ? "atrasado" : ""}">${d < 0 ? "venceu em " : "vence em "}${esc(P.dataBR(s.vence_em))}<br><small>${d < 0 ? `há ${-d} dias` : `faltam ${d} dias`}</small></div></li>`;
     };
     const itemParado = ({ p, dias }) => `<li data-projeto="${p.id}" class="clicavel"><div><div class="titulo">${P.linhaProjeto(p)}</div>
@@ -101,9 +101,9 @@
         ${semExig ? "" : `<button type="button" class="numero ${exig.length ? "alerta" : ""}" data-ir="exig"><span>Exigências em aberto</span><strong>${exig.length}</strong></button>`}
         ${P.pode("ver_financeiro") ? `<button type="button" class="numero ${vencido ? "alerta" : ""}" data-ir="receber"><span>A receber vencido</span><strong>${esc(P.moeda(vencido))}</strong></button>` : ""}
       </div>
-      ${bloco(soAtrasadas ? "Atrasadas ou sem data" : "Precisa de atenção (próximos 7 dias)", lista, itemPend,
-        soAtrasadas ? "Nenhuma pendência atrasada." : "Nada para conferir nos próximos 7 dias.", "hojePend",
-        soAtrasadas ? ` <button type="button" class="link-botao pequeno-link" data-ir="tudo">mostrar tudo ✕</button>` : "")}
+      ${bloco(modoPend === "atrasadas" ? "Atrasadas ou sem data" : modoPend ? "Todas as pendências abertas" : "Precisa de atenção (próximos 7 dias)", lista, itemPend,
+        modoPend === "atrasadas" ? "Nenhuma pendência atrasada." : modoPend ? "Nenhuma pendência aberta." : "Nada para conferir nos próximos 7 dias.", "hojePend",
+        modoPend ? ` <button type="button" class="link-botao pequeno-link" data-ir="tudo">voltar aos próximos 7 dias ✕</button>` : "")}
       ${semExig ? "" : bloco("Exigências em aberto", exig, itemExig, "Nenhuma exigência aberta.", "hojeExig")}
       ${bloco("Agenda dos próximos 7 dias", comp, itemComp, "Nenhum compromisso agendado.")}
       ${vencendo.length ? bloco("Licenças e documentos vencendo (90 dias)", vencendo, itemVence, "") : ""}
@@ -116,8 +116,8 @@
         const rolar = (id) => el.querySelector("#" + id)?.scrollIntoView({ behavior: "smooth", block: "start" });
         if (ir === "ativos") return P.abrirProcessosCom({ situacao: "ativo", visao: "lista" });
         if (ir === "quadro") return P.abrirProcessosCom({ situacao: "ativo", visao: "quadro" });
-        if (ir === "pend" || ir === "tudo") { soAtrasadas = false; render(el); return rolar("hojePend"); }
-        if (ir === "atrasadas") { soAtrasadas = true; render(el); return rolar("hojePend"); }
+        if (ir === "pend" || ir === "tudo") { modoPend = ir === "pend" ? "todas" : ""; render(el); return rolar("hojePend"); }
+        if (ir === "atrasadas") { modoPend = "atrasadas"; render(el); return rolar("hojePend"); }
         if (ir === "exig") return rolar("hojeExig");
         if (ir === "receber") return P.abrirFinanceiro("vencidas");
       }

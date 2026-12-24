@@ -11,9 +11,13 @@
     return Number(d.slice(0, 4)) - Number(n.slice(0, 4)) - (d.slice(5) < n.slice(5) ? 1 : 0); };
   // ---------- fuso da empresa ----------
   const paraLocal = (ts, fuso) => new Date(ts).toLocaleString("sv-SE", { timeZone: fuso }).slice(0, 16).replace(" ", "T"); // "AAAA-MM-DDTHH:MM"
-  const deLocal = (txt, fuso) => { const alvo = Date.parse(txt.slice(0, 16) + ":00Z"); let t = alvo;
-    for (let i = 0; i < 2; i++) t += alvo - Date.parse(paraLocal(t, fuso) + ":00Z"); // duas voltas: acerta também perto da troca de horário de verão
-    return new Date(t).toISOString(); };
+  // Horário de verão (só em fuso que tenha): hora que acontece DUAS vezes = a primeira; hora que NÃO existe = o relógio adiantado
+  // (02:30 vira 03:30). Isso vale para conta automática (avisos). Hora digitada que não existe é recusada na tela (existeLocal).
+  const deLocal = (txt, fuso) => { const alvo = Date.parse(txt.slice(0, 16) + ":00Z"), dif = (t) => Date.parse(paraLocal(t, fuso) + ":00Z") - t;
+    const antes = alvo - dif(alvo - 86400000), depois = alvo - dif(alvo + 86400000); // com a diferença de um dia antes e a de um dia depois
+    const certos = [ antes, depois ].filter((t) => t + dif(t) === alvo);
+    return new Date(certos.length ? Math.min(...certos) : antes).toISOString(); };
+  const existeLocal = (txt, fuso) => paraLocal(deLocal(txt, fuso), fuso) === txt.slice(0, 16);
   // ---------- avisos: quando cada um toca ----------
   const MINUTOS = { na_hora: 0, "15m": 15, "1h": 60 };
   // tipo "hora": base = data e hora do compromisso; "dia"/"vence": base = data, e o aviso sai na hora escolhida, N dias antes
@@ -28,6 +32,24 @@
   // ---------- situação do imóvel pelos processos ligados a ele ----------
   const situacaoImovel = (sits) => !sits.length ? "sem" : sits.includes("ativo") ? "ativo" : sits.includes("pausado") ? "pausado"
     : sits.every((s) => s === "concluido") ? "concluido" : sits.every((s) => s === "cancelado") ? "cancelado" : "encerrado";
+  // ---------- painel de eventos: o número do quadro e a lista que ele abre usam ESTA regra ----------
+  // e: {status, data ("AAAA-MM-DD" ou vazio), tarefas (quantas tem)}
+  const EV_FORA = [ "cancelado", "arquivado" ], EV_CERTOS = [ "confirmado", "planejamento", "pronto", "em_execucao" ];
+  const eventoNoFiltro = (filtro, e, hoje) => {
+    const vivo = !EV_FORA.includes(e.status) && e.status !== "concluido", futuro = vivo && !!e.data && e.data >= hoje;
+    switch (filtro) {
+      case "proximos": return futuro;
+      case "30": return futuro && e.data <= somarDias(hoje, 30);
+      case "confirmados": return futuro && EV_CERTOS.includes(e.status);
+      case "semchecklist": return futuro && !e.tarefas;
+      case "semdata": return vivo && !e.data;
+      case "abertos": return vivo && !!e.data && e.data < hoje;
+      case "realizados": return e.status === "concluido";
+      case "cancelados": return e.status === "cancelado";
+      case "passados": return !!e.data && e.data < hoje; // só pela data, em qualquer situação
+      default: return true;
+    }
+  };
   // ---------- turmas: a semana é um círculo de 10.080 minutos (sábado à noite continua no domingo) ----------
   const SEMANA = 10080;
   const cruzam = (a, b) => a.dias.some((x) => b.dias.some((y) => { // {dias, ini (minutos do dia), dur}
@@ -42,5 +64,5 @@
   const limpo = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   const tituloDizNome = (titulo, nome) => { const t = limpo(titulo), n = limpo(nome); if (!t || !n) return false;
     return t === n || (n.includes(" ") && ` ${t} `.includes(` ${n} `)); };
-  return { somarDias, diasEntre, somarMeses, idadeEm, paraLocal, deLocal, quandoAviso, horaDoAviso, situacaoImovel, cruzam, estadoMapa, tituloDizNome };
+  return { somarDias, diasEntre, somarMeses, idadeEm, paraLocal, deLocal, existeLocal, eventoNoFiltro, quandoAviso, horaDoAviso, situacaoImovel, cruzam, estadoMapa, tituloDizNome };
 });

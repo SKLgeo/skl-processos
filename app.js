@@ -3,7 +3,7 @@
 // configuracoes.js, tutoriais.js, busca.js) e se registra com P.pagina(...).
 (() => {
   "use strict";
-  const APP_VERSION = "1.8.3";
+  const APP_VERSION = "1.8.4";
   const CFG = window.SKL_PROC_CONFIG;
   const NO_PC = !!window.sklDesktop;
   const LINK = CFG.link || "";
@@ -339,7 +339,12 @@
         }
         if (c.tipo === "checkbox") out[c.id] = el.checked;
         else if (c.tipo === "number") out[c.id] = el.value === "" ? null : Number(el.value);
-        else if (c.tipo === "datetime") out[c.id] = el.value ? P.deLocal(el.value) : null;
+        else if (c.tipo === "datetime") {
+            if (!el.value) out[c.id] = null;
+            else if (valores[c.id] && P.paraLocal(valores[c.id]) === el.value) out[c.id] = valores[c.id]; // não mexeu: o instante gravado fica igual
+            else if (!RG.existeLocal(el.value, P.fuso())) { erro.textContent = `${c.rotulo}: esse horário não existe nesse dia, porque o relógio é adiantado (horário de verão). Escolha outro.`; erro.hidden = false; return; }
+            else out[c.id] = P.deLocal(el.value);
+          }
         else out[c.id] = el.value.trim() === "" ? null : el.value.trim();
       }
       const bt = d.querySelector('[data-f="salvar"]'); bt.disabled = true; erro.hidden = true;
@@ -419,15 +424,18 @@
     modalidades: [ "Modalidades", "hoje", "__academia" ],
     aparelhos: [ "Aparelhos", "agenda", "__academia" ], planos: [ "Planos", "financeiro", "__academia" ], loja: [ "Loja e estoque", "financeiro", "__academia:acad_loja" ] };
   P.pagina = (nome, def) => { P.paginas[nome] = def; };
+  // nome da tela: o mesmo no menu, no título e nos textos que mandam a pessoa até ela
+  P.NOME_TELA = {}; // nome próprio de um ramo: {tela: () => nome ou vazio}
+  P.nomeTela = (n) => P.rot(P.NOME_TELA[n]?.() || MENU_EXTRA[n]?.[0] || MENU.find(([ m ]) => m === n)?.[1] || P.paginas[n]?.titulo || "");
   function montarMenu() {
     P.$("buscaBotao").textContent = `Buscar ${P.ex("busca").replace(/^./, (l) => l.toLowerCase())}`;
     const itens = [];
     for (const it of MENU) {
       itens.push(it);
-      for (const [ n, [ t, depois, f ] ] of Object.entries(MENU_EXTRA)) if (depois === it[0] && P.paginas[n] && (f === "__calculo" ? P.segCalculo?.() : f === "__cerimonial" ? P.segCerimonial?.() : f === "__academia" ? P.segAcademia?.() : f === "__refrigeracao" ? P.segRefrig?.() : f === "__impressao3d" ? P.segI3D?.() : f.startsWith("__academia:") ? P.segAcademia?.() && P.funcao(f.slice(11)) : P.funcao(f))) itens.push([ n, n === "catalogo" && P.segI3D?.() ? "Serviços e extras" : t ]);
+      for (const [ n, [ t, depois, f ] ] of Object.entries(MENU_EXTRA)) if (depois === it[0] && P.paginas[n] && (f === "__calculo" ? P.segCalculo?.() : f === "__cerimonial" ? P.segCerimonial?.() : f === "__academia" ? P.segAcademia?.() : f === "__refrigeracao" ? P.segRefrig?.() : f === "__impressao3d" ? P.segI3D?.() : f.startsWith("__academia:") ? P.segAcademia?.() && P.funcao(f.slice(11)) : P.funcao(f))) itens.push([ n, t ]);
     }
     $("menu").innerHTML = itens.filter(([ n ]) => !P.segOculta?.(n)).filter(([ n ]) => n !== "financeiro" || P.pode("ver_financeiro") || P.pode("lancar_custas"))
-      .map(([ n, t ]) => `<button type="button" data-pagina="${n}">${P.rot(t)}</button>`).join("");
+      .map(([ n ]) => `<button type="button" data-pagina="${n}">${P.nomeTela(n)}</button>`).join("");
     $("paginas").innerHTML = itens.filter(([ n ]) => !P.segOculta?.(n)).map(([ n ]) => `<div id="page-${n}" class="pagina" hidden></div>`).join("");
   }
   P.remontarMenu = () => { montarMenu(); P.ir(P.estado.pagina, P.estado.param, { historico: false }); };
@@ -438,7 +446,7 @@
     P.estado.pagina = pagina; P.estado.param = param;
     for (const b of $("menu").querySelectorAll("[data-pagina]")) b.classList.toggle("ativo", b.dataset.pagina === pagina);
     for (const el of $("paginas").children) el.hidden = el.id !== "page-" + pagina;
-    $("tituloPagina").textContent = P.rot(P.paginas[pagina].titulo);
+    $("tituloPagina").textContent = P.nomeTela(pagina);
     if (historico) { try { history.pushState({ pagina, param }, ""); } catch { /* file: */ } }
     P.redesenhar();
     window.scrollTo(0, 0);
@@ -551,7 +559,8 @@
     if (canal) { sb.removeChannel(canal); canal = null; }
     document.querySelectorAll("dialog[open]").forEach((d) => { d.close(); d.remove(); });
     P.dados = {}; indexar(); P.estado.perm = {}; P.estado.equipe = []; P.estado.param = null; P.estado.pagina = "hoje"; P.estado.irDepois = null; P.estado.carregando = false;
-    $("menu").innerHTML = ""; $("paginas").innerHTML = ""; $("nomeUsuario").textContent = ""; P.limparSino?.();
+    $("menu").innerHTML = ""; $("paginas").innerHTML = ""; $("nomeUsuario").textContent = "";
+    document.dispatchEvent(new CustomEvent("skl-proc-fechou")); // cada módulo solta o que guardou desta empresa
   }
   async function sair() {
     fecharEmpresa();

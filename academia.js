@@ -101,11 +101,14 @@
   }
   let fotosNovas = null;
   async function contarFotosNovas() {
+    const vez = P.vezEmpresa();
     const { data } = await P.sb.from("proc_acad_fotos").select("id, aluno_id").eq("escritorio_id", E()).eq("enviado_por", "aluno").is("vista_em", null);
+    if (vez !== P.vezEmpresa()) return [];
     fotosNovas = data || [];
     return fotosNovas;
   }
   let canalFotos = null;
+  document.addEventListener("skl-proc-fechou", () => { fotosNovas = null; for (const k of Object.keys(fotos)) delete fotos[k]; if (canalFotos) { P.sb.removeChannel(canalFotos); canalFotos = null; } });
   document.addEventListener("skl-proc-entrou", () => {
     if (canalFotos) { P.sb.removeChannel(canalFotos); canalFotos = null; }
     if (!ativo()) return;
@@ -1520,9 +1523,9 @@
   });
 
   // o "Hoje" vira o painel da academia
-  const hojeOrig = P.paginas.hoje;
+  const hojeOrig = P.paginas.hoje; P.NOME_TELA.hoje = () => ativo() && "Painel";
   if (hojeOrig) P.pagina("hoje", {
-    get titulo() { return ativo() ? "Painel da academia" : hojeOrig.titulo; },
+    titulo: "Hoje",
     render(el, param) { return ativo() ? painel(el) : hojeOrig.render(el, param); },
   });
   // links do financeiro/agenda que abririam o processo (a matrícula) vão para a ficha do aluno

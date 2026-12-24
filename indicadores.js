@@ -40,13 +40,13 @@
         ...(P.verCusto?.() ? [ numero("Margem estimada", pct(lucro, venda)) ] : []) ]));
     }
     if (r === "eventos" && P.segCerimonial?.()) {
-      const vivos = (D.eventos || []).filter((e) => ![ "cancelado", "arquivado" ].includes(e.status)); const em30 = P.somarDias(h, 30);
-      const fut = vivos.filter((e) => e.data_evento && e.data_evento >= h); const ids = new Set(fut.map((e) => e.projeto_id));
+      const doFiltro = (k) => (D.eventos || []).filter((e) => window.SKLRegras.eventoNoFiltro(k, { status: e.status, data: e.data_evento }, h)); // a mesma regra do Painel de eventos
+      const fut = doFiltro("proximos"); const ids = new Set(fut.map((e) => e.projeto_id));
       const atras = (D.pendencias || []).filter((x) => ids.has(x.projeto_id) && x.situacao === "aberta" && x.prazo && x.prazo < h).length;
       const choque = contar(fut, (e) => e.data_evento).filter(([ , n ]) => n > 1).length;
-      const feitos = vivos.filter((e) => e.status === "concluido" && noPeriodo(e.data_evento));
+      const feitos = doFiltro("realizados").filter((e) => noPeriodo(e.data_evento));
       out.push(cartao("Eventos", "Próximos a partir de hoje; realizados = concluídos com data no período. Datas com choque = dias futuros com mais de um evento.", [
-        numero("Próximos 30 dias", fut.filter((e) => e.data_evento <= em30).length), numero("Todos os próximos", fut.length), numero("Realizados no período", feitos.length),
+        numero("Próximos 30 dias", doFiltro("30").length), numero("Todos os próximos", fut.length), numero("Realizados no período", feitos.length),
         numero("Tarefas atrasadas", atras, atras), numero("Datas com choque", choque, choque) ],
         feitos.length ? linhas(contar(feitos, (e) => P.R.tipoEvento?.[e.tipo_evento] || e.tipo_evento), (v) => v + (v === 1 ? " evento" : " eventos")) : ""));
     }

@@ -117,7 +117,7 @@
         <div class="orc-calc-cab"><span>Produto</span><span>Medida</span><span>Qtd</span><span>Valor final</span></div>
         ${linhas}
         ${pode ? `<button type="button" class="link-botao" data-addc>+ Linha</button>` : ""}
-        ${!prods.length && !itensCat.length ? `<p class="txt-alerta">Cadastre os preços primeiro (menu Preços).</p>` : ""}
+        ${!prods.length && !itensCat.length ? `<p class="txt-alerta">Cadastre os preços primeiro (menu ${esc(P.nomeTela("catalogo"))}).</p>` : ""}
         <div class="orc-calc-tot">
           <label>Frete / deslocamento (R$)<input data-kc="frete" type="number" step="0.01" value="${C.frete || ""}" ${dis}></label>
           <label>Desconto (R$)<input data-kc="desconto" type="number" step="0.01" value="${C.desconto || ""}" ${dis}></label>

@@ -30,6 +30,7 @@
       if (data?.length) return { chaves: [ ...new Set(data.map((a) => a.chave)) ], hora: RG.horaDoAviso(data[0].quando, P.fuso()) }; // hora da empresa
       return { chaves: [], hora: "08:00" };
     }
+    await prefPronta; // logo depois de abrir, a preferência da pessoa ainda pode estar vindo
     const pref = P.estado.avisosPref || {};
     return { chaves: pref.celular_padrao === false ? [] : PADRAO[tipo].slice(), hora: "08:00" };
   };
@@ -51,7 +52,7 @@
   };
 
   // ---------- sino ----------
-  let avisos = []; let canal = null;
+  let avisos = []; let canal = null; let prefPronta = Promise.resolve();
   async function carregarSino() {
     if (!P.estado.escritorio) return;
     const vez = P.vezEmpresa();
@@ -62,7 +63,7 @@
     const n = avisos.filter((a) => !a.lida_em).length;
     const c = P.$("sinoConta"); c.textContent = n > 99 ? "99+" : String(n); c.hidden = !n;
   }
-  P.limparSino = () => { avisos = []; const c = P.$("sinoConta"); c.textContent = "0"; c.hidden = true; if (canal) { P.sb.removeChannel(canal); canal = null; } };
+  P.limparSino = () => { avisos = []; P.estado.avisosPref = null; prefPronta = Promise.resolve(); const c = P.$("sinoConta"); c.textContent = "0"; c.hidden = true; if (canal) { P.sb.removeChannel(canal); canal = null; } };
   function abrirSino() {
     if (!P.estado.escritorio) return;
     const d = document.createElement("dialog"); d.className = "form-dialog sino-dialog";
@@ -133,16 +134,20 @@
 
   // ao entrar: sino, preferências e tempo real dos avisos
   document.addEventListener("skl-proc-entrou", async () => {
-    const { data } = await P.sb.from("proc_escritorio_usuarios").select("avisos").eq("escritorio_id", P.estado.escritorio.id).eq("usuario_id", P.estado.usuario.id).maybeSingle();
-    P.estado.avisosPref = data?.avisos || {};
+    // tudo aqui pertence à empresa e à pessoa deste momento: quem trocar ou sair no meio invalida o resto
+    const vez = P.vezEmpresa(), empresa = P.estado.escritorio.id, eu = P.estado.usuario.id; const vale = () => vez === P.vezEmpresa();
+    prefPronta = (async () => {
+      let r; try { r = await P.sb.from("proc_escritorio_usuarios").select("avisos").eq("escritorio_id", empresa).eq("usuario_id", eu).maybeSingle(); } catch { r = {}; }
+      if (vale()) P.estado.avisosPref = r.data?.avisos || {}; // não leu: vale o padrão do sistema
+    })();
+    await prefPronta; if (!vale()) return;
     prepararSW();
-    const vez = P.vezEmpresa(); await carregarSino();
-    if (vez !== P.vezEmpresa()) return;
+    await carregarSino(); if (!vale()) return;
     if (canal) P.sb.removeChannel(canal);
-    canal = P.sb.channel("proc-avisos-" + P.estado.usuario.id)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "proc_avisos", filter: `usuario_id=eq.${P.estado.usuario.id}` }, (m) => {
+    canal = P.sb.channel("proc-avisos-" + eu)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "proc_avisos", filter: `usuario_id=eq.${eu}` }, (m) => {
         const a = m.new || {};
-        if (a.escritorio_id && a.escritorio_id !== P.estado.escritorio?.id) return; // aviso de outra empresa da mesma pessoa: aparece no sino dela
+        if (!vale() || (a.escritorio_id && a.escritorio_id !== empresa)) return; // aviso de outra empresa da mesma pessoa: aparece no sino dela
         carregarSino();
         P.toast("🔔 " + (a.titulo || "Novo aviso"), 6000);
         // no programa do Windows (sem service worker) o alerta sai daqui, com o programa aberto
@@ -152,7 +157,7 @@
         }
       }).subscribe();
   });
-  document.addEventListener("skl-proc-saiu", () => P.limparSino());
+  document.addEventListener("skl-proc-fechou", () => P.limparSino());
 
   // ---------- Configurações → Avisos ----------
   P.renderConfigAvisos = async (el) => {
@@ -253,7 +258,9 @@
     };
   };
   async function salvarPref(dados) {
+    const vez = P.vezEmpresa();
     const { data, error } = await P.sb.rpc("proc_meus_avisos", { p_escritorio: P.estado.escritorio.id, p_dados: dados });
+    if (vez !== P.vezEmpresa()) return; // gravou na empresa certa; a tela já é de outra
     if (error) { P.toast(P.msgErro(error)); return; }
     P.estado.avisosPref = data || {}; P.toast("Preferência salva.");
   }

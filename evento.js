@@ -384,29 +384,24 @@
 
   // ======================= PAINEL DE EVENTOS =======================
   const filtroPn = { periodo: "proximos", tipo: "", status: "", resp: "", mes: "" };
-  // a data já passou e o evento (ou o projeto dele) ainda não foi encerrado: some dos "próximos", então ganha aviso próprio
-  const passouAberto = (e, p) => !!e.data_evento && e.data_evento < P.hojeISO() && !FORA.has(e.status) && (e.status !== "concluido" || p.situacao === "ativo");
+  const PERIODOS = [ [ "proximos", "Próximos" ], [ "30", "Próximos 30 dias" ], [ "confirmados", "Confirmados a realizar" ], [ "semchecklist", "Próximos sem checklist" ], [ "semdata", "Data a definir" ],
+    [ "abertos", "Passados ainda em aberto" ], [ "realizados", "Realizados (concluídos)" ], [ "cancelados", "Cancelados" ], [ "passados", "Todos com data passada" ], [ "todos", "Todos" ] ];
   function render(el) {
     if (!P.segCerimonial()) { el.innerHTML = P.vazio("Painel disponível só para empresas de eventos."); return; }
-    const hoje = P.hojeISO(); const em30 = addDias(hoje, 30);
+    const hoje = P.hojeISO();
     const todos = (P.dados.eventos || []).map((e) => ({ e, p: P.porId("projetos", e.projeto_id) })).filter((x) => x.p);
-    let lista = todos.filter(({ e, p }) => (!filtroPn.tipo || e.tipo_evento === filtroPn.tipo) && (!filtroPn.status || e.status === filtroPn.status)
+    // tipo e equipe valem para os quadros e para a lista; a situação só para a lista (tocar num quadro limpa a situação)
+    const base = todos.filter(({ e, p }) => (!filtroPn.tipo || e.tipo_evento === filtroPn.tipo)
       && (!filtroPn.resp || p.responsavel_id === filtroPn.resp || (e.equipe || []).includes(filtroPn.resp)));
-    if (filtroPn.periodo === "semdata") lista = lista.filter(({ e }) => !e.data_evento && !FORA.has(e.status));
-    else if (filtroPn.periodo === "proximos") lista = lista.filter(({ e }) => e.data_evento && e.data_evento >= hoje).filter(({ e }) => !FORA.has(e.status));
-    else if (filtroPn.periodo === "30") lista = lista.filter(({ e }) => e.data_evento && e.data_evento >= hoje && e.data_evento <= em30 && !FORA.has(e.status));
-    else if (filtroPn.periodo === "abertos") lista = lista.filter(({ e, p }) => passouAberto(e, p));
-    else if (filtroPn.periodo === "passados") lista = lista.filter(({ e }) => e.data_evento && e.data_evento < hoje);
-    const semData = todos.filter(({ e }) => !e.data_evento && !FORA.has(e.status));
-    const vencidos = todos.filter(({ e, p }) => passouAberto(e, p));
-    lista.sort((a, b) => [ "passados", "abertos" ].includes(filtroPn.periodo) ? (b.e.data_evento || "").localeCompare(a.e.data_evento || "")
+    const doFiltro = (k) => base.filter(({ e, p }) => window.SKLRegras.eventoNoFiltro(k, { status: e.status, data: e.data_evento, tarefas: tarefasDe(p.id).length }, hoje));
+    const lista = doFiltro(filtroPn.periodo).filter(({ e }) => !filtroPn.status || e.status === filtroPn.status);
+    const semData = doFiltro("semdata"), vencidos = doFiltro("abertos");
+    lista.sort((a, b) => [ "passados", "abertos", "realizados", "cancelados" ].includes(filtroPn.periodo) ? (b.e.data_evento || "").localeCompare(a.e.data_evento || "")
       : (a.e.data_evento || "9999").localeCompare(b.e.data_evento || "9999"));
-    const futuros = todos.filter(({ e }) => e.data_evento && e.data_evento >= hoje && !FORA.has(e.status));
-    const prox30 = futuros.filter(({ e }) => e.data_evento <= em30);
-    const confirmados = futuros.filter(({ e }) => [ "confirmado", "planejamento", "pronto" ].includes(e.status));
+    const futuros = doFiltro("proximos"), prox30 = doFiltro("30"), confirmados = doFiltro("confirmados");
     const idsFut = new Set(futuros.map(({ p }) => p.id));
     const atrasadas = (P.dados.pendencias || []).filter((x) => idsFut.has(x.projeto_id) && x.situacao === "aberta" && x.prazo && x.prazo < hoje);
-    const semCk = futuros.filter(({ p }) => !tarefasDe(p.id).length);
+    const semCk = doFiltro("semchecklist");
     const fin = P.pode("ver_financeiro");
     const contratado = futuros.reduce((s, { p }) => s + Number(p.valor_contratado || 0), 0);
     const aReceber = (P.dados.recebiveis || []).filter((r) => idsFut.has(r.projeto_id) && r.situacao === "aberto").reduce((s, r) => s + Number(r.valor || 0), 0);
@@ -421,7 +416,7 @@
     };
     el.innerHTML = `
       <div class="barra-filtros">
-        <select data-pn="periodo">${[ [ "proximos", "Próximos" ], [ "30", "Próximos 30 dias" ], [ "semdata", "Data a definir" ], [ "abertos", "Passados ainda em aberto" ], [ "passados", "Já realizados" ], [ "todos", "Todos" ] ]
+        <select data-pn="periodo">${PERIODOS
           .map(([ k, t ]) => `<option value="${k}" ${filtroPn.periodo === k ? "selected" : ""}>${t}</option>`).join("")}</select>
         <select data-pn="tipo"><option value="">Todos os tipos</option>${Object.entries(TIPOS).map(([ k, t ]) => `<option value="${k}" ${filtroPn.tipo === k ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
         <select data-pn="status"><option value="">Todas as situações</option>${Object.entries(STATUS).map(([ k, t ]) => `<option value="${k}" ${filtroPn.status === k ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
@@ -435,29 +430,31 @@
         <button type="button" class="numero ${atrasadas.length ? "alerta" : ""}" data-pnir="atrasadas"><span>Tarefas atrasadas</span><strong>${atrasadas.length}</strong></button>
         ${vencidos.length ? `<button type="button" class="numero alerta" data-pnir="abertos"><span>Já passaram e estão em aberto</span><strong>${vencidos.length}</strong></button>` : ""}
         ${semData.length ? `<button type="button" class="numero" data-pnir="semdata"><span>Com data a definir</span><strong>${semData.length}</strong></button>` : ""}
-        <button type="button" class="numero ${semCk.length ? "alerta" : ""}" data-pnir="proximos"><span>Eventos sem checklist</span><strong>${semCk.length}</strong></button>
+        <button type="button" class="numero ${semCk.length ? "alerta" : ""}" data-pnir="semchecklist"><span>Próximos sem checklist</span><strong>${semCk.length}</strong></button>
         ${fin ? `<button type="button" class="numero" data-pnir="proximos"><span>Contratado (a realizar)</span><strong>${esc(P.moeda(contratado))}</strong></button>
           <button type="button" class="numero" data-pnir="receber"><span>A receber desses eventos</span><strong>${esc(P.moeda(aReceber))}</strong></button>` : ""}
       </div>
       <div class="ev-painel">
-        <div class="cartao"><h2>${{ passados: "Eventos realizados", abertos: "Passaram da data e ainda estão em aberto" }[filtroPn.periodo] || "Eventos"} <span class="contador">${lista.length}</span></h2>
+        <div class="cartao"><h2>${filtroPn.periodo === "abertos" ? "Passaram da data e ainda estão em aberto" : filtroPn.periodo === "todos" ? "Todos os eventos" : "Eventos: " + PERIODOS.find(([ k ]) => k === filtroPn.periodo)[1].toLowerCase()} <span class="contador">${lista.length}</span></h2>
           ${filtroPn.periodo === "abertos" ? `<p class="ajuda">Abra cada um e mude a situação para Concluído (ou Cancelado), ou corrija a data se ele foi remarcado.</p>` : ""}
           ${lista.length ? `<ul class="lista-itens ev-lista-eventos">${lista.map(linha).join("")}</ul>` : P.vazio("Nenhum evento neste filtro.")}</div>
         <div class="cartao" id="evCalendario"></div>
       </div>
       ${atrasadas.length ? `<div class="cartao" id="evAtrasadas"><h2>Tarefas atrasadas <span class="contador">${atrasadas.length}</span></h2><ul class="lista-itens">
-        ${atrasadas.sort((a, b) => a.prazo.localeCompare(b.prazo)).slice(0, 40).map((x) => `<li class="clicavel" data-proc="${x.projeto_id}"><div><div class="titulo">${esc(x.descricao)}</div>
+        ${atrasadas.sort((a, b) => a.prazo.localeCompare(b.prazo)).map((x) => `<li class="clicavel" data-proc="${x.projeto_id}"><div><div class="titulo">${esc(x.descricao)}</div>
           <div class="sub">${esc(P.porId("projetos", x.projeto_id)?.titulo || "")} · ${esc(P.nomeUsuario(x.acompanha_id) || "sem responsável")}</div></div>
           <div class="quando atrasado">prazo ${esc(P.dataBR(x.prazo))}</div></li>`).join("")}</ul></div>` : ""}`;
     desenharCalendario(el.querySelector("#evCalendario"), todos);
     larguras(el);
-    el.onchange = (e) => { const s = e.target.closest("[data-pn]"); if (s) { filtroPn[s.dataset.pn] = s.value; render(el); } };
+    el.onchange = (e) => { const s = e.target.closest("[data-pn]"); if (!s) return; filtroPn[s.dataset.pn] = s.value;
+      if (s.dataset.pn === "status" && [ "concluido", "cancelado", "arquivado" ].includes(s.value)) filtroPn.periodo = "todos"; // encerrado nunca está nos "próximos"
+      render(el); };
     el.onclick = async (e) => {
       const n = e.target.closest("[data-pnir]");
       if (n) { const k = n.dataset.pnir;
         if (k === "atrasadas") { el.querySelector("#evAtrasadas")?.scrollIntoView({ behavior: "smooth" }); return; }
-        if (k === "receber") { P.ir("financeiro"); return; }
-        filtroPn.periodo = k === "confirmados" ? "proximos" : k; filtroPn.status = k === "confirmados" ? "confirmado" : ""; render(el); return; }
+        if (k === "receber") { P.abrirFinanceiro("aberto", "receber", { ids: idsFut, nome: "eventos a realizar" + (filtroPn.tipo || filtroPn.resp ? " (com o filtro do painel)" : "") }); return; }
+        filtroPn.periodo = k; filtroPn.status = ""; render(el); return; }
       const mes = e.target.closest("[data-mes]"); if (mes) { filtroPn.mes = mes.dataset.mes; desenharCalendario(el.querySelector("#evCalendario"), todos); return; }
       const pr = e.target.closest("[data-proc]"); if (pr) { P.abrirProjeto(pr.dataset.proc, "evento"); return; }
       if (e.target.closest("[data-pnb=novo]")) { try { await novoEvento(); } catch (err) { P.toast(P.msgErro(err)); } }
