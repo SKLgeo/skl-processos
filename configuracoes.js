@@ -8,9 +8,9 @@
     const desk = P.NO_PC;
     const acad = P.segAcademia(); // a academia não usa pasta por aluno
     return `${acad ? "" : `<div class="cartao"><h3>Pasta raiz deste computador</h3>
-      <p class="ajuda">É a pasta onde ficam as pastas dos processos (por exemplo <code>${esc(P.ex("raiz").replace("Ex.: ", ""))}</code> ou <code>\\\\SERVIDOR\\${P.segAgri() ? "Processos" : "Clientes"}</code>).
+      <p class="ajuda">${P.rot("É a pasta onde ficam as pastas dos processos (por exemplo")} <code>${esc(P.ex("raiz").replace("Ex.: ", ""))}</code> ou <code>\\\\SERVIDOR\\${P.segAgri() ? P.rot("Processos") : "Clientes"}</code>${P.rot(`).
       Cada processo guarda só o nome da pasta dele; o programa junta com esta pasta raiz para abrir. Cada computador configura a sua.
-      O sistema não guarda nem lê seus arquivos: só abre a pasta no Explorer.</p>
+      O sistema não guarda nem lê seus arquivos: só abre a pasta no Explorer.`)}</p>
       ${desk ? `<div class="linha"><input id="pastaRaiz" type="text" placeholder="${esc(P.ex("raiz"))}" spellcheck="false" value="${esc(P.pastaRaiz())}">
         <button type="button" class="botao" data-a="escolher">Escolher…</button><button type="button" class="botao-principal" data-a="salvarPasta">Salvar</button>
         <button type="button" class="botao" data-a="testarPasta">Abrir</button></div>`
@@ -21,9 +21,9 @@
   }
   function escritorio() {
     const e = P.estado.escritorio; const pode = P.pode("configurar");
-    return `<div class="cartao"><h3>Dados do escritório</h3>
+    return `<div class="cartao"><h3>${P.rot("Dados do escritório")}</h3>
       <div class="ficha-info"><div><span>Nome</span>${esc(e.nome)}</div><div><span>CNPJ</span>${esc(e.cnpj || "—")}</div><div><span>Cidade</span>${esc([ e.cidade, e.uf ].filter(Boolean).join("/") || "—")}</div>
-      ${P.segAcademia() ? "" : `<div><span>Processo parado depois de</span>${P.limiteParado()} dias sem movimento</div>`}</div>
+      ${P.segAcademia() ? "" : `<div><span>${P.rot("Processo parado depois de")}</span>${P.limiteParado()} dias sem movimento</div>`}</div>
       ${pode ? `<div class="acoes"><button type="button" class="botao" data-a="editarEsc">Editar</button></div>` : ""}</div>`;
   }
   function equipe() {
@@ -31,7 +31,7 @@
     return `<div class="cartao"><div class="cartao-cab"><h3>Equipe (${P.estado.equipe.length})</h3>${pode ? `<button type="button" class="botao-principal" data-a="novoMembro">+ Criar acesso</button>` : ""}</div>
       <p class="ajuda">${P.segAcademia()
         ? `<strong>Gerência</strong>: tudo. <strong>Professor / personal</strong>: alunos, treinos, aulas e agenda; saúde, avaliações e fotos só dos próprios alunos (sem o financeiro). <strong>Recepção / financeiro</strong>: financeiro, planos e loja; não vê saúde nem avaliações. <strong>Consulta</strong>: só vê.`
-        : `<strong>Administrador</strong>: tudo. <strong>Técnico</strong>: processos, ${P.segAgri() ? "imóveis, " : ""}pessoas, agenda e custas (sem o financeiro). <strong>Financeiro</strong>: financeiro e custas; vê os processos sem alterar. <strong>Consulta</strong>: só vê.`}</p>
+        : `<strong>Administrador</strong>: tudo. <strong>Técnico</strong>${P.rot(": processos,")} ${P.segAgri() ? P.rot("imóveis, ") : ""}pessoas, agenda e custas (sem o financeiro). <strong>Financeiro</strong>${P.rot(": financeiro e custas; vê os processos sem alterar.")} <strong>Consulta</strong>: só vê.`}</p>
       <div class="tabela-rol"><table class="tabela"><thead><tr><th>Nome</th><th>E-mail</th><th>Acesso</th><th>Situação</th><th></th></tr></thead><tbody>
       ${P.estado.equipe.map((u) => `<tr class="${u.ativo ? "" : "feito"}"><td>${esc(u.nome)}${u.usuario_id === eu ? " <small>(você)</small>" : ""}</td><td>${esc(u.email)}</td><td>${esc(P.R.papel[u.papel])}</td><td>${u.ativo ? "Ativo" : "Sem acesso"}</td>
         <td>${pode ? `<button type="button" class="link-botao" data-a="editarMembro" data-id="${u.usuario_id}">editar</button>${u.usuario_id !== eu ? ` <button type="button" class="link-botao" data-a="senhaMembro" data-id="${u.usuario_id}">nova senha</button>` : ""}` : ""}</td></tr>`).join("")}
@@ -42,7 +42,7 @@
     // outros ramos (calhas, planejados, eventos): uma lista só, sem separar por área
     const grupos = P.segAgri() ? { agrimensura: "Agrimensura", ambiental: "Ambiental", outro: "Outros" } : { __todos: "" };
     return `<div class="cartao"><div class="cartao-cab"><h3>Modelos de etapas</h3>${pode ? `<button type="button" class="botao-principal" data-a="novoModelo">+ Modelo</button>` : ""}</div>
-      <p class="ajuda">Quando um serviço é aberto, as etapas do modelo são <strong>copiadas</strong> para ele. Mudar o modelo depois não mexe nos serviços que já estão em andamento. Desative os modelos que o escritório não usa${P.segAgri() ? " (ex.: escritório só ambiental)" : ""}.</p>
+      <p class="ajuda">Quando um serviço é aberto, as etapas do modelo são <strong>copiadas</strong> ${P.rot("para ele. Mudar o modelo depois não mexe nos serviços que já estão em andamento. Desative os modelos que o escritório não usa")}${P.segAgri() ? P.rot(" (ex.: escritório só ambiental)") : ""}.</p>
       ${Object.entries(grupos).map(([ g, t ]) => { const ms = P.modelosDoRamo({ inativos: true }).filter((m) => g === "__todos" || m.area === g);
         return ms.length ? `${t ? `<h4>${t}</h4>` : ""}<ul class="lista-itens">${ms.map((m) => `<li class="${m.ativo ? "" : "feito"}"><div><div class="titulo">${esc(m.nome)}${m.ativo ? "" : " (desativado)"}</div>
           <div class="sub">${(m.etapas || []).map((e) => esc(e.nome)).join(" → ")}</div></div>
@@ -92,9 +92,9 @@
       case "testarPasta": { const v = P.$("pastaRaiz").value.trim(); const r = await window.sklDesktop.abrirPasta(v); if (!r.ok) P.toast("Pasta não encontrada."); return; }
       case "editarEsc": {
         const e = P.estado.escritorio;
-        return P.form({ titulo: "Dados do escritório", campos: [
+        return P.form({ titulo: P.rot("Dados do escritório"), campos: [
           { id: "nome", rotulo: "Nome", obrig: true }, { id: "cnpj", rotulo: "CNPJ" }, { id: "cidade", rotulo: "Cidade" }, { id: "uf", rotulo: "UF" },
-          { id: "dias_parado", rotulo: "Avisar processo parado depois de (dias)", tipo: "number", passo: "1" } ],
+          { id: "dias_parado", rotulo: P.rot("Avisar processo parado depois de (dias)"), tipo: "number", passo: "1" } ],
           valores: { ...e, dias_parado: P.limiteParado() },
           aoSalvar: async (v) => {
             const { data, error } = await P.sb.rpc("proc_configurar_escritorio", { p_escritorio: E, p_dados: { nome: v.nome, cnpj: v.cnpj, cidade: v.cidade, uf: v.uf, config: { dias_parado: v.dias_parado || 15 } } });
@@ -111,14 +111,14 @@
           const { data, error } = await P.sb.functions.invoke("proc-equipe", { body: { acao: "criar_acesso", escritorio_id: E, ...v } });
           const erro = data?.erro || (error && (await error.context?.json?.().catch(() => null))?.erro) || error?.message;
           if (erro) throw new Error(P.msgErro(erro));
-          await P.recarregarEquipe(); P.toast(data.ja_existia ? "Conta já existia: vinculada ao escritório (a senha dela não mudou)." : "Acesso criado.", 6000);
+          await P.recarregarEquipe(); P.toast(data.ja_existia ? P.rot("Conta já existia: vinculada ao escritório (a senha dela não mudou).") : "Acesso criado.", 6000);
         } }).then(() => P.redesenhar());
       case "editarMembro": {
         const u = P.estado.equipe.find((x) => x.usuario_id === id);
         return P.form({ titulo: `Editar ${u.nome}`, campos: [
           { id: "apelido", rotulo: "Nome que aparece no sistema" }, { id: "celular", rotulo: "Celular", tipo: "tel" },
           ...(id !== P.estado.usuario.id ? [ { id: "papel", rotulo: "Tipo de acesso", tipo: "select", opcoes: P.opcoes(P.R.papel), vazio: false },
-            { id: "ativo", rotulo: "Acesso", tipo: "checkbox", texto: "Pode entrar no escritório" } ] : []) ],
+            { id: "ativo", rotulo: "Acesso", tipo: "checkbox", texto: P.rot("Pode entrar no escritório") } ] : []) ],
           valores: { ...u, apelido: u.apelido || u.nome },
           aoSalvar: async (v) => {
             const { error } = await P.sb.rpc("proc_equipe_alterar", { p_escritorio: E, p_usuario: id, p_dados: v });
@@ -150,7 +150,7 @@
 
   function render(el, param) {
     if (param?.aba) { aba = param.aba; P.estado.param = null; }
-    const abas = [ [ "computador", "Este computador" ], [ "avisos", "Avisos" ], [ "escritorio", "Escritório" ], [ "equipe", "Equipe" ], ...(P.segAcademia() ? [] : [ [ "modelos", "Modelos de etapas" ] ]),
+    const abas = [ [ "computador", "Este computador" ], [ "avisos", "Avisos" ], [ "escritorio", P.rot("Escritório") ], [ "equipe", "Equipe" ], ...(P.segAcademia() ? [] : [ [ "modelos", "Modelos de etapas" ] ]),
       ...(P.segCerimonial?.() ? [ [ "checklists", "Checklists de eventos" ] ] : []),
       ...(P.pode("ver_financeiro") ? [ [ "contas", "Contas" ] ] : []),
       ...(P.pode("configurar") ? [ [ "funcoes", "Funções" ] ] : []),

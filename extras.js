@@ -49,9 +49,9 @@
   P.renderConfigFuncoes = (el) => {
     const f = P.estado.escritorio.funcoes || {};
     el.innerHTML = `<div class="cartao"><h3>Funções do sistema</h3>
-      <p class="ajuda">Desligue o que o escritório não usa: some da tela de todos. Dá para ligar de novo quando quiser, nada se perde.</p>
+      <p class="ajuda">${P.rot("Desligue o que o escritório não usa: some da tela de todos. Dá para ligar de novo quando quiser, nada se perde.")}</p>
       <ul class="lista-funcoes">${FUNCOES.filter(([ k ]) => P.funcaoDoRamo(k)).map(([ k, t, d ]) => `<li><label class="check"><input type="checkbox" data-funcao="${k}" ${f[k] === false ? "" : "checked"}>
-        <span><strong>${esc(t)}</strong><small>${esc(descFuncao(k, d))}</small></span></label></li>`).join("")}</ul></div>`;
+        <span><strong>${esc(t)}</strong><small>${esc(P.rot(descFuncao(k, d)))}</small></span></label></li>`).join("")}</ul></div>`;
     el.onchange = async (e) => {
       const c = e.target.closest("[data-funcao]"); if (!c) return;
       const { data, error } = await P.sb.rpc("proc_configurar_funcoes", { p_escritorio: P.estado.escritorio.id, p_funcoes: { [c.dataset.funcao]: c.checked } });
@@ -83,7 +83,7 @@
   const textoDocs = (s) => {
     const falta = docsDo(s.id).filter((d) => d.situacao === "pendente");
     const p = P.porId("projetos", s.projeto_id); const cli = P.clienteDe(p);
-    return `Olá${cli ? ", " + (cli.apelido || cli.nome.split(" ")[0]) : ""}! Para seguir com ${s.titulo}${p ? ` (processo ${p.codigo})` : ""}, precisamos destes documentos:\n\n`
+    return `Olá${cli ? ", " + (cli.apelido || cli.nome.split(" ")[0]) : ""}! Para seguir com ${s.titulo}${p ? ` ${P.rot("(processo")} ${p.codigo})` : ""}, precisamos destes documentos:\n\n`
       + falta.map((d) => "• " + d.nome).join("\n") + `\n\nPode enviar por aqui mesmo. Obrigado!\n${P.marcaAtual?.nome || P.estado.escritorio.nome}`;
   };
   async function formDocCli(servicoId, d) {
@@ -92,7 +92,7 @@
         { id: "nome", rotulo: "Documento", obrig: true, largura: "inteira" },
         { id: "situacao", rotulo: "Situação", tipo: "select", opcoes: P.opcoes(SIT_DOC), vazio: false },
         { id: "recebido_em", rotulo: "Recebido em", tipo: "date" },
-        { id: "quem_envia", rotulo: "Quem envia", tipo: "select", opcoes: [ [ "cliente", "Cliente (aparece no portal)" ], [ "escritorio", "Escritório / terceiro" ] ], vazio: false },
+        { id: "quem_envia", rotulo: "Quem envia", tipo: "select", opcoes: [ [ "cliente", "Cliente (aparece no portal)" ], [ "escritorio", P.rot("Escritório / terceiro") ] ], vazio: false },
         { id: "observacoes", rotulo: "Observações", tipo: "textarea" },
       ],
       valores: d || { situacao: "pendente", quem_envia: "cliente" },
@@ -146,7 +146,7 @@
     const s = portalSituacao[pessoaId];
     if (s === undefined) return P.vazio("Carregando…");
     const pode = P.pode("editar_processos");
-    if (!s) return `<p class="ajuda">O cliente ainda não tem link. Gere o link e mande pelo WhatsApp: ele abre no celular, sem senha, e vê o andamento dos processos dele.</p>
+    if (!s) return `<p class="ajuda">${P.rot("O cliente ainda não tem link. Gere o link e mande pelo WhatsApp: ele abre no celular, sem senha, e vê o andamento dos processos dele.")}</p>
       ${pode ? `<button type="button" class="botao-principal" data-a="portalGerar">Gerar link do portal</button>` : ""}`;
     return `<p>✅ Link ativo desde ${esc(P.dataBR(s.created_at))} · ${s.acessos ? `aberto ${s.acessos} vez${s.acessos > 1 ? "es" : ""}, a última em ${esc(P.dataHoraBR(s.ultimo_acesso_em))}` : "ainda não foi aberto"}.</p>
       <p class="sub">Por segurança o link só aparece na hora em que é gerado. Para mandar de novo, gere outro (o anterior para de funcionar).</p>
@@ -170,7 +170,7 @@
       const nome = P.marcaAtual?.nome || P.estado.escritorio.nome;
       await P.form({ titulo: "Link do portal gerado", subtitulo: "Copie ou mande agora: depois o link não aparece mais.",
         campos: [ { id: "link", rotulo: "Link do cliente", largura: "inteira" } ], valores: { link: url }, salvarTexto: "💬 Mandar pelo WhatsApp",
-        aoSalvar: () => { P.abrirWhatsApp(p.celular, `Olá, ${p.apelido || p.nome.split(" ")[0]}! Este é o seu link para acompanhar o andamento dos seus processos com a ${nome}:\n\n${url}\n\nNão precisa de senha. Guarde este link; se perder, é só pedir outro.`); return true; } });
+        aoSalvar: () => { P.abrirWhatsApp(p.celular, `Olá, ${p.apelido || p.nome.split(" ")[0]}${P.rot("! Este é o seu link para acompanhar o andamento dos seus processos com a")} ${nome}:\n\n${url}\n\nNão precisa de senha. Guarde este link; se perder, é só pedir outro.`); return true; } });
       return true;
     }
     if (a === "portalCancelar") {
@@ -184,7 +184,7 @@
 
   // ---------------- renovação automática (formulário do serviço) ----------------
   P.camposRenovacao = () => P.funcao("renovacao") ? [
-    { id: "renovar", rotulo: "Renovação", tipo: "checkbox", texto: "Abrir sozinho o processo de renovação antes de vencer" },
+    { id: "renovar", rotulo: "Renovação", tipo: "checkbox", texto: P.rot("Abrir sozinho o processo de renovação antes de vencer") },
     { id: "renovar_dias", rotulo: "Quantos dias antes", tipo: "number", passo: "1", ajuda: "Licença ambiental: em geral o pedido de renovação é feito 120 dias antes." },
   ] : [];
 
@@ -214,7 +214,7 @@
       <h1 class="doc-titulo">RECIBO</h1><p class="doc-valor">${esc(P.moeda(valor))}</p>
       <p class="doc-texto">Recebemos de <strong>${esc(cli?.nome || "—")}</strong>${cli?.documento ? `, ${cli.tipo === "pj" ? "CNPJ" : "CPF"} ${esc(cli.documento)}` : ""},
         a importância de <strong>${esc(P.moeda(valor))}</strong> (${esc(extenso(valor))}), referente a <strong>${esc(r.descricao)}</strong>
-        ${p ? ` do processo <strong>${esc(p.codigo)} — ${esc(p.titulo)}</strong>` : ""}${r.forma ? `, pago por ${esc(({ pix: "PIX", transferencia: "transferência", dinheiro: "dinheiro", boleto: "boleto", cartao: "cartão", cartao_credito: "cartão de crédito", cartao_debito: "cartão de débito", cheque: "cheque", deposito: "depósito" })[r.forma] || r.forma)}` : ""}${r.pagamento_info && window.SKLPagamento && window.SKLPagamento.resumo(r.pagamento_info, { publico: true }) ? ` (${esc(window.SKLPagamento.resumo(r.pagamento_info, { publico: true }))})` : ""}.</p>
+        ${p ? ` ${P.rot("do processo")} <strong>${esc(p.codigo)} — ${esc(p.titulo)}</strong>` : ""}${r.forma ? `, pago por ${esc(({ pix: "PIX", transferencia: "transferência", dinheiro: "dinheiro", boleto: "boleto", cartao: "cartão", cartao_credito: "cartão de crédito", cartao_debito: "cartão de débito", cheque: "cheque", deposito: "depósito" })[r.forma] || r.forma)}` : ""}${r.pagamento_info && window.SKLPagamento && window.SKLPagamento.resumo(r.pagamento_info, { publico: true }) ? ` (${esc(window.SKLPagamento.resumo(r.pagamento_info, { publico: true }))})` : ""}.</p>
       <p class="doc-texto">Para clareza, firmamos o presente recibo.</p>
       <p class="doc-local">${esc([ E.cidade, E.uf ].filter(Boolean).join("/") || "")}${E.cidade ? ", " : ""}${esc(new Date((r.recebido_em || P.hojeISO()) + "T12:00:00").toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" }))}.</p>
       <div class="doc-assinatura"><span></span>${esc(P.marcaAtual?.nome || E.nome)}${E.cnpj ? `<small>CNPJ ${esc(E.cnpj)}</small>` : ""}</div>
@@ -237,7 +237,7 @@
       subtitulo: "Seus compromissos, os dias de conferir pendência, prazos de exigência e vencimentos aparecem na agenda do Google ou do iPhone e se atualizam sozinhos.",
       campos: [
         ...(ativo ? [ { tipo: "titulo", rotulo: `Você já tem um link (desde ${P.dataBR(ativo.created_at)}${ativo.ultimo_uso_em ? ", atualizado pela agenda em " + P.dataHoraBR(ativo.ultimo_uso_em) : ""}). Gerar outro cancela o anterior.` } ] : []),
-        ...(admin ? [ { id: "escopo", rotulo: "O que mostrar", tipo: "select", opcoes: [ [ "meus", "Só o que é meu" ], [ "todos", "Tudo do escritório" ] ], vazio: false } ] : []),
+        ...(admin ? [ { id: "escopo", rotulo: "O que mostrar", tipo: "select", opcoes: [ [ "meus", "Só o que é meu" ], [ "todos", P.rot("Tudo do escritório") ] ], vazio: false } ] : []),
       ], valores: { escopo: "meus" }, salvarTexto: ativo ? "Gerar link novo" : "Gerar meu link",
       aoSalvar: async (v) => { const { data, error } = await P.sb.rpc("proc_agenda_gerar", { p_escritorio: P.estado.escritorio.id, p_escopo: v.escopo || "meus" }); if (error) throw error; return data; } });
     if (!r?.token) return;
@@ -272,7 +272,7 @@
       case "cobrarPend": {
         const x = P.porId("pendencias", id); const pj = p || P.porId("projetos", x.projeto_id);
         const pe = contatoDaPendencia(x, pj); const nome = P.marcaAtual?.nome || P.estado.escritorio.nome;
-        const texto = `Olá${pe ? ", " + (pe.apelido || pe.nome.split(" ")[0]) : ""}! Aqui é da ${nome}. Sobre o processo ${pj.codigo} (${pj.titulo}):\n\n${x.descricao}${x.prazo ? `\n\nO prazo é ${P.dataBR(x.prazo)}.` : ""}\n\nPode nos ajudar com isso? Obrigado!`;
+        const texto = `Olá${pe ? ", " + (pe.apelido || pe.nome.split(" ")[0]) : ""}! Aqui é da ${nome}${P.rot(". Sobre o processo")} ${pj.codigo} (${pj.titulo}):\n\n${x.descricao}${x.prazo ? `\n\nO prazo é ${P.dataBR(x.prazo)}.` : ""}\n\nPode nos ajudar com isso? Obrigado!`;
         return cobrar({ titulo: "Cobrar pelo WhatsApp", pessoa: pe, texto, aposEnviar: () => P.anotar(pj.id, "Cobrado pelo WhatsApp: " + x.descricao, x.servico_id) });
       }
       case "recibo": return recibo(P.porId("recebiveis", id));

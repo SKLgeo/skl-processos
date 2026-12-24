@@ -8,11 +8,11 @@
 
   // imóveis do cliente escolhido primeiro (no "Novo processo"), com "Mostrar todos…"
   const imoveisDoCliente = (cli, todos) => {
-    const novo = [ [ "__novo", "+ Cadastrar novo imóvel…" ] ];
+    const novo = [ [ "__novo", P.rot("+ Cadastrar novo imóvel…") ] ];
     if (!cli || cli === "__nova" || todos) return [ ...novo, ...P.opImoveis() ];
     const ids = new Set((P.dados.imovel_pessoas || []).filter((x) => x.pessoa_id === cli).map((x) => x.imovel_id));
     const meus = P.opImoveis().filter(([ id ]) => ids.has(id));
-    return [ ...novo, ...meus, [ "__todos", meus.length ? "Mostrar todos os imóveis…" : "Este cliente ainda não tem imóvel · mostrar todos…" ] ];
+    return [ ...novo, ...meus, [ "__todos", meus.length ? P.rot("Mostrar todos os imóveis…") : P.rot("Este cliente ainda não tem imóvel · mostrar todos…") ] ];
   };
 
   // ======================= LISTA / QUADRO =======================
@@ -64,7 +64,7 @@
         <div class="sub">Responsável: ${esc(P.nomeUsuario(p.responsavel_id))}${p.previsao ? ` · previsão ${esc(P.dataBR(p.previsao))}` : ""}</div>
       </li>`;
     });
-    return `<div class="cartao"><ul class="lista-proc">${linhas.join("") || `<li>${P.vazio("Nenhum processo com esses filtros.")}</li>`}</ul></div>`;
+    return `<div class="cartao"><ul class="lista-proc">${linhas.join("") || `<li>${P.vazio(P.rot("Nenhum processo com esses filtros."))}</li>`}</ul></div>`;
   }
 
   const COLUNAS = [ "nao_iniciado", "em_andamento", "aguardando", "concluido" ];
@@ -100,14 +100,14 @@
   function renderPaginaLista(el) {
     el.innerHTML = `
       <div class="barra-filtros">
-        <input type="search" id="pfBusca" placeholder="Filtrar por código, cliente, imóvel, serviço…" value="${esc(filtro.busca)}">
+        <input type="search" id="pfBusca" placeholder="${P.rot("Filtrar por código, cliente, imóvel, serviço…")}" value="${esc(filtro.busca)}">
         <select id="pfSit"><option value="">Todas as situações</option>${P.opcoes(P.R.sitProjeto).map(([ v, l ]) => `<option value="${v}" ${filtro.situacao === v ? "selected" : ""}>${l}</option>`).join("")}</select>
         <select id="pfArea" ${P.segAgri() ? "" : "hidden"}><option value="">Agrimensura e ambiental</option><option value="agrimensura" ${filtro.area === "agrimensura" ? "selected" : ""}>Só agrimensura</option><option value="ambiental" ${filtro.area === "ambiental" ? "selected" : ""}>Só ambiental</option></select>
         <select id="pfTipo" ${P.segAgri() ? "" : "hidden"}><option value="">Rural e urbano</option><option value="rural" ${filtro.tipoImovel === "rural" ? "selected" : ""}>Rural</option><option value="urbano" ${filtro.tipoImovel === "urbano" ? "selected" : ""}>Urbano</option></select>
         <label class="check"><input type="checkbox" id="pfMeus" ${filtro.meus ? "checked" : ""}> Só os meus</label>
         <span class="espaco"></span>
         <div class="alternar"><button type="button" data-visao="lista" class="${filtro.visao === "lista" ? "ativo" : ""}">Lista</button><button type="button" data-visao="quadro" class="${filtro.visao === "quadro" ? "ativo" : ""}">Quadro</button></div>
-        ${P.pode("editar_processos") ? `<button type="button" class="botao-principal" id="pfNovo">+ Novo processo</button>` : ""}
+        ${P.pode("editar_processos") ? `<button type="button" class="botao-principal" id="pfNovo">${P.rot("+ Novo processo")}</button>` : ""}
       </div>
       <div id="pfConteudo">${filtro.visao === "quadro" ? renderQuadro() : renderLista()}</div>`;
     const atual = () => { el.querySelector("#pfConteudo").innerHTML = filtro.visao === "quadro" ? renderQuadro() : renderLista(); };
@@ -133,10 +133,10 @@
   const opModelos = () => P.modelosDoRamo().sort((a, b) => (a.area + a.nome).localeCompare(b.area + b.nome, "pt-BR"))
     .map((m) => [ m.id, P.segAgri() ? `${m.area === "ambiental" ? "Ambiental" : "Agrimensura"} — ${m.nome}` : m.nome ]);
   const camposProjeto = (novo) => [
-    { id: "titulo", rotulo: "Título do processo", obrig: true, largura: "inteira", placeholder: P.ex("titulo") },
+    { id: "titulo", rotulo: P.rot("Título do processo"), obrig: true, largura: "inteira", placeholder: P.ex("titulo") },
     { id: "cliente_id", rotulo: "Cliente (contratante)", tipo: "select", opcoes: () => [ [ "__nova", "+ Cadastrar nova pessoa…" ], ...P.opPessoas() ] },
-    ...(novo && !P.segOculta("imoveis") ? [ { id: "imovel_id", rotulo: "Imóvel", tipo: "select", dependeDe: "cliente_id", opcoesPor: imoveisDoCliente,
-      ajuda: "Aparecem os imóveis do cliente escolhido; para outro, use \"Mostrar todos…\"." } ] : []),
+    ...(novo && !P.segOculta("imoveis") ? [ { id: "imovel_id", rotulo: P.rot("Imóvel"), tipo: "select", dependeDe: "cliente_id", opcoesPor: imoveisDoCliente,
+      ajuda: P.rot("Aparecem os imóveis do cliente escolhido; para outro, use \"Mostrar todos…\".") } ] : []),
     { id: "responsavel_id", rotulo: "Responsável", tipo: "select", opcoes: P.opEquipe },
     ...(novo && opModelos().length ? [ { id: "modelo_id", rotulo: "Primeiro serviço (modelo de etapas)", tipo: "select", opcoes: opModelos, vazio: "Nenhum por enquanto" } ] : []),
     ...(!novo ? [ { id: "situacao", rotulo: "Situação", tipo: "select", opcoes: P.opcoes(P.R.sitProjeto), vazio: false } ] : []),
@@ -144,13 +144,13 @@
     { id: "previsao", rotulo: "Previsão de entrega", tipo: "date" },
     ...(P.pode("ver_financeiro") ? [ { id: "valor_contratado", rotulo: "Valor contratado (R$)", tipo: "number", passo: "0.01" } ] : []),
     { id: "codigo", rotulo: "Código", ajuda: novo ? "Em branco = automático (ano-número)" : "" },
-    { id: "pasta", rotulo: "Pasta do processo", largura: "inteira", ajuda: `Só o nome da pasta dentro da pasta raiz (ex.: ${P.ex("pasta")}) ou o caminho completo.` },
+    { id: "pasta", rotulo: P.rot("Pasta do processo"), largura: "inteira", ajuda: `Só o nome da pasta dentro da pasta raiz (ex.: ${P.ex("pasta")}) ou o caminho completo.` },
     { id: "observacoes", rotulo: "Observações", tipo: "textarea" },
   ];
   async function resolverNovos(v) {
     if (v.cliente_id === "__nova") { const p = await P.novaPessoa(); if (!p) throw new Error("Cadastre o cliente ou escolha outro."); v.cliente_id = p.id; }
     if (v.imovel_id === "__novo") {
-      const i = await P.novoImovel(); if (!i) throw new Error("Cadastre o imóvel ou escolha outro."); v.imovel_id = i.id;
+      const i = await P.novoImovel(); if (!i) throw new Error(P.rot("Cadastre o imóvel ou escolha outro.")); v.imovel_id = i.id;
       // imóvel cadastrado aqui já fica no nome do cliente (senão some da lista "imóveis do cliente")
       if (v.cliente_id) await P.salvar("imovel_pessoas", { imovel_id: i.id, pessoa_id: v.cliente_id, papel: "proprietario" });
     }
@@ -159,9 +159,9 @@
   P.novoProjeto = async (pre = {}) => {
     if (P.segCerimonial?.()) return P.novoEvento(pre); // no cerimonial, "novo" é sempre a ficha do evento (com data, local e checklist)
     const r = await P.form({
-      titulo: "Novo processo", campos: camposProjeto(true),
+      titulo: P.rot("Novo processo"), campos: camposProjeto(true),
       valores: { responsavel_id: P.estado.usuario.id, contrato_em: P.hojeISO(), ...pre },
-      salvarTexto: "Criar processo",
+      salvarTexto: P.rot("Criar processo"),
       aoSalvar: async (v) => {
         await resolverNovos(v);
         const { imovel_id, modelo_id, ...dados } = v;
@@ -176,7 +176,7 @@
         return proj;
       },
     });
-    if (r?.id) { P.toast(`Processo ${r.codigo} criado.`); P.abrirProjeto(r.id); }
+    if (r?.id) { P.toast(`${P.rot("Processo")} ${r.codigo} criado.`); P.abrirProjeto(r.id); }
   };
   async function editarProjeto(p) {
     await P.form({
@@ -187,7 +187,7 @@
         return P.salvar("projetos", { ...v, id: p.id, version: p.version });
       },
       aoExcluir: P.estado.perm.papel === "administrador" ? () => P.excluir("projetos", p.id) : null,
-      excluirTexto: "Excluir processo",
+      excluirTexto: P.rot("Excluir processo"),
     }).then((r) => { if (r === "excluido") P.ir("processos"); else P.redesenhar(); });
   }
 
@@ -204,7 +204,7 @@
   }
   function renderFicha(el, id, aba) {
     const p = P.porId("projetos", id);
-    if (!p) { el.innerHTML = `<button type="button" class="link-botao" data-voltar>‹ Processos</button>${P.vazio("Processo não encontrado (pode ter sido excluído).")}`; el.querySelector("[data-voltar]").onclick = () => P.ir("processos"); return; }
+    if (!p) { el.innerHTML = `<button type="button" class="link-botao" data-voltar>${P.rot("‹ Processos")}</button>${P.vazio(P.rot("Processo não encontrado (pode ter sido excluído)."))}`; el.querySelector("[data-voltar]").onclick = () => P.ir("processos"); return; }
     // abas extras de outros módulos (ex.: evento.js no ramo eventos): [[chave, título, desenhar(corpo, p, servs)]]
     const extras = P.abasFichaExtra ? P.abasFichaExtra(p) : [];
     aba = aba || (extras.length ? extras[0][0] : abaPadrao());
@@ -219,13 +219,13 @@
     const contagem = { pendencias: nPend, protocolos: nExig, assinaturas: nAss };
     const extraFicha = P.extFichaProjeto ? P.extFichaProjeto(p) : "";
     el.innerHTML = `
-      <button type="button" class="link-botao" data-a="voltar">‹ Processos</button>
+      <button type="button" class="link-botao" data-a="voltar">${P.rot("‹ Processos")}</button>
       <div class="cartao ficha-cab">
         <div class="ficha-titulo">${P.selo(p.codigo || "", "codigo")}<h2>${esc(p.titulo)}</h2>${P.selo(P.R.sitProjeto[p.situacao], "sit-" + p.situacao)}</div>
         <div class="ficha-info">
           <div><span>Cliente</span>${cli ? `<a href="#" data-a="pessoa" data-id="${cli.id}">${esc(cli.nome)}</a>${cli.celular ? ` · ${esc(cli.celular)}` : ""}` : "—"}</div>
-          ${P.segOculta?.("imoveis") ? linhaLocalDoOrcamento(p) : `<div><span>Imóveis</span>${imvs.map((i) => `<a href="#" data-a="imovel" data-id="${i.id}">${esc(i.denominacao)}</a> ${P.selo(i.tipo === "rural" ? "Rural" : "Urbano", i.tipo)}${pode ? ` <button type="button" class="x" data-a="tirarImovel" data-id="${i.id}" title="Tirar do processo">×</button>` : ""}`).join("<br>") || "—"}
-            ${pode ? `<br><button type="button" class="link-botao" data-a="addImovel">+ imóvel</button>` : ""}</div>`}
+          ${P.segOculta?.("imoveis") ? linhaLocalDoOrcamento(p) : `<div><span>${P.rot("Imóveis")}</span>${imvs.map((i) => `<a href="#" data-a="imovel" data-id="${i.id}">${esc(i.denominacao)}</a> ${P.selo(i.tipo === "rural" ? "Rural" : "Urbano", i.tipo)}${pode ? ` <button type="button" class="x" data-a="tirarImovel" data-id="${i.id}" title="${P.rot("Tirar do processo")}">×</button>` : ""}`).join("<br>") || "—"}
+            ${pode ? `<br><button type="button" class="link-botao" data-a="addImovel">${P.rot("+ imóvel")}</button>` : ""}</div>`}
           <div><span>Responsável</span>${esc(P.nomeUsuario(p.responsavel_id))}</div>
           <div><span>Contrato · previsão</span>${esc(P.dataBR(p.contrato_em) || "—")} · ${esc(P.dataBR(p.previsao) || "—")}</div>
           ${P.pode("ver_financeiro") ? `<div><span>Valor contratado</span>${esc(P.moeda(p.valor_contratado))}</div>` : ""}
@@ -233,7 +233,7 @@
         </div>
         ${p.observacoes ? `<p class="ajuda">${esc(p.observacoes)}</p>` : ""}
         <div class="acoes">
-          <button type="button" class="botao" data-a="pasta">📁 Pasta do processo</button>
+          <button type="button" class="botao" data-a="pasta">${P.rot("📁 Pasta do processo")}</button>
           ${pode ? `<button type="button" class="botao" data-a="editar">Editar</button><button type="button" class="botao" data-a="novoServico">+ Serviço</button>` : ""}
           ${P.estado.perm.papel !== "consulta" ? `<button type="button" class="botao" data-a="anotar">Anotar no histórico</button>` : ""}
           ${extraFicha}
@@ -264,7 +264,7 @@
         else if (a === "addImovel") addImovel(p);
         else if (a === "tirarImovel") {
           const pi = (P.dados.projeto_imoveis || []).find((x) => x.projeto_id === p.id && x.imovel_id === idb);
-          if (pi && confirm("Tirar este imóvel do processo? (o cadastro do imóvel continua)")) { await P.excluir("projeto_imoveis", pi.id, [ "projeto_imoveis" ]); P.redesenhar(); }
+          if (pi && confirm(P.rot("Tirar este imóvel do processo? (o cadastro do imóvel continua)"))) { await P.excluir("projeto_imoveis", pi.id, [ "projeto_imoveis" ]); P.redesenhar(); }
         } else if (P.acaoFichaProjeto && await P.acaoFichaProjeto(a, idb, p)) return;
         else await acaoAba(a, idb, p, b);
       } catch (err) { P.toast(P.msgErro(err)); }
@@ -280,10 +280,10 @@
     if (r) { P.toast("Anotado."); if (P.estado.param?.aba === "historico") P.redesenhar(); }
   }
   async function addImovel(p) {
-    await P.form({ titulo: "Adicionar imóvel ao processo", campos: [
-      { id: "imovel_id", rotulo: "Imóvel", tipo: "select", obrig: true, opcoes: () => [ [ "__novo", "+ Cadastrar novo imóvel…" ], ...P.opImoveis() ] },
+    await P.form({ titulo: P.rot("Adicionar imóvel ao processo"), campos: [
+      { id: "imovel_id", rotulo: P.rot("Imóvel"), tipo: "select", obrig: true, opcoes: () => [ [ "__novo", P.rot("+ Cadastrar novo imóvel…") ], ...P.opImoveis() ] },
     ], aoSalvar: async (v) => {
-      if (v.imovel_id === "__novo") { const i = await P.novoImovel(); if (!i) throw new Error("Cadastre o imóvel ou escolha outro."); v.imovel_id = i.id; }
+      if (v.imovel_id === "__novo") { const i = await P.novoImovel(); if (!i) throw new Error(P.rot("Cadastre o imóvel ou escolha outro.")); v.imovel_id = i.id; }
       return P.salvar("projeto_imoveis", { projeto_id: p.id, imovel_id: v.imovel_id });
     } });
     P.redesenhar();
@@ -296,8 +296,8 @@
     const campos = [
       ...(novo && opModelos().length ? [ { id: "modelo_id", rotulo: "Modelo de etapas", tipo: "select", opcoes: opModelos, vazio: "Sem modelo (etapas à mão)" } ] : []),
       { id: "titulo", rotulo: "Nome do serviço", obrig: !novo, ajuda: novo ? "Em branco = nome do modelo" : "" },
-      { id: "tipo", rotulo: "Tipo", tipo: "select", opcoes: P.opcoes(P.R.tipoServico), vazio: novo ? "Do modelo" : false },
-      { id: "imovel_id", rotulo: "Imóvel", tipo: "select", opcoes: () => {
+      { id: "tipo", rotulo: "Tipo", tipo: "select", opcoes: P.opcoesTipo("tipoServico", s?.tipo), vazio: novo ? "Do modelo" : false },
+      { id: "imovel_id", rotulo: P.rot("Imóvel"), tipo: "select", opcoes: () => {
         let im = P.imoveisDoProjeto(p.id);
         if (!im.length) { const ids = new Set((P.dados.imovel_pessoas || []).filter((x) => x.pessoa_id === p.cliente_id).map((x) => x.imovel_id)); im = (P.dados.imoveis || []).filter((i) => ids.has(i.id)); }
         if (!im.length) im = P.dados.imoveis || [];
@@ -350,7 +350,7 @@
       const im = P.porId("imoveis", s.imovel_id);
       return `<div class="cartao serv ${area}">
         <div class="serv-cab"><div><h3>${esc(s.titulo)}</h3>
-          <div class="sub">${P.segAgri() ? P.selo(area === "ambiental" ? "Ambiental" : "Agrimensura", area) : ""}${P.selo(P.R.tipoServico[s.tipo] || s.tipo)}${P.selo(P.R.sitServico[s.situacao], "sit-" + s.situacao)}${im ? " · " + esc(im.denominacao) : ""} · ${esc(P.nomeUsuario(s.responsavel_id))}</div></div>
+          <div class="sub">${P.segAgri() ? P.selo(area === "ambiental" ? "Ambiental" : "Agrimensura", area) : ""}${P.selo(P.nomeTipo("tipoServico", s.tipo))}${P.selo(P.R.sitServico[s.situacao], "sit-" + s.situacao)}${im ? " · " + esc(im.denominacao) : ""} · ${esc(P.nomeUsuario(s.responsavel_id))}</div></div>
           ${pode ? `<button type="button" class="botao" data-a="editarServico" data-id="${s.id}">Editar</button>` : ""}</div>
         ${s.proxima_acao ? `<p class="prox">Próxima ação: <strong>${esc(s.proxima_acao)}</strong></p>` : ""}
         ${s.documento_emitido || s.vence_em ? `<p class="doc-emitido">📄 ${esc(s.documento_emitido || "Documento emitido")}${s.vence_em ? ` · vence em <strong class="${P.diasAte(s.vence_em) < 60 ? "txt-alerta" : ""}">${esc(P.dataBR(s.vence_em))}</strong>` : ""}</p>` : ""}
@@ -366,7 +366,7 @@
         ${pode ? `<button type="button" class="link-botao" data-a="novaEtapa" data-id="${s.id}">+ Etapa</button>` : ""}
         ${P.extServico ? P.extServico(s, pode) : ""}
       </div>`;
-    }).join("") + (pode ? `<p><button type="button" class="botao" data-a="novoServico">+ Outro serviço neste processo</button></p>` : "");
+    }).join("") + (pode ? `<p><button type="button" class="botao" data-a="novoServico">${P.rot("+ Outro serviço neste processo")}</button></p>` : "");
   }
 
   async function salvarEtapa(e, mud) {
@@ -422,10 +422,10 @@
       titulo: x ? "Editar pendência" : "Nova pendência", subtitulo: "Quem precisa agir, quem acompanha e quando conferir de novo.", campos: [
         { id: "descricao", rotulo: "O que precisa acontecer", obrig: true, largura: "inteira" },
         { id: "servico_id", rotulo: "Serviço", tipo: "select", opcoes: () => P.servicosDoProjeto(p.id).map((s) => [ s.id, s.titulo ]) },
-        { id: "quem_age", rotulo: "Quem precisa agir", tipo: "select", opcoes: P.opcoes(P.R.quemAge), vazio: false },
+        { id: "quem_age", rotulo: "Quem precisa agir", tipo: "select", opcoes: P.opcoesTipo("quemAge", x?.quem_age), vazio: false },
         { id: "quem_age_pessoa_id", rotulo: "Pessoa (se for alguém cadastrado)", tipo: "select", opcoes: () => [ [ "__nova", "+ Cadastrar nova pessoa…" ], ...P.opPessoas() ] },
-        { id: "quem_age_texto", rotulo: "Ou escreva quem (órgão, cartório…)" },
-        { id: "acompanha_id", rotulo: "Quem acompanha no escritório", tipo: "select", opcoes: P.opEquipe, obrig: true },
+        { id: "quem_age_texto", rotulo: `Ou escreva quem (${P.ex("quem")})` },
+        { id: "acompanha_id", rotulo: P.rot("Quem acompanha no escritório"), tipo: "select", opcoes: P.opEquipe, obrig: true },
         { id: "conferir_em", rotulo: "Conferir de novo em", tipo: "date", obrig: true },
         { id: "prazo", rotulo: "Prazo final (se houver)", tipo: "date" },
         ...(x ? [ { id: "situacao", rotulo: "Situação", tipo: "select", opcoes: [ [ "aberta", "Aberta" ], [ "resolvida", "Resolvida" ], [ "cancelada", "Cancelada" ] ], vazio: false } ] : []),
@@ -570,7 +570,7 @@
     const travado = x && [ "protocolado", "entregue" ].includes(x.situacao);
     const campos = travado ? [
       { id: "situacao", rotulo: "Situação", tipo: "select", opcoes: [ [ "protocolado", "Protocolado" ], [ "entregue", "Entregue" ] ], vazio: false },
-      { id: "caminho", rotulo: "Onde está na pasta do processo" },
+      { id: "caminho", rotulo: P.rot("Onde está na pasta do processo") },
       { id: "observacoes", rotulo: "Observações", tipo: "textarea" },
     ] : [
       { id: "servico_id", rotulo: "Serviço", tipo: "select", obrig: true, opcoes: () => P.servicosDoProjeto(p.id).map((s) => [ s.id, s.titulo ]) },
@@ -579,7 +579,7 @@
       { id: "versao", rotulo: "Versão", tipo: "number", passo: "1" },
       { id: "situacao", rotulo: "Situação", tipo: "select", opcoes: P.opcoes(P.R.docSit), vazio: false },
       { id: "protocolo_id", rotulo: "Protocolo em que entrou", tipo: "select", opcoes: () => (P.dados.protocolos || []).filter((pr) => P.servicosDoProjeto(p.id).some((s) => s.id === pr.servico_id)).map((pr) => [ pr.id, `${pr.orgao_nome || P.R.orgao[pr.orgao]} nº ${pr.numero || "—"}` ]) },
-      { id: "caminho", rotulo: "Onde está na pasta do processo", placeholder: "Ex.: 03 Pecas tecnicas\\Memorial_v3.docx", largura: "inteira", ajuda: "O arquivo continua no seu computador; aqui fica só onde ele está." },
+      { id: "caminho", rotulo: P.rot("Onde está na pasta do processo"), placeholder: "Ex.: 03 Pecas tecnicas\\Memorial_v3.docx", largura: "inteira", ajuda: "O arquivo continua no seu computador; aqui fica só onde ele está." },
       { id: "observacoes", rotulo: "Observações", tipo: "textarea" },
     ];
     return P.form({
@@ -604,14 +604,14 @@
         </tbody></table></div>`;
     }).join("");
     el.innerHTML = `<div class="cartao"><div class="cartao-cab"><h3>Documentos e versões</h3>${pode && servs.length ? `<button type="button" class="botao-principal" data-a="novoDoc">+ Documento</button>` : ""}</div>
-      <p class="ajuda">O sistema não guarda arquivos: registra a versão, a situação e onde o arquivo está na pasta do processo.</p>
+      <p class="ajuda">${P.rot("O sistema não guarda arquivos: registra a versão, a situação e onde o arquivo está na pasta do processo.")}</p>
       ${blocos || P.vazio("Nenhum documento registrado.")}</div>`;
   }
 
   // ---------- financeiro do processo ----------
   P.formRecebivel = async (projetoId, x) => { const av = await P.avisosIniciais("recebiveis", x?.id, "dia"); return P.form({
     titulo: x ? "Editar parcela" : "Nova parcela a receber", campos: [
-      ...(projetoId ? [] : [ { id: "projeto_id", rotulo: "Processo", tipo: "select", obrig: true, opcoes: () => (P.dados.projetos || []).map((p) => [ p.id, `${p.codigo} · ${p.titulo}` ]) } ]),
+      ...(projetoId ? [] : [ { id: "projeto_id", rotulo: P.rot("Processo"), tipo: "select", obrig: true, opcoes: () => (P.dados.projetos || []).map((p) => [ p.id, `${p.codigo} · ${p.titulo}` ]) } ]),
       { id: "descricao", rotulo: "Descrição (marco)", obrig: true, placeholder: P.ex("parcelaMarco") },
       { id: "valor", rotulo: "Valor (R$)", tipo: "number", passo: "0.01", obrig: true },
       { id: "vencimento", rotulo: "Vencimento", tipo: "date" },
@@ -663,25 +663,25 @@
     aoSalvar: (v) => P.salvar("recebiveis", { id: x.id, version: x.version, forma: v.forma, pagamento_info: v.pagamento_info }),
   }).then(() => P.redesenhar());
   P.formCusta = (projetoId, x) => P.form({
-    titulo: x ? "Editar custa" : "Nova custa / despesa do processo", campos: [
+    titulo: x ? "Editar custa" : P.rot("Nova custa / despesa do processo"), campos: [
       ...(projetoId ? [ { id: "servico_id", rotulo: "Serviço", tipo: "select", opcoes: () => P.servicosDoProjeto(projetoId).map((s) => [ s.id, s.titulo ]) } ]
-        : [ { id: "projeto_id", rotulo: "Processo", tipo: "select", obrig: true, opcoes: () => (P.dados.projetos || []).map((p) => [ p.id, `${p.codigo} · ${p.titulo}` ]) } ]),
+        : [ { id: "projeto_id", rotulo: P.rot("Processo"), tipo: "select", obrig: true, opcoes: () => (P.dados.projetos || []).map((p) => [ p.id, `${p.codigo} · ${p.titulo}` ]) } ]),
       { id: "descricao", rotulo: "Descrição", obrig: true, placeholder: P.ex("custa") },
-      { id: "tipo", rotulo: "Tipo", tipo: "select", opcoes: P.opcoes(P.R.tipoCusta), vazio: false },
+      { id: "tipo", rotulo: "Tipo", tipo: "select", opcoes: P.opcoesTipo("tipoCusta", x?.tipo), obrig: true, vazio: "Escolha…" },
       { id: "valor", rotulo: "Valor (R$)", tipo: "number", passo: "0.01", obrig: true },
-      { id: "pago_por", rotulo: "Quem pagou", tipo: "select", opcoes: [ [ "escritorio", "Escritório (adiantou)" ], [ "cliente", "Cliente (pagou direto)" ] ], vazio: false },
+      { id: "pago_por", rotulo: "Quem pagou", tipo: "select", opcoes: [ [ "escritorio", P.rot("Escritório (adiantou)") ], [ "cliente", "Cliente (pagou direto)" ] ], vazio: false },
       { id: "pago_em", rotulo: "Pago em", tipo: "date" },
       { id: "reembolsavel", rotulo: "Reembolso", tipo: "checkbox", texto: "Cobrar de volta do cliente" },
       { id: "reembolsado_em", rotulo: "Reembolsado em", tipo: "date" },
       { id: "observacoes", rotulo: "Observações", tipo: "textarea" },
     ],
-    valores: x || { tipo: "cartorio", pago_por: "escritorio", pago_em: P.hojeISO(), reembolsavel: true },
+    valores: x || { pago_por: "escritorio", pago_em: P.hojeISO(), reembolsavel: true },
     aoSalvar: (v) => P.salvar("custas", { ...v, projeto_id: v.projeto_id || projetoId || x?.projeto_id, id: x?.id, version: x?.version }),
     aoExcluir: x ? () => P.excluir("custas", x.id, [ "custas" ]) : null,
   }).then(() => P.redesenhar());
   P.formNota = (projetoId, x) => P.form({
     titulo: x ? "Editar nota fiscal" : "Registrar nota fiscal emitida", subtitulo: "Só o registro: a nota é emitida no sistema da prefeitura/contador.", campos: [
-      { id: "projeto_id", rotulo: "Processo", tipo: "select", opcoes: () => (P.dados.projetos || []).map((p) => [ p.id, `${p.codigo} · ${p.titulo}` ]) },
+      { id: "projeto_id", rotulo: P.rot("Processo"), tipo: "select", opcoes: () => (P.dados.projetos || []).map((p) => [ p.id, `${p.codigo} · ${p.titulo}` ]) },
       { id: "cliente_id", rotulo: "Tomador (cliente)", tipo: "select", opcoes: P.opPessoas },
       { id: "numero", rotulo: "Número", obrig: true }, { id: "serie", rotulo: "Série" },
       { id: "emitida_em", rotulo: "Emitida em", tipo: "date", obrig: true },
@@ -717,10 +717,10 @@
           <td>${r.situacao === "recebido" ? `Recebido ${esc(P.dataBR(r.recebido_em))}<br><small>${esc(P.moeda(r.valor_recebido))} ${esc(r.forma || "")}</small>` : esc(r.situacao === "aberto" ? "A receber" : "Cancelado")}</td>
           <td>${gerir ? `${r.situacao === "aberto" ? `<button type="button" class="botao pequeno" data-a="baixar" data-id="${r.id}">✓ Recebi</button> ` : ""}<button type="button" class="link-botao" data-a="editarParcela" data-id="${r.id}">editar</button>` : ""}</td></tr>`).join("")}
         </tbody></table></div>` : P.vazio("Nenhuma parcela lançada.")}</div>` : ""}
-      <div class="cartao"><div class="cartao-cab"><h3>Custas e despesas do processo</h3>${custasOk ? `<button type="button" class="botao-principal" data-a="novaCusta">+ Custa</button>` : ""}</div>
+      <div class="cartao"><div class="cartao-cab"><h3>${P.rot("Custas e despesas do processo")}</h3>${custasOk ? `<button type="button" class="botao-principal" data-a="novaCusta">+ Custa</button>` : ""}</div>
         ${cus.length ? `<div class="tabela-rol"><table class="tabela"><thead><tr><th>Descrição</th><th>Tipo</th><th>Valor</th><th>Pago por</th><th>Reembolso</th><th></th></tr></thead><tbody>
-        ${cus.map((c) => `<tr><td>${esc(c.descricao)}<br><small>${esc(P.dataBR(c.pago_em))}</small></td><td>${esc(P.R.tipoCusta[c.tipo])}</td><td>${esc(P.moeda(c.valor))}</td>
-          <td>${c.pago_por === "cliente" ? "Cliente" : "Escritório"}</td>
+        ${cus.map((c) => `<tr><td>${esc(c.descricao)}<br><small>${esc(P.dataBR(c.pago_em))}</small></td><td>${esc(P.nomeTipo("tipoCusta", c.tipo))}</td><td>${esc(P.moeda(c.valor))}</td>
+          <td>${c.pago_por === "cliente" ? "Cliente" : P.rot("Escritório")}</td>
           <td>${c.pago_por === "escritorio" && c.reembolsavel ? (c.reembolsado_em ? `✓ ${esc(P.dataBR(c.reembolsado_em))}` : `<span class="txt-alerta">a cobrar</span>${custasOk ? ` <button type="button" class="botao pequeno" data-a="reembolsado" data-id="${c.id}">✓ Reembolsado</button>` : ""}`) : "—"}</td>
           <td>${custasOk ? `<button type="button" class="link-botao" data-a="editarCusta" data-id="${c.id}">editar</button>` : ""}</td></tr>`).join("")}
         </tbody></table></div>` : P.vazio("Nenhuma custa lançada.")}</div>
@@ -756,7 +756,7 @@
     if (h.acao === "nota") txt = `<div class="nota">${esc(h.texto)}</div>`;
     else {
       const mud = h.mudancas ? Object.entries(h.mudancas).filter(([ k ]) => !/^(created|updated)_/.test(k)).map(([ k, [ a, b ] ]) => `${esc(ROTULO_CAMPO[k] || k.replace(/_/g, " "))}: ${esc(valorLegivel(k, a))} → <strong>${esc(valorLegivel(k, b))}</strong>`).join("; ") : "";
-      txt = `<div>${esc(ACAO[h.acao] || h.acao)} ${esc(NOME_TABELA[h.tabela] || h.tabela)}${h.texto ? ` <em>${esc(h.texto)}</em>` : ""}</div>${mud ? `<div class="sub">${mud}</div>` : ""}`;
+      txt = `<div>${esc(ACAO[h.acao] || h.acao)} ${esc(NOME_TABELA[h.tabela] ? P.rot(NOME_TABELA[h.tabela]) : h.tabela)}${h.texto ? ` <em>${esc(h.texto)}</em>` : ""}</div>${mud ? `<div class="sub">${mud}</div>` : ""}`;
     }
     return `<li class="${h.acao === "nota" ? "e-nota" : ""}"><div class="lt-quando">${esc(P.dataHoraBR(h.created_at))}<br><small>${esc(quem)}</small></div><div class="lt-texto">${txt}</div></li>`;
   }).join("")}</ol>`;

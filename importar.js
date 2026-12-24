@@ -112,16 +112,16 @@
     ];
     const ws = X.utils.aoa_to_sheet([ cab, ...ex ]);
     ws["!cols"] = cab.map((c) => ({ wch: Math.max(12, c.length + 2) }));
-    const lg = X.utils.aoa_to_sheet([ [ "Coluna", "Como preencher" ], ...COLUNAS.map(([ k, r ]) => [ r, {
-      titulo: "Obrigatório. Um processo por linha.", cliente: "Nome. Se já existir (mesmo CPF/CNPJ ou mesmo nome), usa o cadastro que já está no sistema.",
+    const lg = X.utils.aoa_to_sheet([ [ "Coluna", "Como preencher" ], ...COLUNAS.map(([ k, r ]) => [ P.rot(r), {
+      titulo: P.rot("Obrigatório. Um processo por linha."), cliente: "Nome. Se já existir (mesmo CPF/CNPJ ou mesmo nome), usa o cadastro que já está no sistema.",
       servico: "Nome do modelo de etapas (Configurações → Modelos de etapas). Com o nome certo, as etapas e a lista de documentos já entram.",
       responsavel: "E-mail de quem é da equipe no sistema.", situacao: "Ativo, Pausado, Concluído ou Cancelado (vazio = Ativo).",
       contrato_em: "Data: 10/11/2026", previsao: "Data: 28/02/2027", valor: "Número: 8.500,00", area: "Número: 152,35",
       unidade: "ha, m2, alqueire mineiro, alqueire goiano, alqueire paulista, alqueire baiano ou alqueire do norte", tipo_imovel: "Rural ou Urbano (vazio = Rural)",
-      imovel: "Se já existir um imóvel com o mesmo nome no mesmo município, usa o que já está no sistema.",
+      imovel: P.rot("Se já existir um imóvel com o mesmo nome no mesmo município, usa o que já está no sistema."),
     }[k] || "" ]) ]);
     lg["!cols"] = [ { wch: 32 }, { wch: 110 } ];
-    const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, "Processos"); X.utils.book_append_sheet(wb, lg, "Como preencher");
+    const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, P.rot("Processos")); X.utils.book_append_sheet(wb, lg, "Como preencher");
     baixar("modelo-importacao-processos.xlsx", X.write(wb, { type: "array", bookType: "xlsx" }), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   }
 
@@ -139,33 +139,33 @@
   }
 
   function render(el) {
-    if (!P.pode("configurar")) { el.innerHTML = P.vazio("Só quem configura o escritório pode importar."); return; }
+    if (!P.pode("configurar")) { el.innerHTML = P.vazio(P.rot("Só quem configura o escritório pode importar.")); return; }
     let corpo = "";
     if (st && !st.resultado) {
       const linhas = montarLinhas(); const validas = linhas.filter((l) => l.titulo);
       const opc = (k) => `<select data-col="${k}"><option value="">— não importar —</option>${st.cab.map((c, i) => `<option value="${i}" ${st.mapa[k] === i ? "selected" : ""}>${esc(c || "(coluna " + (i + 1) + ")")}</option>`).join("")}</select>`;
       const mostrar = COLUNAS.filter(([ k ]) => st.mapa[k] != null).map(([ k ]) => k);
       corpo = `<div class="cartao"><h3>2 · Confira as colunas</h3><p class="ajuda">Arquivo <strong>${esc(st.arquivo)}</strong> · ${st.linhas.length} linha(s). Ajuste se alguma coluna não foi reconhecida.</p>
-        <div class="imp-mapa">${COLUNAS.map(([ k, r ]) => `<label><span>${esc(r)}</span>${opc(k)}</label>`).join("")}</div></div>
+        <div class="imp-mapa">${COLUNAS.map(([ k, r ]) => `<label><span>${esc(P.rot(r))}</span>${opc(k)}</label>`).join("")}</div></div>
         <div class="cartao"><h3>3 · Prévia (primeiras 8 linhas)</h3>
-          ${st.mapa.titulo == null ? `<p class="aviso">Escolha qual coluna é o <strong>Título do processo</strong>: sem ela nada é importado.</p>` : ""}
-          <div class="tabela-rol"><table class="tabela"><thead><tr>${mostrar.map((k) => `<th>${esc(COLUNAS.find((c) => c[0] === k)[1].replace(" *", ""))}</th>`).join("")}</tr></thead>
+          ${st.mapa.titulo == null ? `<p class="aviso">Escolha qual coluna é o <strong>${P.rot("Título do processo")}</strong>: sem ela nada é importado.</p>` : ""}
+          <div class="tabela-rol"><table class="tabela"><thead><tr>${mostrar.map((k) => `<th>${esc(P.rot(COLUNAS.find((c) => c[0] === k)[1].replace(" *", "")))}</th>`).join("")}</tr></thead>
           <tbody>${linhas.slice(0, 8).map((l) => `<tr class="${l.titulo ? "" : "txt-alerta"}">${mostrar.map((k) => `<td>${esc(DATAS.has(k) ? P.dataBR(l[k]) : l[k] ?? "")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
-          <p class="sub">${validas.length} processo(s) para importar${linhas.length - validas.length ? ` · ${linhas.length - validas.length} linha(s) sem título serão puladas` : ""}.
-            Cliente e imóvel que já existem no sistema não são duplicados.</p>
-          <div class="acoes"><button type="button" class="botao-principal" id="impIr" ${validas.length ? "" : "disabled"}>Importar ${validas.length} processo(s)</button>
+          <p class="sub">${validas.length} ${P.rot("processo(s) para importar")}${linhas.length - validas.length ? ` · ${linhas.length - validas.length} linha(s) sem título serão puladas` : ""}${P.rot(`.
+            Cliente e imóvel que já existem no sistema não são duplicados.`)}</p>
+          <div class="acoes"><button type="button" class="botao-principal" id="impIr" ${validas.length ? "" : "disabled"}>Importar ${validas.length} ${P.rot("processo(s)")}</button>
             <button type="button" class="botao" id="impCancelar">Escolher outro arquivo</button></div></div>`;
     } else if (st?.resultado) {
       const r = st.resultado;
       corpo = `<div class="cartao"><h3>✓ Importação concluída</h3>
-        <div class="numeros"><div class="numero"><span>Processos criados</span><strong>${r.processos}</strong></div><div class="numero"><span>Clientes novos</span><strong>${r.clientes}</strong></div>
-        <div class="numero"><span>Imóveis novos</span><strong>${r.imoveis}</strong></div><div class="numero ${r.erros.length ? "alerta" : ""}"><span>Linhas com erro</span><strong>${r.erros.length}</strong></div></div>
+        <div class="numeros"><div class="numero"><span>${P.rot("Processos criados")}</span><strong>${r.processos}</strong></div><div class="numero"><span>Clientes novos</span><strong>${r.clientes}</strong></div>
+        <div class="numero"><span>${P.rot("Imóveis novos")}</span><strong>${r.imoveis}</strong></div><div class="numero ${r.erros.length ? "alerta" : ""}"><span>Linhas com erro</span><strong>${r.erros.length}</strong></div></div>
         ${r.erros.length ? `<details open><summary>Linhas que não entraram</summary><ul class="lista-itens">${r.erros.slice(0, 60).map((x) => `<li><div class="titulo">${esc(x.titulo || "Linha " + x.linha)}</div><div class="sub">${esc(P.msgErro(x.erro))}</div></li>`).join("")}</ul></details>` : ""}
-        <div class="acoes"><button type="button" class="botao" id="impVer">Ver os processos</button> <button type="button" class="botao" id="impCancelar">Importar outra planilha</button></div></div>`;
+        <div class="acoes"><button type="button" class="botao" id="impVer">${P.rot("Ver os processos")}</button> <button type="button" class="botao" id="impCancelar">Importar outra planilha</button></div></div>`;
     }
     el.innerHTML = `<div class="cartao"><h3>1 · Escolha a planilha</h3>
-        <p class="ajuda">Excel (.xlsx) ou CSV, uma linha por processo. Pode usar a sua planilha de sempre: o sistema reconhece as colunas pelo nome.
-          Se preferir, baixe o modelo, copie os dados para ele e envie.</p>
+        <p class="ajuda">${P.rot(`Excel (.xlsx) ou CSV, uma linha por processo. Pode usar a sua planilha de sempre: o sistema reconhece as colunas pelo nome.
+          Se preferir, baixe o modelo, copie os dados para ele e envie.`)}</p>
         <div class="acoes"><label class="botao"><input type="file" id="impArquivo" accept=".xlsx,.xls,.csv" hidden>📄 Escolher planilha</label>
           <button type="button" class="botao" id="impModelo">⬇ Baixar planilha modelo</button></div></div>${corpo}`;
     el.querySelector("#impModelo").onclick = baixarModelo;
@@ -191,7 +191,7 @@
         }
         st.resultado = tot;
         await P.carregar();
-        P.toast(`${tot.processos} processo(s) importado(s).`);
+        P.toast(`${tot.processos} ${P.rot("processo(s) importado(s).")}`);
       } catch (err) { P.toast(P.msgErro(err)); }
       render(el);
     };

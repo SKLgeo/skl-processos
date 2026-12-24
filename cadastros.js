@@ -19,13 +19,13 @@
     { id: "observacoes", rotulo: "Observações", tipo: "textarea" },
   ];
   P.novoImovel = async (pre = {}) => {
-    const r = await P.form({ titulo: "Novo imóvel", subtitulo: "Preencha os campos do tipo (rural ou urbano); os outros podem ficar em branco.",
+    const r = await P.form({ titulo: P.rot("Novo imóvel"), subtitulo: "Preencha os campos do tipo (rural ou urbano); os outros podem ficar em branco.",
       campos: camposImovel(), valores: { tipo: "rural", area_unidade: "ha", uf: "MT", ...pre }, aoSalvar: (v) => P.salvar("imoveis", v) });
     return r?.id ? r : null;
   };
-  const editarImovel = (i) => P.form({ titulo: "Editar imóvel", campos: camposImovel(), valores: i,
+  const editarImovel = (i) => P.form({ titulo: P.rot("Editar imóvel"), campos: camposImovel(), valores: i,
     aoSalvar: (v) => P.salvar("imoveis", { ...v, id: i.id, version: i.version }),
-    aoExcluir: P.estado.perm.papel === "administrador" ? () => P.excluir("imoveis", i.id) : null, excluirTexto: "Excluir imóvel",
+    aoExcluir: P.estado.perm.papel === "administrador" ? () => P.excluir("imoveis", i.id) : null, excluirTexto: P.rot("Excluir imóvel"),
   }).then((r) => { if (r === "excluido") P.ir("imoveis"); else P.redesenhar(); });
 
   const formMatricula = (imovelId, m) => P.form({ titulo: m ? `Matrícula ${m.numero}` : "Nova matrícula", campos: [
@@ -33,7 +33,7 @@
     { id: "area_valor", rotulo: "Área na matrícula", tipo: "number" },
     { id: "area_unidade", rotulo: "Unidade", tipo: "select", opcoes: P.opcoes(P.R.unidade), vazio: false },
     { id: "situacao", rotulo: "Situação", tipo: "select", opcoes: [ [ "ativa", "Ativa" ], [ "encerrada", "Encerrada" ] ], vazio: false },
-    { id: "imovel_id", rotulo: "Imóvel", tipo: "select", opcoes: P.opImoveis, vazio: "Sem imóvel (ex.: área vendida)" },
+    { id: "imovel_id", rotulo: P.rot("Imóvel"), tipo: "select", opcoes: P.opImoveis, vazio: P.rot("Sem imóvel (ex.: área vendida)") },
     { id: "observacoes", rotulo: "Observações", tipo: "textarea" },
   ], valores: m || { imovel_id: imovelId, situacao: "ativa", area_unidade: P.porId("imoveis", imovelId)?.area_unidade || "ha" },
   aoSalvar: (v) => P.salvar("matriculas", { ...v, id: m?.id, version: m?.version }),
@@ -68,7 +68,7 @@
     el.innerHTML = `<div class="barra-filtros">
         <input type="search" id="imBusca" placeholder="Nome, município, matrícula, CAR, proprietário…" value="${esc(filtroIm.busca)}">
         <select id="imTipo"><option value="">Rural e urbano</option><option value="rural" ${filtroIm.tipo === "rural" ? "selected" : ""}>Rural</option><option value="urbano" ${filtroIm.tipo === "urbano" ? "selected" : ""}>Urbano</option></select>
-        <span class="espaco"></span>${P.pode("editar_processos") ? `<button type="button" class="botao-principal" id="imNovo">+ Novo imóvel</button>` : ""}</div>
+        <span class="espaco"></span>${P.pode("editar_processos") ? `<button type="button" class="botao-principal" id="imNovo">${P.rot("+ Novo imóvel")}</button>` : ""}</div>
       <div class="cartao"><ul class="lista-itens">${lista.map((i) => {
         const mats = (P.dados.matriculas || []).filter((m) => m.imovel_id === i.id);
         const donos = (P.dados.imovel_pessoas || []).filter((x) => x.imovel_id === i.id).map((x) => P.porId("pessoas", x.pessoa_id)?.nome).filter(Boolean);
@@ -76,8 +76,8 @@
         return `<li class="clicavel" data-imovel="${i.id}"><div><div class="titulo">${esc(i.denominacao)} ${P.selo(i.tipo === "rural" ? "Rural" : "Urbano", i.tipo)}</div>
           <div class="sub">${esc([ i.municipio, i.uf ].filter(Boolean).join("/"))}${i.area_valor ? " · " + esc(P.area(i.area_valor, i.area_unidade)) : ""}${mats.length ? " · matr. " + esc(mats.map((m) => m.numero).join(", ")) : ""}</div>
           <div class="sub">${esc(donos.join(", ") || "sem proprietário cadastrado")}</div></div>
-          <div class="quando">${nProc} processo${nProc === 1 ? "" : "s"}</div></li>`;
-      }).join("") || `<li>${P.vazio("Nenhum imóvel.")}</li>`}</ul></div>`;
+          <div class="quando">${nProc} ${P.rot("processo")}${nProc === 1 ? "" : "s"}</div></li>`;
+      }).join("") || `<li>${P.vazio(P.rot("Nenhum imóvel."))}</li>`}</ul></div>`;
     el.querySelector("#imBusca").oninput = (e) => { filtroIm.busca = e.target.value; const pos = e.target.selectionStart; listaImoveis(el); const n = el.querySelector("#imBusca"); n.focus(); n.setSelectionRange(pos, pos); };
     el.querySelector("#imTipo").onchange = (e) => { filtroIm.tipo = e.target.value; listaImoveis(el); };
     el.querySelector("#imNovo")?.addEventListener("click", async () => { const i = await P.novoImovel(); if (i) P.abrirImovel(i.id); });
@@ -86,7 +86,7 @@
 
   async function fichaImovel(el, id) {
     const i = P.porId("imoveis", id);
-    if (!i) { el.innerHTML = P.vazio("Imóvel não encontrado."); return; }
+    if (!i) { el.innerHTML = P.vazio(P.rot("Imóvel não encontrado.")); return; }
     const pode = P.pode("editar_processos");
     const mats = (P.dados.matriculas || []).filter((m) => m.imovel_id === i.id);
     const mids = new Set(mats.map((m) => m.id));
@@ -96,13 +96,13 @@
       .sort((a, b) => (b.codigo || "").localeCompare(a.codigo || ""));
     const mNome = (mid) => { const m = P.porId("matriculas", mid); return m ? `Matrícula ${m.numero}` : "—"; };
     const campo = (r, v) => v ? `<div><span>${r}</span>${esc(v)}</div>` : "";
-    el.innerHTML = `<button type="button" class="link-botao" data-a="voltar">‹ Imóveis</button>
+    el.innerHTML = `<button type="button" class="link-botao" data-a="voltar">${P.rot("‹ Imóveis")}</button>
       <div class="cartao ficha-cab"><div class="ficha-titulo"><h2>${esc(i.denominacao)}</h2>${P.selo(i.tipo === "rural" ? "Rural" : "Urbano", i.tipo)}</div>
         <div class="ficha-info">${campo("Município", [ i.municipio, i.uf ].filter(Boolean).join("/"))}${campo("Comarca", i.comarca)}${campo("Área", P.area(i.area_valor, i.area_unidade))}
           ${campo("CCIR", i.ccir)}${campo("CAR", i.car)}${campo("SIGEF", i.sigef)}${campo("NIRF / ITR", i.nirf)}${campo("Acesso", i.acesso)}
           ${campo("Inscrição imobiliária", i.inscricao)}${campo("Loteamento / bairro", i.loteamento)}${campo("Quadra / lote", [ i.quadra, i.lote ].filter(Boolean).join(" / "))}${campo("Endereço", i.endereco)}</div>
         ${i.observacoes ? `<p class="ajuda">${esc(i.observacoes)}</p>` : ""}
-        <div class="acoes">${pode ? `<button type="button" class="botao" data-a="editar">Editar</button><button type="button" class="botao" data-a="novoProc">+ Processo para este imóvel</button>` : ""}</div></div>
+        <div class="acoes">${pode ? `<button type="button" class="botao" data-a="editar">Editar</button><button type="button" class="botao" data-a="novoProc">${P.rot("+ Processo para este imóvel")}</button>` : ""}</div></div>
       ${P.extImovel ? P.extImovel(i) : ""}
       <div class="grade-2">
         <div class="cartao"><div class="cartao-cab"><h3>Proprietários e envolvidos</h3>${pode ? `<button type="button" class="botao pequeno" data-a="addDono">+ Pessoa</button>` : ""}</div>
@@ -123,10 +123,10 @@
           <td>${pj ? `<a href="#" data-a="proc" data-id="${pj.id}">${esc(pj.codigo)}</a> ${esc(sv.titulo)}` : ""}</td>
           <td>${pode ? `<button type="button" class="link-botao" data-a="editarLin" data-id="${o.id}">editar</button>` : ""}</td></tr>`; }).join("")}</tbody></table></div>`
         : P.vazio("Nenhum registro de desmembramento, remembramento ou retificação.")}</div>
-      <div class="cartao"><h3>Processos deste imóvel (${procs.length})</h3>
+      <div class="cartao"><h3>${P.rot("Processos deste imóvel (")}${procs.length})</h3>
         ${procs.length ? `<ul class="lista-itens">${procs.map((p) => `<li class="clicavel" data-proc="${p.id}"><div><div class="titulo">${P.linhaProjeto(p)}</div>
           <div class="sub">${P.servicosDoProjeto(p.id).map((s) => esc(s.titulo + " · " + P.R.sitServico[s.situacao])).join(" | ")}</div></div>
-          <div class="quando">${esc(P.R.sitProjeto[p.situacao])}<br><small>${esc(P.dataBR(p.contrato_em))}</small></div></li>`).join("")}</ul>` : P.vazio("Nenhum processo.")}</div>`;
+          <div class="quando">${esc(P.R.sitProjeto[p.situacao])}<br><small>${esc(P.dataBR(p.contrato_em))}</small></div></li>`).join("")}</ul>` : P.vazio(P.rot("Nenhum processo."))}</div>`;
     if (P.posImovel) P.posImovel(el, i);
     el.onclick = async (e) => {
       const pr = e.target.closest("[data-proc]"); if (pr) { P.abrirProjeto(pr.dataset.proc); return; }
@@ -145,8 +145,8 @@
           case "editarMat": return formMatricula(i.id, P.porId("matriculas", idb));
           case "novaLin": return formLinhagem(i.id);
           case "editarLin": return formLinhagem(i.id, P.porId("matricula_origens", idb));
-          case "tirarDono": if (confirm("Tirar esta pessoa do imóvel?")) { await P.excluir("imovel_pessoas", idb, [ "imovel_pessoas" ]); P.redesenhar(); } return;
-          case "addDono": return P.form({ titulo: "Vincular pessoa ao imóvel", campos: [
+          case "tirarDono": if (confirm(P.rot("Tirar esta pessoa do imóvel?"))) { await P.excluir("imovel_pessoas", idb, [ "imovel_pessoas" ]); P.redesenhar(); } return;
+          case "addDono": return P.form({ titulo: P.rot("Vincular pessoa ao imóvel"), campos: [
             { id: "pessoa_id", rotulo: "Pessoa", tipo: "select", obrig: true, opcoes: () => [ [ "__nova", "+ Cadastrar nova pessoa…" ], ...P.opPessoas() ] },
             { id: "papel", rotulo: "Papel", tipo: "select", opcoes: P.opcoes(P.R.papelImovel), vazio: false },
             { id: "percentual", rotulo: "% (se houver)", tipo: "number" } ], valores: { papel: "proprietario" },
@@ -198,12 +198,12 @@
           <div><span>Celular</span>${esc(p.celular || "—")}${zap.length >= 10 ? ` <a href="https://wa.me/55${zap.replace(/^55/, "")}" target="_blank" rel="noopener">WhatsApp</a>` : ""}</div>
           <div><span>Outro telefone</span>${esc(p.telefone || "—")}</div><div><span>E-mail</span>${esc(p.email || "—")}</div></div>
         ${p.observacoes ? `<p class="ajuda">${esc(p.observacoes)}</p>` : ""}
-        <div class="acoes">${pode ? `<button type="button" class="botao" data-a="editar">Editar</button><button type="button" class="botao" data-a="novoProc">+ Processo para esta pessoa</button>` : ""}</div></div>
+        <div class="acoes">${pode ? `<button type="button" class="botao" data-a="editar">Editar</button><button type="button" class="botao" data-a="novoProc">${P.rot("+ Processo para esta pessoa")}</button>` : ""}</div></div>
       ${P.extPessoa ? P.extPessoa(p) : ""}
       ${pend.length ? `<div class="cartao"><h3>Esperando esta pessoa (${pend.length})</h3><ul class="lista-itens">${pend.map((x) => `<li class="clicavel" data-proc="${x.projeto_id}" data-aba="pendencias"><div><div class="titulo">${esc(x.descricao)}</div><div class="sub">${P.linhaProjeto(P.porId("projetos", x.projeto_id))}</div></div><div class="quando ${P.quando(x.conferir_em).atrasado ? "atrasado" : ""}">conferir ${esc(P.quando(x.conferir_em).txt)}</div></li>`).join("")}</ul></div>` : ""}
       <div class="grade-2">
-        <div class="cartao"><h3>Processos como cliente (${procs.length})</h3>${procs.length ? `<ul class="lista-itens">${procs.map((x) => `<li class="clicavel" data-proc="${x.id}"><div><div class="titulo">${P.linhaProjeto(x)}</div></div><div class="quando">${esc(P.R.sitProjeto[x.situacao])}</div></li>`).join("")}</ul>` : P.vazio("Nenhum.")}</div>
-        <div class="cartao"><h3>Imóveis (${imvs.length})</h3>${imvs.length ? `<ul class="lista-itens">${imvs.map((x) => { const i = P.porId("imoveis", x.imovel_id); return `<li class="clicavel" data-imovel="${x.imovel_id}"><div><div class="titulo">${esc(i?.denominacao || "—")}</div><div class="sub">${esc(P.R.papelImovel[x.papel])}</div></div></li>`; }).join("")}</ul>` : P.vazio("Nenhum.")}</div>
+        <div class="cartao"><h3>${P.rot("Processos como cliente (")}${procs.length})</h3>${procs.length ? `<ul class="lista-itens">${procs.map((x) => `<li class="clicavel" data-proc="${x.id}"><div><div class="titulo">${P.linhaProjeto(x)}</div></div><div class="quando">${esc(P.R.sitProjeto[x.situacao])}</div></li>`).join("")}</ul>` : P.vazio("Nenhum.")}</div>
+        <div class="cartao"><h3>${P.rot("Imóveis (")}${imvs.length})</h3>${imvs.length ? `<ul class="lista-itens">${imvs.map((x) => { const i = P.porId("imoveis", x.imovel_id); return `<li class="clicavel" data-imovel="${x.imovel_id}"><div><div class="titulo">${esc(i?.denominacao || "—")}</div><div class="sub">${esc(P.R.papelImovel[x.papel])}</div></div></li>`; }).join("")}</ul>` : P.vazio("Nenhum.")}</div>
       </div>
       ${partes.length ? `<div class="cartao"><h3>Assinaturas e confrontações (${partes.length})</h3><ul class="lista-itens">${partes.map((x) => { const sv = P.porId("servicos", x.servico_id); const pj = P.porId("projetos", sv?.projeto_id);
         return `<li class="clicavel" data-proc="${pj?.id}" data-aba="assinaturas"><div><div class="titulo">${P.linhaProjeto(pj)}</div><div class="sub">${esc(P.R.papelParte[x.papel])}${x.lado ? " · " + esc(x.lado) : ""}</div></div><div class="quando">${esc(P.R.anuencia[x.anuencia])}</div></li>`; }).join("")}</ul></div>` : ""}`;

@@ -11,7 +11,6 @@
     vence: [ [ "120d", "120 dias antes" ], [ "90d", "90 dias antes" ], [ "60d", "60 dias antes" ], [ "30d", "30 dias antes" ], [ "7d", "7 dias antes" ] ],
   };
   const PADRAO = { dia: [ "dia" ], hora: [ "1h" ], vence: [ "90d", "30d", "7d" ] };
-  const MINUTOS = { na_hora: 0, "15m": 15, "1h": 60 };
 
   P.campoAvisos = (tipo, rotulo) => ({
     id: "_avisos", tipo: "avisos", rotulo: rotulo || "Avisar no celular", opcoes: P.AVISO_OPCOES[tipo], comHora: tipo !== "hora",
@@ -21,13 +20,14 @@
   const minhasPref = () => P.estado.equipe.find((u) => u.usuario_id === P.estado.usuario?.id)?.avisos || P.estado.avisosPref || {};
 
   // valor inicial do campo: o que já está agendado para o item (ou o padrão da pessoa, se o item é novo)
+  const RG = window.SKLRegras; const naoLidos = new Set();
   P.avisosIniciais = async (tabela, registroId, tipo) => {
     if (registroId) {
-      const { data } = await P.sb.from("proc_avisos_agendados").select("chave, quando").eq("tabela", tabela).eq("registro_id", registroId).is("enviado_em", null);
-      if (data?.length) {
-        const q = new Date(data[0].quando);
-        return { chaves: [ ...new Set(data.map((a) => a.chave)) ], hora: `${String(q.getHours()).padStart(2, "0")}:${String(q.getMinutes()).padStart(2, "0")}` };
-      }
+      const { data, error } = await P.sb.from("proc_avisos_agendados").select("chave, quando").eq("tabela", tabela).eq("registro_id", registroId).is("enviado_em", null);
+      // não leu ≠ não tem: guarda o item para o salvar não apagar os avisos que já existem
+      if (error) { naoLidos.add(tabela + registroId); P.toast("Não consegui ler os avisos deste item. Se você não mexer neles, continuam como estão.", 6000); return { chaves: [], hora: "08:00" }; }
+      naoLidos.delete(tabela + registroId);
+      if (data?.length) return { chaves: [ ...new Set(data.map((a) => a.chave)) ], hora: RG.horaDoAviso(data[0].quando, P.fuso()) }; // hora da empresa
       return { chaves: [], hora: "08:00" };
     }
     const pref = P.estado.avisosPref || {};
@@ -37,19 +37,12 @@
   // grava os avisos de um item. base = 'AAAA-MM-DD' (dia/vence) ou data-hora ISO (hora)
   P.salvarAvisos = async ({ tabela, registroId, tipo, base, valor, usuarioId, titulo, corpo }) => {
     if (!registroId || !valor) return;
+    if (naoLidos.has(tabela + registroId) && !(valor.chaves || []).length) return;
     const lista = [];
     if (base && usuarioId) {
       for (const chave of valor.chaves || []) {
-        let d;
-        if (tipo === "hora") {
-          d = new Date(base);
-          if (chave === "1d") d.setDate(d.getDate() - 1); else d.setMinutes(d.getMinutes() - (MINUTOS[chave] || 0));
-        } else {
-          d = new Date(P.deLocal(`${String(base).slice(0, 10)}T${valor.hora || "08:00"}`));
-          const dias = chave === "dia" ? 0 : parseInt(chave, 10) || 0;
-          d.setDate(d.getDate() - dias);
-        }
-        if (d > new Date()) lista.push({ chave, quando: d.toISOString(), usuario_id: usuarioId, titulo, corpo });
+        const quando = RG.quandoAviso({ tipo, chave, base, hora: valor.hora, fuso: P.fuso() });
+        if (new Date(quando) > new Date()) lista.push({ chave, quando, usuario_id: usuarioId, titulo, corpo });
       }
     }
     const { error } = await P.sb.rpc("proc_definir_avisos", { p_tabela: tabela, p_registro: registroId, p_avisos: lista });
@@ -61,13 +54,17 @@
   let avisos = []; let canal = null;
   async function carregarSino() {
     if (!P.estado.escritorio) return;
-    const { data } = await P.sb.from("proc_avisos").select("*").eq("escritorio_id", P.estado.escritorio.id).eq("usuario_id", P.estado.usuario.id)
+    const vez = P.vezEmpresa();
+    const { data, error } = await P.sb.from("proc_avisos").select("*").eq("escritorio_id", P.estado.escritorio.id).eq("usuario_id", P.estado.usuario.id)
       .order("created_at", { ascending: false }).limit(40);
+    if (vez !== P.vezEmpresa() || error) return; // trocou de empresa ou saiu enquanto a resposta vinha; com erro, fica o que já estava
     avisos = data || [];
     const n = avisos.filter((a) => !a.lida_em).length;
     const c = P.$("sinoConta"); c.textContent = n > 99 ? "99+" : String(n); c.hidden = !n;
   }
+  P.limparSino = () => { avisos = []; const c = P.$("sinoConta"); c.textContent = "0"; c.hidden = true; if (canal) { P.sb.removeChannel(canal); canal = null; } };
   function abrirSino() {
+    if (!P.estado.escritorio) return;
     const d = document.createElement("dialog"); d.className = "form-dialog sino-dialog";
     d.innerHTML = `<div class="form-corpo"><header><h2>🔔 Avisos</h2></header>
       <div class="sino-lista">${avisos.length ? `<ul class="lista-itens">${avisos.map((a) => `<li class="clicavel ${a.lida_em ? "feito" : ""}" data-aviso="${a.id}">
@@ -139,12 +136,14 @@
     const { data } = await P.sb.from("proc_escritorio_usuarios").select("avisos").eq("escritorio_id", P.estado.escritorio.id).eq("usuario_id", P.estado.usuario.id).maybeSingle();
     P.estado.avisosPref = data?.avisos || {};
     prepararSW();
-    await carregarSino();
+    const vez = P.vezEmpresa(); await carregarSino();
+    if (vez !== P.vezEmpresa()) return;
     if (canal) P.sb.removeChannel(canal);
     canal = P.sb.channel("proc-avisos-" + P.estado.usuario.id)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "proc_avisos", filter: `usuario_id=eq.${P.estado.usuario.id}` }, (m) => {
-        carregarSino();
         const a = m.new || {};
+        if (a.escritorio_id && a.escritorio_id !== P.estado.escritorio?.id) return; // aviso de outra empresa da mesma pessoa: aparece no sino dela
+        carregarSino();
         P.toast("🔔 " + (a.titulo || "Novo aviso"), 6000);
         // no programa do Windows (sem service worker) o alerta sai daqui, com o programa aberto
         if (P.NO_PC && typeof Notification !== "undefined" && Notification.permission === "granted") {
@@ -153,7 +152,7 @@
         }
       }).subscribe();
   });
-  document.addEventListener("skl-proc-saiu", () => { if (canal) { P.sb.removeChannel(canal); canal = null; } avisos = []; P.$("sinoConta").hidden = true; });
+  document.addEventListener("skl-proc-saiu", () => P.limparSino());
 
   // ---------- Configurações → Avisos ----------
   P.renderConfigAvisos = async (el) => {
@@ -241,7 +240,7 @@
           const r = await P.form({ titulo: s ? `Setor ${s.nome}` : "Novo setor", campos: [
             { id: "nome", rotulo: "Nome do setor", obrig: true, placeholder: P.ex("setor") },
             { id: "email", rotulo: "E-mail do setor (opcional)", tipo: "email", ajuda: "Se tiver (ex.: geo@escritorio.com.br), o resumo vai uma vez só para ele." },
-            { id: "financeiro", rotulo: "Financeiro", tipo: "checkbox", texto: "Recebe também as parcelas a receber do escritório" },
+            { id: "financeiro", rotulo: "Financeiro", tipo: "checkbox", texto: P.rot("Recebe também as parcelas a receber do escritório") },
             { id: "ativo", rotulo: "Situação", tipo: "checkbox", texto: "Setor ativo (recebe o e-mail do dia)" },
             { id: "membros", rotulo: "Pessoas do setor", tipo: "checks", largura: "inteira", opcoes: () => P.estado.equipe.filter((u) => u.ativo).map((u) => [ u.usuario_id, u.nome ]) },
           ], valores: s ? { ...s, membros: membros.filter((m) => m.setor_id === s.id).map((m) => m.usuario_id) } : { ativo: true, membros: [] },

@@ -5,8 +5,7 @@
   let aba = "resumo"; const filtro = { rec: "aberto", custas: "acobrar", busca: "" };
   P.abrirFinanceiro = (rec, qual) => { aba = qual || "receber"; filtro.rec = rec || "aberto"; filtro.busca = ""; P.ir("financeiro"); };
   // nome do cliente só quando o título do processo ainda não diz quem é
-  const chave = (t) => P.semAcento(String(t || "")).toLowerCase().replace(/\s+/g, " ").trim();
-  const clienteSeFalta = (id) => { const p = P.porId("projetos", id); const n = P.clienteDe(p)?.nome || ""; return n && !chave(p?.titulo).includes(chave(n)) ? n : ""; };
+  const clienteSeFalta = (id) => { const p = P.porId("projetos", id); const n = P.clienteDe(p)?.nome || ""; return n && !window.SKLRegras.tituloDizNome(p?.titulo, n) ? n : ""; };
   const nomeProj = (id) => { const p = P.porId("projetos", id); return p ? `${p.codigo} · ${p.titulo}` : "—"; };
   const soma = (arr, f) => arr.reduce((s, x) => s + Number(f(x) || 0), 0);
 
@@ -20,7 +19,7 @@
     const recMes = soma(recebidos.filter((r) => (r.recebido_em || "").startsWith(mes)), (r) => r.valor_recebido ?? r.valor);
     const recAno = soma(recebidos.filter((r) => (r.recebido_em || "").startsWith(ano)), (r) => r.valor_recebido ?? r.valor);
     const aCobrar = (D.custas || []).filter((c) => c.pago_por === "escritorio" && c.reembolsavel && !c.reembolsado_em);
-    const meses = []; for (let i = 5; i >= 0; i--) { const d = new Date(h + "T12:00:00"); d.setDate(1); d.setMonth(d.getMonth() - i); meses.push(d.toISOString().slice(0, 7)); }
+    const meses = []; for (let i = 5; i >= 0; i--) meses.push(window.SKLRegras.somarMeses(h.slice(0, 7), -i));
     const porMes = meses.map((m) => ({ m, v: soma(recebidos.filter((r) => (r.recebido_em || "").startsWith(m)), (r) => r.valor_recebido ?? r.valor) }));
     const max = Math.max(1, ...porMes.map((x) => x.v));
     return `<div class="numeros">
@@ -39,11 +38,11 @@
     const lista = (P.dados.recebiveis || []).filter((r) => (filtro.rec === "todos" || (filtro.rec === "vencidas" ? r.situacao === "aberto" && r.vencimento && r.vencimento < hoje : r.situacao === filtro.rec)) && P.contem(`${r.descricao} ${nomeProj(r.projeto_id)} ${P.clienteDe(P.porId("projetos", r.projeto_id))?.nome || ""}`, filtro.busca))
       .sort((a, b) => (filtro.rec === "recebido" ? (b.recebido_em || "").localeCompare(a.recebido_em || "") : (a.vencimento || "9").localeCompare(b.vencimento || "9")));
     const gerir = P.pode("gerir_financeiro");
-    return `<div class="barra-filtros"><input type="search" id="finBusca" placeholder="Processo, cliente, descrição…" value="${esc(filtro.busca)}">
+    return `<div class="barra-filtros"><input type="search" id="finBusca" placeholder="${P.rot("Processo, cliente, descrição…")}" value="${esc(filtro.busca)}">
       <select id="finRec"><option value="aberto" ${filtro.rec === "aberto" ? "selected" : ""}>A receber</option><option value="vencidas" ${filtro.rec === "vencidas" ? "selected" : ""}>Só as vencidas</option><option value="recebido" ${filtro.rec === "recebido" ? "selected" : ""}>Recebidas</option><option value="todos" ${filtro.rec === "todos" ? "selected" : ""}>Todas</option></select>
       <span class="espaco"></span><strong>Total: ${esc(P.moeda(soma(lista, (r) => r.situacao === "recebido" ? (r.valor_recebido ?? r.valor) : r.valor)))}</strong>
       ${gerir ? `<button type="button" class="botao-principal" data-a="novaParcela">+ Parcela</button>` : ""}</div>
-      <div class="cartao"><div class="tabela-rol"><table class="tabela"><thead><tr><th>Processo / cliente</th><th>Descrição</th><th>Vencimento</th><th>Valor</th><th>Situação</th><th></th></tr></thead><tbody>
+      <div class="cartao"><div class="tabela-rol"><table class="tabela"><thead><tr><th>${P.rot("Processo / cliente")}</th><th>Descrição</th><th>Vencimento</th><th>Valor</th><th>Situação</th><th></th></tr></thead><tbody>
       ${lista.map((r) => `<tr><td><a href="#" data-a="proc" data-id="${r.projeto_id}">${esc(nomeProj(r.projeto_id))}</a>${clienteSeFalta(r.projeto_id) ? `<br><small>${esc(clienteSeFalta(r.projeto_id))}</small>` : ""}</td>
         <td>${esc(r.descricao)}</td><td class="${r.situacao === "aberto" && r.vencimento && r.vencimento < P.hojeISO() ? "txt-alerta" : ""}">${esc(P.dataBR(r.vencimento))}</td><td>${esc(P.moeda(r.valor))}</td>
         <td>${r.situacao === "recebido" ? `Recebido ${esc(P.dataBR(r.recebido_em))}${r.forma || r.pagamento_info ? `<br><small>${esc([ P.nomeForma ? P.nomeForma(r.forma) : r.forma, window.SKLPagamento && r.pagamento_info ? window.SKLPagamento.resumo(r.pagamento_info) : "" ].filter(Boolean).join(" · "))}</small>` : ""}` : esc(r.situacao === "aberto" ? "A receber" : "Cancelado")}</td>
@@ -56,13 +55,13 @@
       return P.contem(`${c.descricao} ${nomeProj(c.projeto_id)}`, filtro.busca);
     }).sort((a, b) => (b.pago_em || "").localeCompare(a.pago_em || ""));
     const pode = P.pode("lancar_custas");
-    return `<div class="barra-filtros"><input type="search" id="finBusca" placeholder="Processo, descrição…" value="${esc(filtro.busca)}">
+    return `<div class="barra-filtros"><input type="search" id="finBusca" placeholder="${P.rot("Processo, descrição…")}" value="${esc(filtro.busca)}">
       <select id="finCustas"><option value="acobrar" ${filtro.custas === "acobrar" ? "selected" : ""}>A cobrar do cliente</option><option value="todas" ${filtro.custas === "todas" ? "selected" : ""}>Todas</option></select>
       <span class="espaco"></span><strong>Total: ${esc(P.moeda(soma(lista, (c) => c.valor)))}</strong>
       ${pode ? `<button type="button" class="botao-principal" data-a="novaCusta">+ Custa</button>` : ""}</div>
-      <div class="cartao"><div class="tabela-rol"><table class="tabela"><thead><tr><th>Processo</th><th>Descrição</th><th>Valor</th><th>Pago por</th><th>Reembolso</th><th></th></tr></thead><tbody>
-      ${lista.map((c) => `<tr><td><a href="#" data-a="proc" data-id="${c.projeto_id}">${esc(nomeProj(c.projeto_id))}</a></td><td>${esc(c.descricao)}<br><small>${esc(P.R.tipoCusta[c.tipo])} · ${esc(P.dataBR(c.pago_em))}</small></td>
-        <td>${esc(P.moeda(c.valor))}</td><td>${c.pago_por === "cliente" ? "Cliente" : "Escritório"}</td>
+      <div class="cartao"><div class="tabela-rol"><table class="tabela"><thead><tr><th>${P.rot("Processo")}</th><th>Descrição</th><th>Valor</th><th>Pago por</th><th>Reembolso</th><th></th></tr></thead><tbody>
+      ${lista.map((c) => `<tr><td><a href="#" data-a="proc" data-id="${c.projeto_id}">${esc(nomeProj(c.projeto_id))}</a></td><td>${esc(c.descricao)}<br><small>${esc(P.nomeTipo("tipoCusta", c.tipo))} · ${esc(P.dataBR(c.pago_em))}</small></td>
+        <td>${esc(P.moeda(c.valor))}</td><td>${c.pago_por === "cliente" ? "Cliente" : P.rot("Escritório")}</td>
         <td>${c.pago_por === "escritorio" && c.reembolsavel ? (c.reembolsado_em ? "✓ " + esc(P.dataBR(c.reembolsado_em)) : `<span class="txt-alerta">a cobrar</span>`) : "—"}</td>
         <td>${pode ? `${c.pago_por === "escritorio" && c.reembolsavel && !c.reembolsado_em ? `<button type="button" class="botao pequeno" data-a="reembolsado" data-id="${c.id}">✓ Reembolsado</button> ` : ""}<button type="button" class="link-botao" data-a="editarCusta" data-id="${c.id}">editar</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="6">${P.vazio("Nada aqui.")}</td></tr>`}
       </tbody></table></div></div>`;
@@ -71,11 +70,11 @@
     const lista = (P.dados.notas || []).filter((n) => P.contem(`${n.numero} ${nomeProj(n.projeto_id)} ${P.porId("pessoas", n.cliente_id)?.nome || ""}`, filtro.busca))
       .sort((a, b) => (b.emitida_em || "").localeCompare(a.emitida_em || ""));
     const gerir = P.pode("gerir_financeiro");
-    return `<div class="barra-filtros"><input type="search" id="finBusca" placeholder="Número, processo, tomador…" value="${esc(filtro.busca)}"><span class="espaco"></span>
+    return `<div class="barra-filtros"><input type="search" id="finBusca" placeholder="${P.rot("Número, processo, tomador…")}" value="${esc(filtro.busca)}"><span class="espaco"></span>
       <strong>Total emitido: ${esc(P.moeda(soma(lista.filter((n) => n.situacao === "emitida"), (n) => n.valor)))}</strong>
       ${gerir ? `<button type="button" class="botao-principal" data-a="novaNota">+ Nota</button>` : ""}</div>
       <div class="cartao"><p class="ajuda">Registro das notas já emitidas (no sistema da prefeitura ou pelo contador). O sistema não emite nota.</p>
-      <div class="tabela-rol"><table class="tabela"><thead><tr><th>Nº</th><th>Emitida</th><th>Tomador</th><th>Processo</th><th>Valor</th><th></th></tr></thead><tbody>
+      <div class="tabela-rol"><table class="tabela"><thead><tr><th>Nº</th><th>Emitida</th><th>Tomador</th><th>${P.rot("Processo")}</th><th>Valor</th><th></th></tr></thead><tbody>
       ${lista.map((n) => `<tr class="${n.situacao === "cancelada" ? "feito" : ""}"><td>${esc(n.numero)}${n.serie ? "/" + esc(n.serie) : ""}${n.situacao === "cancelada" ? "<br><small>cancelada</small>" : ""}</td><td>${esc(P.dataBR(n.emitida_em))}</td>
         <td>${esc(P.porId("pessoas", n.cliente_id)?.nome || "—")}</td><td>${n.projeto_id ? `<a href="#" data-a="proc" data-id="${n.projeto_id}">${esc(nomeProj(n.projeto_id))}</a>` : "—"}</td>
         <td>${esc(P.moeda(n.valor))}</td><td>${gerir ? `<button type="button" class="link-botao" data-a="editarNota" data-id="${n.id}">editar</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="6">${P.vazio("Nenhuma nota.")}</td></tr>`}

@@ -181,9 +181,9 @@
 
     el.innerHTML = `${seletorPeriodo()}
       <div class="numeros">
-        <div class="numero"><span>Processos em andamento</span><strong>${ativos.length}</strong></div>
+        <div class="numero"><span>${P.rot("Processos em andamento")}</span><strong>${ativos.length}</strong></div>
         <div class="numero"><span>Concluídos no período</span><strong>${concl.length}</strong></div>
-        <div class="numero"><span>Tempo médio do processo</span><strong>${esc(num(media(tempoProj)))}</strong></div>
+        <div class="numero"><span>${P.rot("Tempo médio do processo")}</span><strong>${esc(num(media(tempoProj)))}</strong></div>
         <div class="numero ${parados.length ? "alerta" : ""}"><span>Parados (${P.limiteParado()}+ dias)</span><strong>${parados.length}</strong></div>
         ${verFin ? `<div class="numero"><span>Recebido no período</span><strong>${esc(P.moeda(totalRec))}</strong></div><div class="numero"><span>A receber</span><strong>${esc(P.moeda(aReceber))}</strong></div>` : ""}
       </div>
@@ -204,10 +204,10 @@
         <div class="cartao"><h3>Etapas que mais seguram</h3><p class="ajuda">Etapas com prazo vencido em serviços em andamento.</p>
           ${travam.length ? `<ul class="lista-itens">${travam.map(([ n, q ]) => `<li><div class="titulo">${esc(n)}</div><div class="quando atrasado">${q} atrasada${q > 1 ? "s" : ""}</div></li>`).join("")}</ul>` : P.vazio("Nenhuma etapa atrasada. 👍")}</div>
         <div class="cartao"><h3>Equipe</h3>
-          ${equipe.length ? `<div class="tabela-rol"><table class="tabela ind-tabela"><thead><tr><th>Pessoa</th><th>Processos</th><th>Pendências</th><th>Atrasadas</th><th>Concluídos</th></tr></thead><tbody>
+          ${equipe.length ? `<div class="tabela-rol"><table class="tabela ind-tabela"><thead><tr><th>Pessoa</th><th>${P.rot("Processos")}</th><th>Pendências</th><th>Atrasadas</th><th>Concluídos</th></tr></thead><tbody>
           ${equipe.map((x) => `<tr><td>${esc(x.nome)}</td><td>${x.ativos}</td><td>${x.pend}</td><td class="${x.atras ? "txt-alerta" : ""}">${x.atras}</td><td>${x.concl}</td></tr>`).join("")}</tbody></table></div>` : P.vazio("Sem dados.")}</div>
       </div>
-      ${verFin ? `<div class="cartao"><h3>Quanto entra por tipo de serviço</h3><p class="ajuda">Recebido no período. Processo com mais de um serviço tem o valor dividido entre eles.</p>
+      ${verFin ? `<div class="cartao"><h3>Quanto entra por tipo de serviço</h3><p class="ajuda">${P.rot("Recebido no período. Processo com mais de um serviço tem o valor dividido entre eles.")}</p>
         ${receita.length ? receita.map(([ t, v ]) => `<div class="ind-linha"><span>${esc(t)}</span>${barra(v, maxRec, esc(P.moeda(v)))}</div>`).join("") : P.vazio("Nada recebido no período.")}</div>` : ""}`;
     el.querySelector("#indPeriodo").onchange = (e) => { periodo = e.target.value; render(el); };
   }

@@ -78,8 +78,7 @@
   const regs = (f) => D("acad_desempenho").filter(f).sort((x, y) => y.data.localeCompare(x.data) || String(y.created_at).localeCompare(String(x.created_at)));
   const chip = (t, cls = "") => `<span class="ac-chip ${cls}">${esc(t)}</span>`;
   const num = (v, c = 1) => v == null || v === "" || Number.isNaN(Number(v)) ? "—" : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: c, maximumFractionDigits: c });
-  const idade = (nasc) => { if (!nasc) return null; const d = new Date(nasc + "T12:00:00"), h = new Date(); let i = h.getFullYear() - d.getFullYear();
-    if (h.getMonth() < d.getMonth() || (h.getMonth() === d.getMonth() && h.getDate() < d.getDate())) i--; return i; };
+  const idade = (nasc) => window.SKLRegras.idadeEm(nasc, P.hojeISO());
   const mesesEntre = (de, ate) => { if (!de) return 0; const a = new Date(de + "T12:00:00"), b = new Date(ate + "T12:00:00");
     let m = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth(); if (b.getDate() < a.getDate()) m--; return Math.max(0, m); };
   // tempo: segundos ↔ "m:ss" / "h:mm:ss"

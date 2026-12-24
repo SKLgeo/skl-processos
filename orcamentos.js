@@ -52,7 +52,7 @@
           ${P.estado.perm.papel !== "consulta" && [ "rascunho", "enviado" ].includes(o.situacao) ? `<button type="button" class="botao pequeno zap" data-a="enviar" data-id="${o.id}">💬 Enviar</button>` : ""}
           ${lk && pode && [ "rascunho", "enviado" ].includes(o.situacao) ? `<button type="button" class="link-botao" data-a="link" data-id="${o.id}">🔗 link</button>` : ""}
           ${pode && [ "rascunho", "enviado" ].includes(o.situacao) ? `<button type="button" class="botao pequeno" data-a="aceitar" data-id="${o.id}">✓ Aceito</button><button type="button" class="link-botao" data-a="recusar" data-id="${o.id}">recusado</button>` : ""}
-          ${o.projeto_id ? `<button type="button" class="link-botao" data-a="proc" data-id="${o.projeto_id}">abrir o processo</button>` : ""}</div></div></li>`).join("")}</ul>`
+          ${o.projeto_id ? `<button type="button" class="link-botao" data-a="proc" data-id="${o.projeto_id}">${P.rot("abrir o processo")}</button>` : ""}</div></div></li>`).join("")}</ul>`
         : P.vazio(filtro === "abertos" ? "Nenhum orçamento em aberto." : "Nada aqui.")}</div>`;
     el.querySelector("#orcFiltro").onchange = (e) => { filtro = e.target.value; render(el); };
     el.onclick = async (e) => {
@@ -143,8 +143,8 @@
           <label class="inteira">Título *<input data-f="titulo" value="${esc(v.titulo)}" placeholder="${esc(P.ex("titulo"))}" ${pode ? "" : "disabled"}></label>
           <label>Cliente<select data-f="cliente_id" ${pode ? "" : "disabled"}><option value="">Cliente novo (escrever ao lado)</option>${P.opcoesHtml({ vazio: false }, opPes, v.cliente_id)}</select></label>
           <label>Nome do cliente novo<input data-f="cliente_nome" value="${esc(v.cliente_nome || "")}" placeholder="Nome" ${pode && !v.cliente_id ? "" : "disabled"}></label>
-          ${semImoveis ? `<label class="inteira">Endereço / local<input data-f="imovel_texto" value="${esc(v.imovel_texto || "")}" placeholder="${esc(P.ex("local"))}" ${pode ? "" : "disabled"}></label>` : `<label>Imóvel<select data-f="imovel_id" ${pode ? "" : "disabled"}><option value="">Não cadastrado (escrever ao lado)</option>${P.opcoesHtml({ vazio: false }, opIm, v.imovel_id)}</select></label>
-          <label>Imóvel não cadastrado<input data-f="imovel_texto" value="${esc(v.imovel_texto || "")}" placeholder="${esc(P.ex("local"))}" ${pode && !v.imovel_id ? "" : "disabled"}></label>`}
+          ${semImoveis ? `<label class="inteira">Endereço / local<input data-f="imovel_texto" value="${esc(v.imovel_texto || "")}" placeholder="${esc(P.ex("local"))}" ${pode ? "" : "disabled"}></label>` : `<label>${P.rot("Imóvel")}<select data-f="imovel_id" ${pode ? "" : "disabled"}><option value="">Não cadastrado (escrever ao lado)</option>${P.opcoesHtml({ vazio: false }, opIm, v.imovel_id)}</select></label>
+          <label>${P.rot("Imóvel não cadastrado")}<input data-f="imovel_texto" value="${esc(v.imovel_texto || "")}" placeholder="${esc(P.ex("local"))}" ${pode && !v.imovel_id ? "" : "disabled"}></label>`}
           <label>Celular do cliente novo<input data-f="cliente_contato" type="tel" value="${esc(v.cliente_contato || "")}" ${pode && !v.cliente_id ? "" : "disabled"}></label>
           ${v.calculo && P.seg?.().datas ? `<label>Data do evento<input data-f="data_inicio" type="date" value="${esc(v.data_inicio || "")}" ${pode ? "" : "disabled"}></label>
             <label>Até (se for mais de um dia)<input data-f="data_fim" type="date" value="${esc(v.data_fim || "")}" ${pode ? "" : "disabled"}></label>
@@ -263,7 +263,7 @@
     return `<div class="doc">${P.cabecalhoDoc()}
       <div class="doc-linha"><h1 class="doc-titulo">ORÇAMENTO Nº ${esc(o.numero)}</h1><span>${esc(P.dataBR(P.hojeISO()))}</span></div>
       <table class="doc-dados"><tr><th>Cliente</th><td>${esc(nomeCliente(o))}${cli?.documento ? ` · ${esc(cli.documento)}` : ""}</td></tr>
-        ${nomeImovel(o) ? `<tr><th>Imóvel</th><td>${esc(nomeImovel(o))}</td></tr>` : ""}<tr><th>Assunto</th><td>${esc(o.titulo)}</td></tr></table>
+        ${nomeImovel(o) ? `<tr><th>${P.rot("Imóvel")}</th><td>${esc(nomeImovel(o))}</td></tr>` : ""}<tr><th>Assunto</th><td>${esc(o.titulo)}</td></tr></table>
       <h2 class="doc-sub">Serviços</h2><table class="doc-tabela"><thead><tr><th>Descrição</th><th class="num">Valor</th></tr></thead><tbody>${linhas}</tbody>
         <tfoot><tr><th>Total</th><th class="num">${esc(P.moeda(o.valor_total))}</th></tr></tfoot></table>
       ${o.prazo_texto ? `<p><strong>Prazo de execução:</strong> ${esc(o.prazo_texto)}</p>` : ""}
@@ -328,14 +328,14 @@
   }
 
   async function aceitar(o) {
-    const r = await P.form({ titulo: `Orçamento nº ${o.numero} aceito`, subtitulo: "O processo é aberto com os serviços do orçamento" + (P.pode("gerir_financeiro") ? " e as parcelas a receber." : ". As parcelas ficam para quem cuida do financeiro."),
-      campos: [ { id: "responsavel_id", rotulo: "Responsável pelo processo", tipo: "select", opcoes: P.opEquipe, vazio: false },
-        { id: "pasta", rotulo: "Pasta do processo (opcional)", largura: "inteira" } ],
-      valores: { responsavel_id: P.estado.usuario.id }, salvarTexto: "Abrir o processo",
+    const r = await P.form({ titulo: `Orçamento nº ${o.numero} aceito`, subtitulo: P.rot("O processo é aberto com os serviços do orçamento") + (P.pode("gerir_financeiro") ? " e as parcelas a receber." : ". As parcelas ficam para quem cuida do financeiro."),
+      campos: [ { id: "responsavel_id", rotulo: P.rot("Responsável pelo processo"), tipo: "select", opcoes: P.opEquipe, vazio: false },
+        { id: "pasta", rotulo: P.rot("Pasta do processo (opcional)"), largura: "inteira" } ],
+      valores: { responsavel_id: P.estado.usuario.id }, salvarTexto: P.rot("Abrir o processo"),
       aoSalvar: async (v) => { const { data, error } = await P.sb.rpc("proc_orcamento_aceitar", { p_id: o.id, p_dados: v }); if (error) throw error; return data; } });
     if (!r?.id) return;
     await P.carregar();
-    P.toast(`Processo ${r.codigo} aberto.`);
+    P.toast(`${P.rot("Processo")} ${r.codigo} aberto.`);
     P.abrirProjeto(r.id);
   }
 

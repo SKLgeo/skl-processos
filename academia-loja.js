@@ -248,7 +248,7 @@
   P.abasFinanceiro = () => [ ...(antigoAbas ? antigoAbas() : []), ...(P.segAcademia?.() && P.funcao("acad_loja") && P.pode("ver_financeiro") ? [ [ "loja", "🛒 Loja" ] ] : []) ];
   P.renderAbaFinanceiro = (a, el) => {
     if (a !== "loja") return antigoRender ? antigoRender(a, el) : undefined;
-    const meses = Array.from({ length: 6 }, (_, i) => { const d = new Date(hoje() + "T12:00:00"); d.setDate(1); d.setMonth(d.getMonth() - (5 - i)); return d.toISOString().slice(0, 7); });
+    const meses = Array.from({ length: 6 }, (_, i) => window.SKLRegras.somarMeses(hoje().slice(0, 7), i - 5));
     const vs = D("acad_vendas").filter((v) => v.situacao !== "cancelada");
     const linhas = meses.map((m) => { const x = vs.filter((v) => v.data.startsWith(m)); const fat = x.reduce((s, v) => s + Number(v.total), 0);
       const cmv = x.reduce((s, v) => s + (v.itens || []).reduce((t, i) => t + Number(i.qtd) * Number(i.custo || 0), 0), 0); return { m, n: x.length, fat, cmv }; });

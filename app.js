@@ -3,7 +3,7 @@
 // configuracoes.js, tutoriais.js, busca.js) e se registra com P.pagina(...).
 (() => {
   "use strict";
-  const APP_VERSION = "1.8.2";
+  const APP_VERSION = "1.8.3";
   const CFG = window.SKL_PROC_CONFIG;
   const NO_PC = !!window.sklDesktop;
   const LINK = CFG.link || "";
@@ -61,6 +61,10 @@
     return P.AMBIENTAIS.has(s.tipo) ? "ambiental" : "agrimensura";
   };
   P.opcoes = (mapa) => Object.entries(mapa);
+  P.rot = (t) => t; // rótulo com as palavras do ramo (segmentos.js); aqui só o padrão, sem troca
+  // nome de um tipo gravado; o que não existe mais no ramo continua com o nome antigo (nunca some nem vira outro)
+  P.nomeTipo = (grupo, v) => P.R[grupo]?.[v] || P.R0?.[grupo]?.[v] || v || "";
+  P.opcoesTipo = (grupo, atual) => [ ...P.opcoes(P.R[grupo]), ...(atual && !P.R[grupo][atual] ? [ [ atual, P.nomeTipo(grupo, atual) + " (tipo antigo)" ] ] : []) ];
 
   // ---------------- utilidades ----------------
   let toastTimer = null;
@@ -78,14 +82,15 @@
     try { return new Date(ts).toLocaleDateString("sv-SE", { timeZone: P.fuso() }); } catch { return new Date(ts).toLocaleDateString("sv-SE", { timeZone: "America/Cuiaba" }); }
   };
   P.hojeISO = () => P.diaDe(new Date());
-  P.somarDias = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  const RG = window.SKLRegras; // contas de data e regras testadas à parte (regras.js)
+  P.somarDias = RG.somarDias;
   // data e hora digitadas/mostradas são sempre as da empresa, mesmo num aparelho com outro fuso
-  P.paraLocal = (ts) => new Date(ts).toLocaleString("sv-SE", { timeZone: P.fuso() }).slice(0, 16).replace(" ", "T"); // "AAAA-MM-DDTHH:MM"
-  P.deLocal = (txt) => { const u = Date.parse(txt.slice(0, 16) + ":00Z"); return new Date(2 * u - Date.parse(P.paraLocal(u) + ":00Z")).toISOString(); };
+  P.paraLocal = (ts) => RG.paraLocal(ts, P.fuso()); // "AAAA-MM-DDTHH:MM"
+  P.deLocal = (txt) => RG.deLocal(txt, P.fuso());
   P.horaBR = (ts) => P.paraLocal(ts).slice(11);
   P.dataBR = (iso) => { if (!iso) return ""; const [ a, m, d ] = (String(iso).length > 10 ? P.diaDe(iso) : String(iso)).split("-"); return `${d}/${m}/${a}`; };
   P.dataHoraBR = (ts) => (ts ? P.dataBR(P.diaDe(ts)) + " " + P.horaBR(ts) : "");
-  P.diasAte = (iso) => Math.round((new Date((String(iso).length > 10 ? P.diaDe(iso) : iso) + "T12:00:00") - new Date(P.hojeISO() + "T12:00:00")) / 86400000);
+  P.diasAte = (iso) => RG.diasEntre(P.hojeISO(), String(iso).length > 10 ? P.diaDe(iso) : iso);
   P.quando = (iso) => {
     if (!iso) return { txt: "sem data", atrasado: true };
     const dias = P.diasAte(iso);
@@ -144,7 +149,7 @@
   P.abrirPasta = async (pasta, sub) => {
     let caminho = P.caminhoCompleto(pasta, sub);
     if (!NO_PC) { P.toast(caminho ? `Pasta: ${caminho} (abre só no programa do computador)` : "Pasta não informada.", 6000); return; }
-    if (!String(pasta || "").trim()) { P.toast("Este processo não tem pasta informada."); return; }
+    if (!String(pasta || "").trim()) { P.toast(P.rot("Este processo não tem pasta informada.")); return; }
     if (!caminho) { P.toast("Configure a pasta raiz deste computador em Configurações."); return; }
     if (sub && /\.[a-z0-9]{2,5}$/i.test(sub)) caminho = caminho.replace(/[\\/][^\\/]+$/, ""); // arquivo: abre a pasta dele
     const r = await window.sklDesktop.abrirPasta(caminho);
@@ -215,12 +220,12 @@
     JA_RECEBIDO: "Essa parcela já estava recebida.", MUITAS_LINHAS: "Planilha grande demais: envie até 2.000 linhas por vez.",
     LIMITE_LINKS: "Este orçamento já tem 50 links. Use um dos que você já mandou.",
     MUITOS_ITENS: "Extrato grande demais: até 500 linhas por vez.", SEM_TITULO: "Linha sem título do processo.",
-    EQUIPE_INVALIDA: "Escolha a equipe entre as pessoas desta empresa.", EVENTO_SEM_HORARIO: "Preencha o horário de início do evento primeiro.", VENDA_CONTA_SEM_ALUNO: "Para lançar na conta, escolha o aluno.",
+    EQUIPE_INVALIDA: "Escolha a equipe entre as pessoas desta empresa.", EVENTO_SEM_DATA: "Informe a data do evento. Sem data, use Consulta, Proposta ou Aguardando contrato.", IMPRESSORA_OBRIGATORIA: "Escolha a impressora.", IMPRESSORA_OCUPADA: "Essa impressora já está imprimindo. Escolha outra ou termine a impressão atual.", IMPRESSORA_INATIVA: "Essa impressora não está em uso. Escolha outra.", EVENTO_SEM_HORARIO: "Preencha o horário de início do evento primeiro.", VENDA_CONTA_SEM_ALUNO: "Para lançar na conta, escolha o aluno.",
     VENDA_JA_RECEBIDA: "Essa venda já foi recebida: estorne o recebimento primeiro.", MOTIVO_OBRIGATORIO: "Escreva o motivo.", PRECO_SO_FINANCEIRO: "Só quem gere o financeiro muda preço e lucro.", IMPRESSAO_BAIXADA: "Essa impressão já deu baixa no filamento. Toque em “desfazer” antes de mudar ou excluir.", ESTOQUE_INSUFICIENTE: "Estoque insuficiente.", DADOS_INVALIDOS: "Confira os dados: algum campo está inválido.",
   };
   P.msgErro = (e) => {
     const m = String(e?.message || e?.erro || e || "");
-    for (const [ k, v ] of Object.entries(ERROS)) if (m.includes(k)) return v;
+    for (const [ k, v ] of Object.entries(ERROS)) if (m.includes(k)) return P.rot(v);
     if (/foreign key/i.test(m)) return "Registro ligado a outro que não existe mais. Atualize a tela.";
     if (/fetch|network|Failed to/i.test(m)) return "Sem conexão com o servidor. Confira a internet.";
     return m || "Erro inesperado.";
@@ -422,7 +427,7 @@
       for (const [ n, [ t, depois, f ] ] of Object.entries(MENU_EXTRA)) if (depois === it[0] && P.paginas[n] && (f === "__calculo" ? P.segCalculo?.() : f === "__cerimonial" ? P.segCerimonial?.() : f === "__academia" ? P.segAcademia?.() : f === "__refrigeracao" ? P.segRefrig?.() : f === "__impressao3d" ? P.segI3D?.() : f.startsWith("__academia:") ? P.segAcademia?.() && P.funcao(f.slice(11)) : P.funcao(f))) itens.push([ n, n === "catalogo" && P.segI3D?.() ? "Serviços e extras" : t ]);
     }
     $("menu").innerHTML = itens.filter(([ n ]) => !P.segOculta?.(n)).filter(([ n ]) => n !== "financeiro" || P.pode("ver_financeiro") || P.pode("lancar_custas"))
-      .map(([ n, t ]) => `<button type="button" data-pagina="${n}">${t}</button>`).join("");
+      .map(([ n, t ]) => `<button type="button" data-pagina="${n}">${P.rot(t)}</button>`).join("");
     $("paginas").innerHTML = itens.filter(([ n ]) => !P.segOculta?.(n)).map(([ n ]) => `<div id="page-${n}" class="pagina" hidden></div>`).join("");
   }
   P.remontarMenu = () => { montarMenu(); P.ir(P.estado.pagina, P.estado.param, { historico: false }); };
@@ -433,7 +438,7 @@
     P.estado.pagina = pagina; P.estado.param = param;
     for (const b of $("menu").querySelectorAll("[data-pagina]")) b.classList.toggle("ativo", b.dataset.pagina === pagina);
     for (const el of $("paginas").children) el.hidden = el.id !== "page-" + pagina;
-    $("tituloPagina").textContent = P.paginas[pagina].titulo;
+    $("tituloPagina").textContent = P.rot(P.paginas[pagina].titulo);
     if (historico) { try { history.pushState({ pagina, param }, ""); } catch { /* file: */ } }
     P.redesenhar();
     window.scrollTo(0, 0);
@@ -476,15 +481,19 @@
       el.title = st === "SUBSCRIBED" ? "Conectado: o que outro computador alterar aparece aqui" : "Reconectando…";
     });
   }
+  // empresa aberta e carregada? (na tela de escolha e durante a abertura nada é buscado nem desenhado)
+  const empresaPronta = () => !!P.estado.escritorio && !P.estado.carregando && !$("appView").hidden;
+  P.vezEmpresa = () => abertura; // muda a cada troca de empresa ou saída: resposta pedida antes disso não vale mais
   function agendarAtualizacao() {
     clearTimeout(timerRt);
     timerRt = setTimeout(async () => {
+      if (!empresaPronta()) return;
       if (document.querySelector("dialog[open]")) { pendenteRt = true; return; }
       try { await P.carregar(); P.redesenhar(); } catch { /* tenta no próximo aviso */ }
     }, 700);
   }
   document.addEventListener("close", () => { if (pendenteRt) { pendenteRt = false; agendarAtualizacao(); } }, true);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && P.estado.escritorio) agendarAtualizacao(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && empresaPronta()) agendarAtualizacao(); });
 
   // ---------------- entrada ----------------
   function mostrar(view) { for (const v of [ "loginView", "escolhaView", "appView" ]) $(v).hidden = v !== view; }
@@ -542,7 +551,7 @@
     if (canal) { sb.removeChannel(canal); canal = null; }
     document.querySelectorAll("dialog[open]").forEach((d) => { d.close(); d.remove(); });
     P.dados = {}; indexar(); P.estado.perm = {}; P.estado.equipe = []; P.estado.param = null; P.estado.pagina = "hoje"; P.estado.irDepois = null; P.estado.carregando = false;
-    $("menu").innerHTML = ""; $("paginas").innerHTML = ""; $("nomeUsuario").textContent = ""; $("sinoConta").hidden = true;
+    $("menu").innerHTML = ""; $("paginas").innerHTML = ""; $("nomeUsuario").textContent = ""; P.limparSino?.();
   }
   async function sair() {
     fecharEmpresa();
@@ -557,7 +566,7 @@
     const a = e.target.closest("[data-acao]")?.dataset.acao;
     if (a === "sair") sair();
     if (a === "reabrir" && P.estado.escritorio) abrirEscritorio(P.estado.escritorio);
-    if (a === "trocar") { fecharEmpresa(); gravarLocal("skl_proc_escritorio", ""); try { sessionStorage.removeItem("skl_proc_vitrine_aberto"); } catch { /* */ } mostrarEscolha(); }
+    if (a === "trocar") { fecharEmpresa(); P.estado.escritorio = null; gravarLocal("skl_proc_escritorio", ""); try { sessionStorage.removeItem("skl_proc_vitrine_aberto"); } catch { /* */ } mostrarEscolha(); }
   });
 
   async function entrar() {
@@ -580,7 +589,7 @@
     if (!P.estado.escritorios.length) {
       const proprio = !SO_ESCRITORIO && todos.find((x) => x.config?.link_proprio);
       erroLogin(proprio ? `O ${proprio.nome} tem endereço próprio: ${proprio.config.link_proprio}`
-        : "Seu login não tem acesso a nenhum escritório neste sistema.");
+        : P.rot("Seu login não tem acesso a nenhum escritório neste sistema."));
       await sb.auth.signOut({ scope: "local" }); mostrar("loginView"); return;
     }
     // link com vários sistemas (vitrine): a cada entrada mostra a escolha; só reabre direto o que já foi escolhido nesta aba (recarregar)

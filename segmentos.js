@@ -74,25 +74,26 @@
     return (!SO_NO_RAMO[chave] || SO_NO_RAMO[chave].includes(r)) && !FORA_DO_RAMO[chave]?.includes(r); };
 
   // modelos de etapas do ramo: fora da agrimensura, os de georreferenciamento, CAR, outorga… não aparecem
+  // Vale para todos: modelo sem tipo de agrimensura e sem área ambiental (os criados pela empresa).
   // (os já usados num serviço antigo continuam no histórico: isto só filtra as listas de escolha)
   P.modelosDoRamo = ({ inativos = false } = {}) => (P.dados.modelos || []).filter((m) => (inativos || m.ativo)
-    && (P.segAgri() || !m.tipo || !(m.tipo in R0.tipoServico) || m.tipo in P.seg().tipos))
+    && (P.segAgri() || (m.area !== "ambiental" && (!m.tipo || !(m.tipo in R0.tipoServico) || m.tipo in P.seg().tipos))))
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 
   // exemplos dos campos, por ramo; ramo ou chave sem exemplo próprio cai no texto neutro
   const EXEMPLOS = {
-    neutro: { busca: "Cliente, telefone, local, código…", titulo: "Ex.: Nome do cliente — serviço contratado", pasta: "2026-031 Nome do cliente", prazo: "Ex.: 15 dias após a aprovação", local: "Ex.: Rua das Flores, 120 — Centro",
+    neutro: { buscaAjuda: "Procure pelo nome do cliente, pelo título ou código, ou pelo telefone.", quem: "fornecedor, parceiro…", busca: "Cliente, telefone, local, código…", titulo: "Ex.: Nome do cliente — serviço contratado", pasta: "2026-031 Nome do cliente", prazo: "Ex.: 15 dias após a aprovação", local: "Ex.: Rua das Flores, 120 — Centro",
       local_nome: "Ex.: Rua das Flores, 120 — Centro", compromisso: "Ex.: Visita ao cliente, reunião, entrega", parcela: "Ex.: Entrada, Entrega", anotacao: "Ex.: Liguei para o cliente, retorno dia 28.",
       parcelaMarco: "Ex.: Entrada, Na entrega, Saldo", custa: "Ex.: Material, frete, combustível", setor: "Ex.: Atendimento, Produção, Financeiro", raiz: "Ex.: G:\\Meu Drive\\CLIENTES" },
-    agrimensura: { busca: "Fazenda, proprietário, matrícula, protocolo, CPF…", titulo: "Ex.: Fazenda Boa Vista — Georreferenciamento", pasta: "2026-031 Fazenda Santa Luzia", prazo: "Ex.: 60 dias após os documentos", local: "Ex.: Sítio São José, Juscimeira",
+    agrimensura: { buscaAjuda: "Procure pelo nome da fazenda, do proprietário, número da matrícula ou do protocolo.", quem: "órgão, cartório…", busca: "Fazenda, proprietário, matrícula, protocolo, CPF…", titulo: "Ex.: Fazenda Boa Vista — Georreferenciamento", pasta: "2026-031 Fazenda Santa Luzia", prazo: "Ex.: 60 dias após os documentos", local: "Ex.: Sítio São José, Juscimeira",
       local_nome: "Ex.: Fazenda Boa Vista / Lote 12 Qd 04 - Jd. Primavera", compromisso: "Ex.: Campo GNSS, ida ao cartório, reunião com o cliente", parcela: "Ex.: Entrada, Entrega da planta",
       anotacao: "Ex.: Liguei no cartório, retorno dia 28.", parcelaMarco: "Ex.: Entrada, Entrega da planta, Certificação", custa: "Ex.: Prenotação, ART, taxa do órgão, combustível", setor: "Ex.: Geo, Ambiental, Financeiro", raiz: "Ex.: G:\\Meu Drive\\PROCESSOS" },
     calhas: { pasta: "2026-031 Residência Jardim Atlântico", prazo: "Ex.: 10 dias após a medição", compromisso: "Ex.: Medição na obra, instalação das calhas", parcela: "Ex.: Entrada, Na instalação" },
     planejados: { pasta: "2026-031 Apto 302 — Cozinha", prazo: "Ex.: 40 dias após a aprovação do projeto", compromisso: "Ex.: Medição do ambiente, montagem da cozinha", parcela: "Ex.: Entrada, Na entrega, Na montagem" },
-    eventos: { busca: "Evento, cliente, local, telefone…", pasta: "2026-031 Casamento Júlia e Rafael", prazo: "Ex.: Montagem até 4 horas antes do evento", local: "Ex.: Salão Primavera, Centro", compromisso: "Ex.: Visita ao salão, prova de decoração, montagem", parcela: "Ex.: Sinal, Uma semana antes do evento", anotacao: "Ex.: O salão confirmou a entrada às 14h.", custa: "Ex.: Flores, frete, diária da equipe", setor: "Ex.: Cerimonial, Decoração, Financeiro" },
-    refrigeracao: { pasta: "2026-031 Clínica Sorriso Pleno", prazo: "Ex.: 2 dias úteis após a aprovação", compromisso: "Ex.: Limpeza dos aparelhos, visita técnica", parcela: "Ex.: Na conclusão do serviço", custa: "Ex.: Capacitor, fluido, combustível", setor: "Ex.: Técnicos, Atendimento, Financeiro" },
+    eventos: { buscaAjuda: "Procure pelo nome do evento, do cliente ou pelo código.", quem: "salão, buffet, músico…", busca: "Evento, cliente, local, telefone…", pasta: "2026-031 Casamento Júlia e Rafael", prazo: "Ex.: Montagem até 4 horas antes do evento", local: "Ex.: Salão Primavera, Centro", compromisso: "Ex.: Visita ao salão, prova de decoração, montagem", parcela: "Ex.: Sinal, Uma semana antes do evento", anotacao: "Ex.: O salão confirmou a entrada às 14h.", custa: "Ex.: Flores, frete, diária da equipe", setor: "Ex.: Cerimonial, Decoração, Financeiro" },
+    refrigeracao: { quem: "assistência autorizada, fornecedor de peças…", pasta: "2026-031 Clínica Sorriso Pleno", prazo: "Ex.: 2 dias úteis após a aprovação", compromisso: "Ex.: Limpeza dos aparelhos, visita técnica", parcela: "Ex.: Na conclusão do serviço", custa: "Ex.: Capacitor, fluido, combustível", setor: "Ex.: Técnicos, Atendimento, Financeiro" },
     impressao3d: { pasta: "2026-031 Chaveiros Escola Girassol", prazo: "Ex.: 5 dias após a aprovação da arte", compromisso: "Ex.: Reunião sobre o modelo, entrega das peças", parcela: "Ex.: Entrada, Na retirada", custa: "Ex.: Filamento, embalagem, frete" },
-    academia: { busca: "Nome do aluno, telefone, CPF…", titulo: "Ex.: Matrícula — Ana Souza", pasta: "2026-031 Ana Souza", compromisso: "Ex.: Aula experimental, avaliação física, reunião da equipe", parcela: "Ex.: Mensalidade de janeiro", anotacao: "Ex.: Aluno avisou que volta na segunda.", parcelaMarco: "Ex.: Mensalidade de janeiro", custa: "Ex.: Produto de limpeza, manutenção de esteira", setor: "Ex.: Professores, Recepção, Financeiro", raiz: "Ex.: G:\\Meu Drive\\ACADEMIA" },
+    academia: { buscaAjuda: "Procure pelo nome do aluno, CPF ou telefone.", quem: "professor, assistência técnica…", busca: "Nome do aluno, telefone, CPF…", titulo: "Ex.: Matrícula — Ana Souza", pasta: "2026-031 Ana Souza", compromisso: "Ex.: Aula experimental, avaliação física, reunião da equipe", parcela: "Ex.: Mensalidade de janeiro", anotacao: "Ex.: Aluno avisou que volta na segunda.", parcelaMarco: "Ex.: Mensalidade de janeiro", custa: "Ex.: Produto de limpeza, manutenção de esteira", setor: "Ex.: Professores, Recepção, Financeiro", raiz: "Ex.: G:\\Meu Drive\\ACADEMIA" },
   };
   P.ex = (chave) => { const r = P.segmentoDe(P.estado.escritorio);
     return EXEMPLOS[r]?.[chave] || (chave === "titulo" && SEG[r].exemplo) || EXEMPLOS.neutro[chave] || ""; };
@@ -105,7 +106,7 @@
   // "do processo parado" → "da matrícula parada"; "Novo processo" → "Nova matrícula"; "ao processo" → "à matrícula".
   const PRE = { ao: "à", aos: "às", um: "uma", uns: "umas", num: "numa", nenhum: "nenhuma", algum: "alguma", alguns: "algumas", seu: "sua", seus: "suas", meu: "minha", meus: "minhas", nosso: "nossa", nossos: "nossas",
     este: "esta", estes: "estas", deste: "desta", destes: "destas", neste: "nesta", nestes: "nestas", esse: "essa", esses: "essas", desse: "dessa", desses: "dessas", nesse: "nessa", nesses: "nessas" };
-  for (const q of [ "o", "do", "no", "pelo", "novo", "outro", "todo", "mesmo", "primeiro", "segundo", "próximo", "último", "quanto", "muito", "pouco", "vário" ]) { PRE[q] = q.slice(0, -1) + "a"; PRE[q + "s"] = q.slice(0, -1) + "as"; }
+  for (const q of [ "o", "do", "no", "pelo", "novo", "outro", "todo", "mesmo", "primeiro", "segundo", "próximo", "último", "quanto", "muito", "pouco", "vário", "concluído", "criado", "aberto", "salvo", "cancelado", "excluído" ]) { PRE[q] = q.slice(0, -1) + "a"; PRE[q + "s"] = q.slice(0, -1) + "as"; }
   const POS = "nov|parad|ativ|abert|concluíd|arquivad|cancelad|criad|salv|encerrad|atrasad|suspens|vinculad|escolhid|selecionad|antig|encontrad|cadastrad|excluíd|relacionad|contratad";
   const comCaixa = (de, para) => (de.length > 1 && de === de.toUpperCase() ? para.toUpperCase() : de[0] !== de[0].toLowerCase() ? cap(para) : para);
   function feminino(base, um, varios) {
@@ -129,35 +130,25 @@
   // endereço da internet, e-mail e o nome do produto nunca mudam de palavra
   const INTACTO = /(https?:\/\/\S+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|[\w-]+(?:\.[\w-]+)*\.(?:com|io|br|net|org)\S*|SKL Processos(?: e Gestão)?)/;
   const trocar = (t) => t.split(INTACTO).map((x, i) => { if (i % 2) return x; let r = x; for (const [ a, b ] of ativas) r = r.replace(a, b); return r; }).join("");
-  const PULAR = new Set([ "SCRIPT", "STYLE", "TEXTAREA" ]);
-  function passar(no) {
-    if (!ativas || !no) return;
-    if (no.nodeType === 3) {
-      const p = no.parentElement; if (!p || PULAR.has(p.tagName) || p.closest(".sem-vocab")) return;
-      const n = trocar(no.nodeValue); if (n !== no.nodeValue) no.nodeValue = n; return;
-    }
-    if (no.nodeType !== 1 || no.tagName === "SCRIPT" || no.tagName === "STYLE" || no.closest(".sem-vocab")) return;
-    for (const at of [ "placeholder", "title", "aria-label" ]) {
-      const v = no.getAttribute(at); if (v) { const n = trocar(v); if (n !== v) no.setAttribute(at, n); }
-    }
-    if (no.tagName === "INPUT" || no.tagName === "TEXTAREA") return;
-    for (const f of no.childNodes) passar(f);
+  // P.rot("Novo processo") → "Nova matrícula" (academia), "Novo pedido" (calhas)… Só os textos escritos no código passam por aqui.
+  // O que vem do banco (nome de cliente, título, observação, resultado da busca) NUNCA passa: "Processos Criativos Ltda" continua igual.
+  P.rot = (t) => (ativas && typeof t === "string" ? trocar(t) : t);
+  // textos fixos do index.html (menu, botão de busca): uma vez só, antes de existir qualquer dado na tela
+  function traduzirPagina(no) {
+    if (no.nodeType === 3) { const n = trocar(no.nodeValue); if (n !== no.nodeValue) no.nodeValue = n; return; }
+    if (no.nodeType !== 1 || no.tagName === "SCRIPT" || no.tagName === "STYLE" || no.classList.contains("sem-vocab")) return;
+    for (const at of [ "placeholder", "title", "aria-label" ]) { const v = no.getAttribute(at); if (v) no.setAttribute(at, trocar(v)); }
+    for (const f of no.childNodes) traduzirPagina(f);
   }
-  const obs = new MutationObserver((lista) => {
-    for (const m of lista) {
-      if (m.type === "characterData") passar(m.target);
-      else if (m.type === "attributes") passar(m.target);
-      else m.addedNodes.forEach(passar);
-    }
-  });
 
   // chamado ao abrir um escritório (app.js). Devolve false quando a página precisa recarregar (troca de segmento).
   let aplicado = null;
   const R0 = JSON.parse(JSON.stringify({ tipoServico: P.R.tipoServico, tipoComp: P.R.tipoComp, quemAge: P.R.quemAge, tipoCusta: P.R.tipoCusta, papel: P.R.papel }));
+  P.R0 = R0; // nomes de origem: registro antigo com tipo de outro ramo continua legível
   P.aplicarSegmento = (E) => {
     const chave = P.segmentoDe(E);
     if (aplicado && aplicado !== chave) { P.guardarMarca?.(E); P.gravarLocal("skl_proc_escritorio", E.id); try { sessionStorage.setItem("skl_proc_vitrine_aberto", E.id); } catch { /* */ } location.reload(); return false; }
-    aplicado = chave;
+    const primeira = !aplicado; aplicado = chave;
     const s = SEG[chave];
     document.body.dataset.segmento = chave;
     if (chave === "agrimensura") { Object.assign(P.R, JSON.parse(JSON.stringify(R0))); return true; }
@@ -177,8 +168,7 @@
       P.R.tipoCusta = { manutencao: "Manutenção", material: "Material", limpeza: "Limpeza", outro: "Outro" };
     }
     ativas = regras(s);
-    passar(document.body);
-    obs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: [ "placeholder", "title", "aria-label" ] });
+    if (primeira) traduzirPagina(document.body);
     return true;
   };
   // o que some no segmento (menus e abas da ficha)

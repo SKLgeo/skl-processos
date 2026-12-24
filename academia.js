@@ -57,8 +57,7 @@
   const corDe = (t) => { let h = 0; for (const c of String(t || "")) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PALETA[h % PALETA.length]; };
   const avatar = (n, cls = "") => `<span class="ac-avatar ${cls}" data-cor="${corDe(n)}">${esc(iniciais(n))}</span>`;
   const chip = (t, cls = "") => `<span class="ac-chip ${cls}">${esc(t)}</span>`;
-  const idade = (nasc) => { if (!nasc) return null; const d = new Date(nasc + "T12:00:00"), h = new Date(); let i = h.getFullYear() - d.getFullYear();
-    if (h.getMonth() < d.getMonth() || (h.getMonth() === d.getMonth() && h.getDate() < d.getDate())) i--; return i; };
+  const idade = (nasc) => window.SKLRegras.idadeEm(nasc, P.hojeISO());
   const imc = (peso, alt) => peso && alt ? peso / Math.pow(alt / 100, 2) : null;
   const magra = (peso, g) => peso && g != null ? peso * (1 - g / 100) : null;
   const num = (v, c = 1) => v == null || v === "" || Number.isNaN(Number(v)) ? "—" : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: c, maximumFractionDigits: c });
@@ -1090,14 +1089,14 @@
       paginaAulas(el);
     };
   }
-  // turmas ativas que se cruzam com esta: mesmo professor ou mesma sala, no mesmo dia da semana. Terminar às 20h e outra começar
+  // turmas ativas que se cruzam com esta: mesmo professor ou mesma sala, inclusive aula que passa da meia-noite (sábado → domingo também). Terminar às 20h e outra começar
   // às 20h não é conflito. O banco confere a mesma regra ao gravar (_proc_acad_turma_conflito).
   const minutos = (h) => { const [ a, b ] = hora(h).split(":").map(Number); return a * 60 + (b || 0); };
   const salaIgual = (a, b) => !!String(a || "").trim() && String(a).trim().toLowerCase() === String(b || "").trim().toLowerCase();
   function conflitosTurma(v) {
     if (v.ativo === false || !v.hora) return [];
-    const ini = minutos(v.hora), fim = ini + Number(v.duracao_min || 50); const dias = (v.dias || []).map(Number);
-    return D("acad_turmas").filter((o) => o.ativo && o.id !== v.id && (o.dias || []).some((x) => dias.includes(x)) && minutos(o.hora) < fim && ini < minutos(o.hora) + o.duracao_min)
+    const faixa = (t) => ({ dias: (t.dias || []).map(Number), ini: minutos(t.hora), dur: Number(t.duracao_min || 50) }); const eu = faixa(v);
+    return D("acad_turmas").filter((o) => o.ativo && o.id !== v.id && window.SKLRegras.cruzam(eu, faixa(o)))
       .map((o) => ({ o, prof: !!v.professor_id && o.professor_id === v.professor_id, sala: salaIgual(v.sala, o.sala) })).filter((x) => x.prof || x.sala);
   }
   const textoConflito = ({ o, prof, sala }) => `${prof && sala ? "mesmo professor e mesma sala" : prof ? "mesmo professor" : "mesma sala"} de “${o.nome}” (${(o.dias || []).map((x) => DIAS[x]).join(", ")} às ${hora(o.hora)}, ${o.duracao_min} min)`;

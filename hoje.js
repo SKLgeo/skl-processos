@@ -33,7 +33,7 @@
   P.quemAgeTexto = (p) => {
     const pes = P.porId("pessoas", p.quem_age_pessoa_id);
     const extra = pes?.nome || p.quem_age_texto;
-    return (P.R.quemAge[p.quem_age] || p.quem_age) + (extra ? ` — ${extra}` : "");
+    return P.nomeTipo("quemAge", p.quem_age) + (extra ? ` — ${extra}` : "");
   };
   P.linhaProjeto = (proj) => proj ? `${P.selo(proj.codigo || "")}${esc(proj.titulo)}` : "";
 
@@ -74,7 +74,7 @@
     const itemComp = (c) => {
       const d = new Date(c.inicio); const proj = P.porId("projetos", c.projeto_id);
       return `<li data-projeto="${c.projeto_id || ""}" class="${c.projeto_id ? "clicavel" : ""}"><div><div class="titulo">${esc(c.titulo)}</div>
-        <div class="sub">${P.selo(P.R.tipoComp[c.tipo] || c.tipo)}${proj ? P.linhaProjeto(proj) + " · " : ""}${esc(c.local || "")} · ${esc(P.nomeUsuario(c.responsavel_id))}</div></div>
+        <div class="sub">${P.selo(P.nomeTipo("tipoComp", c.tipo))}${proj ? P.linhaProjeto(proj) + " · " : ""}${esc(c.local || "")} · ${esc(P.nomeUsuario(c.responsavel_id))}</div></div>
         <div class="quando">${esc(d.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: P.fuso() }))} ${esc(P.horaBR(c.inicio))}</div></li>`;
     };
     const itemVence = (s) => {
@@ -92,9 +92,9 @@
     const semExig = !!P.segOculta?.("protocolos"); // exigências são de protocolo (só agrimensura)
     el.innerHTML = `
       <div class="barra-filtros"><label class="check"><input type="checkbox" id="hojeMeus" ${soMeus ? "checked" : ""}> Só o que eu acompanho</label>
-        ${P.pode("editar_processos") ? `<span class="espaco"></span><button type="button" class="botao-principal" id="hojeNovo">+ Novo processo</button>` : ""}</div>
+        ${P.pode("editar_processos") ? `<span class="espaco"></span><button type="button" class="botao-principal" id="hojeNovo">${P.rot("+ Novo processo")}</button>` : ""}</div>
       <div class="numeros">
-        <button type="button" class="numero" data-ir="ativos"><span>Processos ativos</span><strong>${ativos.size}</strong></button>
+        <button type="button" class="numero" data-ir="ativos"><span>${P.rot("Processos ativos")}</span><strong>${ativos.size}</strong></button>
         <button type="button" class="numero" data-ir="quadro"><span>Serviços em andamento</span><strong>${servAnd}</strong></button>
         <button type="button" class="numero" data-ir="pend"><span>Pendências abertas</span><strong>${pend.length}</strong></button>
         <button type="button" class="numero ${atrasadas.length ? "alerta" : ""}" data-ir="atrasadas"><span>Atrasadas ou sem data</span><strong>${atrasadas.length}</strong></button>
@@ -107,7 +107,7 @@
       ${semExig ? "" : bloco("Exigências em aberto", exig, itemExig, "Nenhuma exigência aberta.", "hojeExig")}
       ${bloco("Agenda dos próximos 7 dias", comp, itemComp, "Nenhum compromisso agendado.")}
       ${vencendo.length ? bloco("Licenças e documentos vencendo (90 dias)", vencendo, itemVence, "") : ""}
-      ${bloco(`Processos parados (${P.limiteParado()} dias ou mais sem movimento)`, parados, itemParado, "Nenhum processo parado.")}`;
+      ${bloco(`${P.rot("Processos parados (")}${P.limiteParado()} dias ou mais sem movimento)`, parados, itemParado, P.rot("Nenhum processo parado."))}`;
     el.querySelector("#hojeMeus").onchange = (e) => { soMeus = e.target.checked; P.gravarLocal("skl_proc_hoje_meus", soMeus ? "1" : ""); render(el); };
     el.querySelector("#hojeNovo")?.addEventListener("click", () => P.novoProjeto());
     el.onclick = (e) => {

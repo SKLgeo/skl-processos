@@ -209,7 +209,7 @@
     const passo = (l) => (typeof l === "string" ? l : l[seg] ?? (seg === "agrimensura" ? null : l.outros ?? null));
     const lista = T.filter((x) => (!x.s || x.s.includes(seg)) && (!x.f || P.funcao(x.f))).map((x) => ({ ...x, p: x.p.map(passo).filter(Boolean) })).filter((x) => x.p.length);
     el.innerHTML = `<div class="cartao"><p class="ajuda">Passo a passo rápido de cada parte do sistema. Suporte: contato@sklgeosolucoes.com.br · (66) 99273-7646.</p></div>
-      ${lista.map((x, i) => `<details class="cartao tutorial" ${i === 0 ? "open" : ""}><summary>${esc(x.t)}</summary><ol>${x.p.map((l) => `<li>${esc(l)}</li>`).join("")}</ol></details>`).join("")}`;
+      ${lista.map((x, i) => `<details class="cartao tutorial" ${i === 0 ? "open" : ""}><summary>${esc(P.rot(x.t))}</summary><ol>${x.p.map((l) => `<li>${esc(P.rot(l))}</li>`).join("")}</ol></details>`).join("")}`;
   }
   P.pagina("tutoriais", { titulo: "Tutoriais", render });
 })();

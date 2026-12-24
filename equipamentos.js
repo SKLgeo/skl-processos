@@ -245,7 +245,7 @@
       <table class="eq-doc-tab larga"><tbody>${ROTINA.map(([ f, t ]) => `<tr><td><strong>${f}</strong></td><td>${esc(t)}</td></tr>`).join("")}</tbody></table>
       <h3>3. Responsável técnico</h3>
       <table class="eq-doc-tab larga resp"><tbody><tr><td>Nome</td><td></td></tr><tr><td>Registro profissional (CREA / CFT)</td><td></td></tr><tr><td>ART / TRT nº</td><td></td></tr></tbody></table>
-      <div class="eq-doc-ass"><div>Responsável técnico</div><div>Responsável pelo imóvel</div></div>
+      <div class="eq-doc-ass"><div>Responsável técnico</div><div>${P.rot("Responsável pelo imóvel")}</div></div>
       <p class="eq-doc-nota">Modelo de apoio montado com o cadastro dos aparelhos. Em prédios públicos e de uso coletivo climatizados, a Lei 13.589/2018 exige o PMOC
         (Plano de Manutenção, Operação e Controle) com responsável técnico habilitado e ART/TRT; o conteúdo final e as frequências são definidos por esse responsável.</p></div>`);
   }

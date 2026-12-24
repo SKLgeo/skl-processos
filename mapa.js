@@ -4,7 +4,9 @@
   "use strict";
   const P = window.SKLProc; const { esc } = P;
   const R = () => window.SKLRural;
-  const CORES = { ativo: "#d9a21b", concluido: "#4f7a35", outro: "#8a8f86" };
+  // situação do imóvel no mapa (regras.js): [cor, legenda, desenho dentro da bolinha — para quem não distingue as cores]
+  const SITS = { ativo: [ "#d9a21b", "Processo em andamento", "" ], pausado: [ "#2f6fb0", "Pausado (nenhum em andamento)", "‖" ], concluido: [ "#2f7d32", "Só processos concluídos", "✓" ],
+    cancelado: [ "#b3372f", "Só processos cancelados", "×" ], encerrado: [ "#6d5a8c", "Encerrados (concluídos e cancelados)", "=" ], sem: [ "#8a8f82", "Sem processo", "" ] };
 
   function camadas(L, mapa) {
     const sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Esri" });
@@ -13,34 +15,44 @@
     sat.addTo(mapa);
     L.control.layers({ "Satélite": sat, "Ruas": ruas }, null, { position: "topright" }).addTo(mapa);
   }
-  // Mostra o estado do fundo do mapa: carregando → (some quando pronto) → falhou, com "Tentar de novo" e a outra camada.
+  // Mostra o estado do fundo do mapa: carregando → (some quando pronto) → parcial ou falhou, com "Tentar de novo" e a outra camada.
   // Os marcadores e o perímetro não dependem disso: continuam no lugar com ou sem a imagem.
-  const ESPERA = 15000; // sem nenhuma imagem depois disso, trata como falha (rede muito lenta ou bloqueada)
+  const ESPERA = 15000; // o que não chegou depois disso conta como não carregado (rede muito lenta ou bloqueada)
   function acompanhar(L, mapa, bases) {
-    const aviso = L.control({ position: "topright" }); let caixa = null; let ativa = null; let ok = 0, falhas = 0, relogio = null;
+    const aviso = L.control({ position: "topright" }); let caixa = null; let rod = null; // rod = rodada atual: { camada, ok, falhas, pendentes, acabouTempo, relogio }
     aviso.onAdd = () => { caixa = L.DomUtil.create("div", "mapa-aviso"); caixa.setAttribute("role", "status"); L.DomEvent.disableClickPropagation(caixa); return caixa; };
     aviso.addTo(mapa);
-    const nomeDe = (c) => Object.keys(bases).find((n) => bases[n] === c); const outra = () => Object.keys(bases).find((n) => bases[n] !== ativa);
-    const mostrar = (estado) => {
-      if (!caixa) return; caixa.hidden = estado === "pronto"; caixa.className = "mapa-aviso " + estado;
-      if (estado === "carregando") caixa.textContent = `Carregando o mapa (${nomeDe(ativa)})…`;
-      else if (estado !== "pronto") caixa.innerHTML = `<span>${estado === "parcial" ? "Parte da imagem do mapa não carregou." : `A imagem de ${esc(nomeDe(ativa))} não carregou. Os pontos continuam certos.`}</span>
+    const nomeDe = (c) => Object.keys(bases).find((n) => bases[n] === c); const outra = () => Object.keys(bases).find((n) => bases[n] !== rod.camada);
+    let desenhado = "";
+    const mostrar = () => {
+      if (!caixa || !rod) return; const estado = window.SKLRegras.estadoMapa(rod); const chave = estado + nomeDe(rod.camada);
+      if (chave === desenhado) return; desenhado = chave;
+      caixa.hidden = estado === "pronto"; caixa.className = "mapa-aviso " + estado;
+      if (estado === "carregando") caixa.textContent = `Carregando o mapa (${nomeDe(rod.camada)})…`;
+      else if (estado !== "pronto") caixa.innerHTML = `<span>${estado === "parcial" ? "Parte da imagem do mapa não carregou." : `A imagem de ${esc(nomeDe(rod.camada))} não carregou. Os pontos continuam certos.`}</span>
         <button type="button" class="botao pequeno" data-m="de-novo">Tentar de novo</button><button type="button" class="botao pequeno" data-m="outra">Usar ${esc(outra())}</button>`;
     };
-    const comecar = () => { ok = 0; falhas = 0; mostrar("carregando"); clearTimeout(relogio); relogio = setTimeout(() => { if (!ok) mostrar("falhou"); }, ESPERA); };
-    const terminar = () => { clearTimeout(relogio); mostrar(!falhas ? "pronto" : ok ? "parcial" : "falhou"); };
+    const encerrar = () => { if (rod) clearTimeout(rod.relogio); rod = null; };
+    const comecar = (camada) => {
+      encerrar(); const r = rod = { camada, ok: 0, falhas: 0, pendentes: 0, acabouTempo: false };
+      r.relogio = setTimeout(() => { r.acabouTempo = true; if (rod === r) mostrar(); }, ESPERA);
+    };
+    // cada quadrado da imagem lembra a rodada em que foi pedido: resposta de outra camada ou de antes do "Tentar de novo" não conta
+    const chegou = (e, campo) => { const r = e.tile._rodada; if (!r || r !== rod || e.tile._contado) return; e.tile._contado = true; r.pendentes--; r[campo]++; mostrar(); };
     for (const c of Object.values(bases)) {
-      c.on("loading", () => { ativa = c; comecar(); });
-      c.on("tileload", () => { ok++; if (caixa?.classList.contains("falhou")) mostrar("carregando"); });
-      c.on("tileerror", () => { falhas++; });
-      c.on("load", () => { if (ativa === c) terminar(); });
+      c.on("loading", () => { if (!rod || rod.camada !== c || !rod.pendentes) comecar(c); });
+      c.on("tileloadstart", (e) => { if (!rod || rod.camada !== c) comecar(c); e.tile._rodada = rod; rod.pendentes++; mostrar(); });
+      c.on("tileload", (e) => chegou(e, "ok"));
+      c.on("tileerror", (e) => chegou(e, "falhas"));
+      c.on("tileunload", (e) => { const r = e.tile._rodada; if (r && r === rod && !e.tile._contado) { e.tile._contado = true; r.pendentes--; mostrar(); } }); // saiu da tela antes de chegar
+      c.on("remove", () => { if (rod?.camada === c) encerrar(); });
     }
     caixa.addEventListener("click", (e) => {
-      const b = e.target.closest("[data-m]"); if (!b || !ativa) return;
-      if (b.dataset.m === "de-novo") { comecar(); ativa.redraw(); return; }
-      const nova = bases[outra()]; mapa.removeLayer(ativa); nova.addTo(mapa);
+      const b = e.target.closest("[data-m]"); if (!b || !rod) return; const c = rod.camada;
+      if (b.dataset.m === "de-novo") { comecar(c); c.redraw(); mostrar(); return; }
+      const nova = bases[outra()]; mapa.removeLayer(c); nova.addTo(mapa);
     });
-    mapa.on("unload", () => { clearTimeout(relogio); caixa = null; });
+    mapa.on("unload", () => { encerrar(); caixa = null; });
   }
   const pontoDe = (i) => {
     if (i.latitude != null && i.longitude != null) return { lat: Number(i.latitude), lng: Number(i.longitude) };
@@ -49,7 +61,7 @@
   const rota = (pt) => `https://www.google.com/maps/dir/?api=1&destination=${pt.lat},${pt.lng}&travelmode=driving`;
   const situacaoDoImovel = (i) => {
     const procs = (P.dados.projeto_imoveis || []).filter((x) => x.imovel_id === i.id).map((x) => P.porId("projetos", x.projeto_id)).filter(Boolean);
-    return procs.some((p) => p.situacao === "ativo") ? "ativo" : procs.length ? "concluido" : "outro";
+    return window.SKLRegras.situacaoImovel(procs.map((p) => p.situacao));
   };
 
   // ---------------- ficha do imóvel ----------------
@@ -93,7 +105,7 @@
         const c = R().centro(g); const ha = R().areaM2(g) / 10000;
         let msg = `Perímetro lido: ${P.numero(ha, 4)} ha.`;
         const dados = { id: i.id, version: i.version, perimetro: g, latitude: c?.lat ?? null, longitude: c?.lng ?? null };
-        if (!i.area_valor && confirm(`${msg}\n\nUsar essa área no cadastro do imóvel?`)) { dados.area_valor = Math.round(ha * 10000) / 10000; dados.area_unidade = "ha"; msg = ""; }
+        if (!i.area_valor && confirm(`${msg}${P.rot(`\n\nUsar essa área no cadastro do imóvel?`)}`)) { dados.area_valor = Math.round(ha * 10000) / 10000; dados.area_unidade = "ha"; msg = ""; }
         await P.salvar("imoveis", dados);
         P.toast("Perímetro salvo." + (msg ? " " + msg : "")); P.redesenhar();
       } catch (err) { P.toast("Não deu para ler o arquivo: " + P.msgErro(err), 7000); }
@@ -101,7 +113,7 @@
   }
   async function marcarPonto(i) {
     const d = document.createElement("dialog"); d.className = "form-dialog";
-    d.innerHTML = `<div class="form-corpo"><header><h2>Marcar o ponto do imóvel</h2><p class="ajuda">Toque no mapa onde fica o imóvel (a sede ou a entrada). Use a busca do mapa de satélite aproximando com os dedos.</p></header>
+    d.innerHTML = `<div class="form-corpo"><header><h2>${P.rot("Marcar o ponto do imóvel")}</h2><p class="ajuda">${P.rot("Toque no mapa onde fica o imóvel (a sede ou a entrada). Use a busca do mapa de satélite aproximando com os dedos.")}</p></header>
       <div id="mapaMarcar" class="mapa-marcar"></div><p class="sub" id="pontoTxt">Nenhum ponto escolhido.</p>
       <footer><span class="espaco"></span><button type="button" class="botao" data-f="cancelar">Cancelar</button><button type="button" class="botao-principal" data-f="salvar" disabled>Salvar ponto</button></footer></div>`;
     document.body.appendChild(d); d.addEventListener("close", () => d.remove()); d.showModal();
@@ -127,7 +139,7 @@
     if (a === "marcarPonto") { marcarPonto(i); return true; }
     if (a === "baixarKml") { R().baixarKml({ nome: i.denominacao, perimetro: i.perimetro }); return true; }
     if (a === "limparLocal") {
-      if (confirm("Tirar a localização e o perímetro deste imóvel?")) { await P.salvar("imoveis", { id: i.id, version: i.version, latitude: null, longitude: null, perimetro: null }); P.redesenhar(); }
+      if (confirm(P.rot("Tirar a localização e o perímetro deste imóvel?"))) { await P.salvar("imoveis", { id: i.id, version: i.version, latitude: null, longitude: null, perimetro: null }); P.redesenhar(); }
       return true;
     }
     return false;
@@ -138,25 +150,28 @@
   function render(el) {
     const imvs = (P.dados.imoveis || []);
     const com = imvs.filter((i) => pontoDe(i));
-    const lista = com.filter((i) => filtro === "todos" || (filtro === "ativos" ? situacaoDoImovel(i) === "ativo" : P.contem(i.tipo, filtro)));
-    el.innerHTML = `<div class="barra-filtros"><select id="mapaFiltro">${[ [ "ativos", "Com processo em andamento" ], [ "todos", "Todos os imóveis" ], [ "rural", "Só rurais" ], [ "urbano", "Só urbanos" ] ]
+    const lista = com.filter((i) => filtro === "todos" || (filtro.startsWith("sit:") ? situacaoDoImovel(i) === filtro.slice(4) : filtro === "ativos" ? situacaoDoImovel(i) === "ativo" : P.contem(i.tipo, filtro)));
+    el.innerHTML = `<div class="barra-filtros"><select id="mapaFiltro">${[ [ "ativos", P.rot("Com processo em andamento") ], [ "todos", P.rot("Todos os imóveis") ], [ "rural", "Só rurais" ], [ "urbano", "Só urbanos" ],
+        ...Object.entries(SITS).filter(([ k ]) => k !== "ativo").map(([ k, x ]) => [ "sit:" + k, x[1] ]) ]
         .map(([ v, t ]) => `<option value="${v}" ${v === filtro ? "selected" : ""}>${t}</option>`).join("")}</select>
-      <span class="sub">${lista.length} no mapa${imvs.length - com.length ? ` · ${imvs.length - com.length} imóve${imvs.length - com.length > 1 ? "is" : "l"} sem localização (importe o KML na ficha do imóvel)` : ""}</span></div>
+      <span class="sub">${lista.length} no mapa${imvs.length - com.length ? ` · ${imvs.length - com.length} imóve${imvs.length - com.length > 1 ? "is" : "l"} ${P.rot("sem localização (importe o KML na ficha do imóvel)")}` : ""}</span></div>
       <div id="mapaGeral" class="mapa-geral"></div>
-      <p class="legenda-mapa"><span class="ponto ativo"></span>Processo em andamento <span class="ponto concluido"></span>Só processos concluídos <span class="ponto outro"></span>Sem processo</p>`;
+      <p class="legenda-mapa">${Object.entries(SITS).map(([ k, x ]) => `<span class="leg-item"><span class="ponto ${k}">${x[2]}</span>${x[1]}</span>`).join(" ")}</p>`;
     el.querySelector("#mapaFiltro").onchange = (e) => { filtro = e.target.value; render(el); };
     if (!window.L) { el.querySelector("#mapaGeral").innerHTML = P.vazio("O mapa não abriu neste aparelho. Recarregue a página."); return; }
     if (mapaGeral) { mapaGeral.remove(); mapaGeral = null; }
     const L = window.L; mapaGeral = L.map(el.querySelector("#mapaGeral")); camadas(L, mapaGeral);
     const grupo = L.featureGroup(); // entra no mapa só depois de o mapa ter posição
     for (const i of lista) {
-      const sit = situacaoDoImovel(i); const cor = CORES[sit]; const pt = pontoDe(i);
+      const sit = situacaoDoImovel(i); const cor = SITS[sit][0]; const pt = pontoDe(i);
       const procs = (P.dados.projeto_imoveis || []).filter((x) => x.imovel_id === i.id).map((x) => P.porId("projetos", x.projeto_id)).filter(Boolean);
       const html = `<strong>${esc(i.denominacao)}</strong><br><small>${esc([ i.municipio, i.uf ].filter(Boolean).join("/"))}</small>
+        <br><span class="ponto ${sit}">${SITS[sit][2]}</span> ${SITS[sit][1]}
         ${procs.length ? `<ul class="popup-procs">${procs.map((p) => `<li>${esc(p.codigo)} · ${esc(p.titulo)} <em>(${esc(P.R.sitProjeto[p.situacao])})</em></li>`).join("")}</ul>` : ""}
         <p><a href="#" data-imovel-mapa="${i.id}">Abrir ficha</a> · <a href="${rota(pt)}" target="_blank" rel="noopener">Ir pelo Google Maps</a></p>`;
       if (i.perimetro) R().camada(L, i.perimetro, { color: cor, fillColor: cor, interactive: true }).bindPopup(html).addTo(grupo);
       L.circleMarker([ pt.lat, pt.lng ], { radius: 7, color: "#fff", weight: 2, fillColor: cor, fillOpacity: 1 }).bindPopup(html).addTo(grupo);
+      if (SITS[sit][2]) L.marker([ pt.lat, pt.lng ], { interactive: false, keyboard: false, icon: L.divIcon({ className: "mapa-sinal", html: SITS[sit][2], iconSize: [ 14, 14 ] }) }).addTo(grupo);
     }
     if (lista.length) mapaGeral.fitBounds(grupo.getBounds(), { padding: [ 30, 30 ], maxZoom: 15 });
     else { const c = centroPadrao(); mapaGeral.setView([ c.lat, c.lng ], 8); }
