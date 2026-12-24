@@ -76,7 +76,8 @@
   // ---------------- editor (diálogo próprio: serviços e parcelas em linhas) ----------------
   function editar(o) {
     const pode = P.pode("editar_processos") && (!o || [ "rascunho", "enviado" ].includes(o.situacao));
-    const modelos = (P.dados.modelos || []).filter((m) => m.ativo).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    const usados = new Set([ o?.calculo?.modelo_id, ...(o?.itens || []).map((i) => i.modelo_id) ].filter(Boolean)); // o que já está no orçamento continua na lista
+    const modelos = P.modelosDoRamo(); for (const id of usados) { const m = P.porId("modelos", id); if (m && !modelos.includes(m)) modelos.push(m); }
     const v = o ? JSON.parse(JSON.stringify(o)) : { titulo: "", itens: [ { modelo_id: "", descricao: "", valor: null } ], parcelas: [],
       validade: P.somarDias(P.hojeISO(), 15), prazo_texto: "", condicoes: P.estado.escritorio.config?.orcamento_condicoes || "", situacao: "rascunho" };
     // segmento com preços: orçamento novo já nasce calculado (o antigo, sem cálculo, continua como era)
@@ -125,13 +126,13 @@
     };
     const d = document.createElement("dialog"); d.className = "form-dialog orc-dialog";
     const opPes = P.opPessoas(); const opIm = P.opImoveis();
-    const linhaItem = (it, i) => `<div class="orc-linha" data-i="${i}">
-      <select data-c="modelo_id" ${pode ? "" : "disabled"}><option value="">Serviço avulso (sem modelo)</option>${modelos.map((m) => `<option value="${m.id}" ${m.id === it.modelo_id ? "selected" : ""}>${esc(m.nome)}</option>`).join("")}</select>
-      <input data-c="descricao" placeholder="Descrição (em branco = nome do modelo)" value="${esc(it.descricao || "")}" ${pode ? "" : "disabled"}>
+    const linhaItem = (it, i) => `<div class="orc-linha ${modelos.length ? "" : "sem-modelo"}" data-i="${i}">
+      ${modelos.length ? `<select data-c="modelo_id" ${pode ? "" : "disabled"}><option value="">Serviço avulso (sem modelo)</option>${modelos.map((m) => `<option value="${m.id}" ${m.id === it.modelo_id ? "selected" : ""}>${esc(m.nome)}</option>`).join("")}</select>` : `<input type="hidden" data-c="modelo_id" value="">`}
+      <input data-c="descricao" placeholder="${modelos.length ? "Descrição (em branco = nome do modelo)" : "Descrição"}" value="${esc(it.descricao || "")}" ${pode ? "" : "disabled"}>
       <input data-c="valor" type="number" step="0.01" placeholder="Valor R$" value="${it.valor ?? ""}" ${pode ? "" : "disabled"}>
       ${pode ? `<button type="button" class="x" data-rm="itens" data-i="${i}" title="Tirar">×</button>` : ""}</div>`;
     const linhaParc = (pa, i) => `<div class="orc-linha parc" data-i="${i}">
-      <input data-c="descricao" placeholder="Ex.: Entrada, Entrega da planta" value="${esc(pa.descricao || "")}" ${pode ? "" : "disabled"}>
+      <input data-c="descricao" placeholder="${esc(P.ex("parcela"))}" value="${esc(pa.descricao || "")}" ${pode ? "" : "disabled"}>
       <input data-c="valor" type="number" step="0.01" placeholder="Valor R$" value="${pa.valor ?? ""}" ${pode ? "" : "disabled"}>
       <input data-c="vencimento" type="date" value="${esc(pa.vencimento || "")}" ${pode ? "" : "disabled"} title="Vencimento (opcional)">
       ${pode ? `<button type="button" class="x" data-rm="parcelas" data-i="${i}" title="Tirar">×</button>` : ""}</div>`;
@@ -139,18 +140,18 @@
       const soma = total(v);
       d.innerHTML = `<form class="form-corpo" method="dialog"><header><h2>${o ? `Orçamento nº ${o.numero}` : "Novo orçamento"}</h2><p class="ajuda">${o ? esc(SIT[o.situacao]) : "Monte a proposta; depois gere o PDF ou mande pelo WhatsApp."}</p></header>
         <div class="form-campos">
-          <label class="inteira">Título *<input data-f="titulo" value="${esc(v.titulo)}" placeholder="Ex.: Georreferenciamento e CAR — Fazenda Boa Vista" ${pode ? "" : "disabled"}></label>
+          <label class="inteira">Título *<input data-f="titulo" value="${esc(v.titulo)}" placeholder="${esc(P.ex("titulo"))}" ${pode ? "" : "disabled"}></label>
           <label>Cliente<select data-f="cliente_id" ${pode ? "" : "disabled"}><option value="">Cliente novo (escrever ao lado)</option>${P.opcoesHtml({ vazio: false }, opPes, v.cliente_id)}</select></label>
           <label>Nome do cliente novo<input data-f="cliente_nome" value="${esc(v.cliente_nome || "")}" placeholder="Nome" ${pode && !v.cliente_id ? "" : "disabled"}></label>
-          ${semImoveis ? `<label class="inteira">Endereço / local<input data-f="imovel_texto" value="${esc(v.imovel_texto || "")}" placeholder="Ex.: Rua das Flores, 120 — Centro" ${pode ? "" : "disabled"}></label>` : `<label>Imóvel<select data-f="imovel_id" ${pode ? "" : "disabled"}><option value="">Não cadastrado (escrever ao lado)</option>${P.opcoesHtml({ vazio: false }, opIm, v.imovel_id)}</select></label>
-          <label>Imóvel não cadastrado<input data-f="imovel_texto" value="${esc(v.imovel_texto || "")}" placeholder="Ex.: Sítio São José, Juscimeira" ${pode && !v.imovel_id ? "" : "disabled"}></label>`}
+          ${semImoveis ? `<label class="inteira">Endereço / local<input data-f="imovel_texto" value="${esc(v.imovel_texto || "")}" placeholder="${esc(P.ex("local"))}" ${pode ? "" : "disabled"}></label>` : `<label>Imóvel<select data-f="imovel_id" ${pode ? "" : "disabled"}><option value="">Não cadastrado (escrever ao lado)</option>${P.opcoesHtml({ vazio: false }, opIm, v.imovel_id)}</select></label>
+          <label>Imóvel não cadastrado<input data-f="imovel_texto" value="${esc(v.imovel_texto || "")}" placeholder="${esc(P.ex("local"))}" ${pode && !v.imovel_id ? "" : "disabled"}></label>`}
           <label>Celular do cliente novo<input data-f="cliente_contato" type="tel" value="${esc(v.cliente_contato || "")}" ${pode && !v.cliente_id ? "" : "disabled"}></label>
           ${v.calculo && P.seg?.().datas ? `<label>Data do evento<input data-f="data_inicio" type="date" value="${esc(v.data_inicio || "")}" ${pode ? "" : "disabled"}></label>
             <label>Até (se for mais de um dia)<input data-f="data_fim" type="date" value="${esc(v.data_fim || "")}" ${pode ? "" : "disabled"}></label>
             <label>Convidados<input data-f="convidados" type="number" step="1" min="0" value="${esc(v.convidados ?? "")}" ${pode ? "" : "disabled"}></label>` : ""}
           ${v.calculo ? blocoCalculo() : `<div class="inteira"><h3 class="form-secao">Serviços</h3>${v.itens.map(linhaItem).join("")}
             ${pode ? `<button type="button" class="link-botao" data-add="itens">+ Serviço</button>` : ""}<p class="orc-total">Total: <strong>${esc(P.moeda(soma))}</strong></p></div>`}
-          <label>Prazo de execução<input data-f="prazo_texto" value="${esc(v.prazo_texto || "")}" placeholder="Ex.: 60 dias após os documentos" ${pode ? "" : "disabled"}></label>
+          <label>Prazo de execução<input data-f="prazo_texto" value="${esc(v.prazo_texto || "")}" placeholder="${esc(P.ex("prazo"))}" ${pode ? "" : "disabled"}></label>
           <label>Válido até<input data-f="validade" type="date" value="${esc(v.validade || "")}" ${pode ? "" : "disabled"}></label>
           <div class="inteira"><h3 class="form-secao">Pagamento</h3>${v.parcelas.map(linhaParc).join("")}
             ${pode ? `<button type="button" class="link-botao" data-add="parcelas">+ Parcela</button>
@@ -260,7 +261,7 @@
     const E = P.estado.escritorio; const cli = P.porId("pessoas", o.cliente_id);
     const docs = [ ...new Set((o.itens || []).flatMap((i) => P.porId("modelos", i.modelo_id)?.documentos || [])) ];
     return `<div class="doc">${P.cabecalhoDoc()}
-      <div class="doc-linha"><h1 class="doc-titulo">ORÇAMENTO Nº ${esc(o.numero)}</h1><span>${esc(new Date().toLocaleDateString("pt-BR"))}</span></div>
+      <div class="doc-linha"><h1 class="doc-titulo">ORÇAMENTO Nº ${esc(o.numero)}</h1><span>${esc(P.dataBR(P.hojeISO()))}</span></div>
       <table class="doc-dados"><tr><th>Cliente</th><td>${esc(nomeCliente(o))}${cli?.documento ? ` · ${esc(cli.documento)}` : ""}</td></tr>
         ${nomeImovel(o) ? `<tr><th>Imóvel</th><td>${esc(nomeImovel(o))}</td></tr>` : ""}<tr><th>Assunto</th><td>${esc(o.titulo)}</td></tr></table>
       <h2 class="doc-sub">Serviços</h2><table class="doc-tabela"><thead><tr><th>Descrição</th><th class="num">Valor</th></tr></thead><tbody>${linhas}</tbody>
@@ -284,7 +285,7 @@
       <td>${esc(medidaTxt(l))}</td><td class="num">${esc(P.moeda(valorLinha(l)))}</td></tr>`).join("");
     const parc = (o.parcelas || []).map((x) => `<tr><td>${esc(x.descricao || "Parcela")}</td><td>${esc(x.vencimento ? P.dataBR(x.vencimento) : "")}</td><td class="num">${esc(P.moeda(x.valor))}</td></tr>`).join("");
     return `<div class="doc">${P.cabecalhoDoc()}
-      <div class="doc-linha"><h1 class="doc-titulo">ORÇAMENTO Nº ${esc(o.numero)}</h1><span>${esc(new Date().toLocaleDateString("pt-BR"))}</span></div>
+      <div class="doc-linha"><h1 class="doc-titulo">ORÇAMENTO Nº ${esc(o.numero)}</h1><span>${esc(P.dataBR(P.hojeISO()))}</span></div>
       <table class="doc-dados"><tr><th>Cliente</th><td>${esc(nomeCliente(o))}${cli?.documento ? ` · ${esc(cli.documento)}` : ""}</td></tr>
         ${o.imovel_texto ? `<tr><th>Local</th><td>${esc(o.imovel_texto)}</td></tr>` : ""}
         ${datas ? `<tr><th>Data</th><td>${esc(datas)}</td></tr>` : ""}${o.convidados ? `<tr><th>Convidados</th><td>${esc(o.convidados)}</td></tr>` : ""}

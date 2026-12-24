@@ -15,8 +15,107 @@
   };
   const barra = (v, max, txt) => `<div class="ind-barra"><i><span data-largura="${max ? Math.max(2, Math.round(100 * v / max)) : 0}"></span></i><em>${txt}</em></div>`;
 
+  const seletorPeriodo = () => `<div class="barra-filtros"><select id="indPeriodo">${[ [ "90d", "Últimos 90 dias" ], [ "12m", "Últimos 12 meses" ], [ "ano", "Este ano" ], [ "tudo", "Desde o início" ] ]
+        .map(([ v, t ]) => `<option value="${v}" ${v === periodo ? "selected" : ""}>${t}</option>`).join("")}</select>
+      <span class="sub">Contas feitas com o que está registrado no sistema: quanto mais completo o cadastro, mais certo o número.</span></div>`;
+  const numero = (rot, val, alerta) => `<div class="numero ${alerta ? "alerta" : ""}"><span>${esc(rot)}</span><strong>${esc(val)}</strong></div>`;
+  const cartao = (titulo, ajuda, nums, corpo = "") => `<div class="cartao"><h3>${esc(titulo)}</h3><p class="ajuda">${esc(ajuda)}</p>${nums.length ? `<div class="numeros">${nums.join("")}</div>` : ""}${corpo}</div>`;
+  const pct = (a, b) => (b ? Math.round(100 * a / b) + "%" : "—");
+  const linhas = (pares, fmt) => { const max = Math.max(1, ...pares.map((x) => x[1])); return pares.map(([ t, v ]) => `<div class="ind-linha"><span>${esc(t)}</span>${barra(v, max, esc(fmt(v)))}</div>`).join(""); };
+  const contar = (lista, chave) => { const m = new Map(); for (const x of lista) m.set(chave(x), (m.get(chave(x)) || 0) + 1); return [ ...m.entries() ].sort((a, b) => b[1] - a[1]); };
+
+  // ---- quadros de cada ramo (só com dado gravado; sem dado mostra "—" ou o aviso de vazio)
+  function cartoesDoRamo(h, verFin) {
+    const D = P.dados; const r = P.segmentoDe(P.estado.escritorio); const out = [];
+    if (P.funcao("orcamentos")) {
+      const os = (D.orcamentos || []).filter((o) => o.situacao !== "rascunho" && noPeriodo(P.diaDe(o.created_at)));
+      const ac = os.filter((o) => o.situacao === "aceito"); const resp = os.filter((o) => o.situacao !== "enviado");
+      const soma = ac.reduce((s, o) => s + Number(o.valor_total || 0), 0);
+      const comCusto = ac.filter((o) => Number(o.calculo?.total) > 0 && Number(o.calculo?.custo_total) > 0); // margem só de orçamento calculado
+      const venda = comCusto.reduce((s, o) => s + Number(o.calculo.total), 0), lucro = comCusto.reduce((s, o) => s + Number(o.calculo.lucro ?? (o.calculo.total - o.calculo.custo_total)), 0);
+      out.push(cartao("Orçamentos", "Orçamentos criados no período, sem os rascunhos. Fechamento = aceitos ÷ respondidos (aceitos + recusados)."
+          + (P.verCusto?.() ? " Margem estimada = lucro previsto nos aceitos que têm custo cadastrado." : ""), [
+        numero("Enviados", os.length), numero("Aceitos", ac.length), numero("Aguardando resposta", os.length - resp.length), numero("Fechamento", pct(ac.length, resp.length)),
+        ...(verFin ? [ numero("Valor aceito", P.moeda(soma)), numero("Valor médio aceito", ac.length ? P.moeda(soma / ac.length) : "—") ] : []),
+        ...(P.verCusto?.() ? [ numero("Margem estimada", pct(lucro, venda)) ] : []) ]));
+    }
+    if (r === "eventos" && P.segCerimonial?.()) {
+      const vivos = (D.eventos || []).filter((e) => ![ "cancelado", "arquivado" ].includes(e.status)); const em30 = P.somarDias(h, 30);
+      const fut = vivos.filter((e) => e.data_evento && e.data_evento >= h); const ids = new Set(fut.map((e) => e.projeto_id));
+      const atras = (D.pendencias || []).filter((x) => ids.has(x.projeto_id) && x.situacao === "aberta" && x.prazo && x.prazo < h).length;
+      const choque = contar(fut, (e) => e.data_evento).filter(([ , n ]) => n > 1).length;
+      const feitos = vivos.filter((e) => e.status === "concluido" && noPeriodo(e.data_evento));
+      out.push(cartao("Eventos", "Próximos a partir de hoje; realizados = concluídos com data no período. Datas com choque = dias futuros com mais de um evento.", [
+        numero("Próximos 30 dias", fut.filter((e) => e.data_evento <= em30).length), numero("Todos os próximos", fut.length), numero("Realizados no período", feitos.length),
+        numero("Tarefas atrasadas", atras, atras), numero("Datas com choque", choque, choque) ],
+        feitos.length ? linhas(contar(feitos, (e) => P.R.tipoEvento?.[e.tipo_evento] || e.tipo_evento), (v) => v + (v === 1 ? " evento" : " eventos")) : ""));
+    }
+    if (r === "refrigeracao") {
+      const eq = (D.equipamentos || []).filter((e) => e.situacao === "ativo"); const em30 = P.somarDias(h, 30);
+      const venc = eq.filter((e) => e.proxima_manutencao && e.proxima_manutencao < h).length; const prox = eq.filter((e) => e.proxima_manutencao && e.proxima_manutencao >= h && e.proxima_manutencao <= em30).length;
+      const todos = D.equipamento_servicos || []; const sv = todos.filter((s) => s.data <= h && noPeriodo(s.data));
+      // retorno: conserto no mesmo aparelho até 30 dias depois de outro serviço (visita não conta)
+      const ret = sv.filter((s) => s.tipo === "corretiva" && todos.some((o) => o.id !== s.id && o.equipamento_id === s.equipamento_id && o.tipo !== "visita" && o.data < s.data && dias(o.data, s.data) <= 30)).length;
+      out.push(cartao("Aparelhos e manutenção", "Aparelhos ativos hoje e serviços registrados no período. Retorno = conserto no mesmo aparelho até 30 dias depois de outro serviço.", [
+        numero("Aparelhos ativos", eq.length), numero("Manutenção vencida", venc, venc), numero("Vence em 30 dias", prox), numero("Serviços no período", sv.length), numero("Retornos", ret, ret) ],
+        sv.length ? linhas(contar(sv, (s) => P.R.tipoServico[s.tipo] || (s.tipo === "visita" ? "Visita" : "Outro")), (v) => v + (v === 1 ? " serviço" : " serviços")) : ""));
+    }
+    if (r === "impressao3d") {
+      const im = (D.i3d_impressoes || []).filter((x) => [ "concluida", "falhou" ].includes(x.situacao) && noPeriodo(P.diaDe(x.fim_em || x.updated_at)));
+      const fal = im.filter((x) => x.situacao === "falhou"); const hs = (x) => Number(x.baixa?.horas ?? x.horas ?? 0); const tot = im.reduce((s, x) => s + hs(x), 0);
+      const porMaq = new Map(); for (const x of im) { const n = P.porId("i3d_impressoras", x.impressora_id)?.nome || "Sem impressora"; porMaq.set(n, (porMaq.get(n) || 0) + hs(x)); }
+      const hTxt = (v) => P.numero(Math.round(v * 10) / 10) + " h";
+      out.push(cartao("Produção", "Impressões terminadas no período. Falha = impressões que falharam ÷ terminadas. As horas incluem as perdidas nas falhas.", [
+        numero("Prontas", im.length - fal.length), numero("Falharam", fal.length, fal.length), numero("Taxa de falha", pct(fal.length, im.length)), numero("Horas de impressão", hTxt(tot)),
+        numero("Na fila agora", (D.i3d_impressoes || []).filter((x) => [ "fila", "imprimindo" ].includes(x.situacao)).length) ],
+        porMaq.size ? linhas([ ...porMaq.entries() ].sort((a, b) => b[1] - a[1]), hTxt) : ""));
+    }
+    return out.join("");
+  }
+
+  // ---- academia: tela própria (alunos, planos, frequência e turmas)
+  function renderAcademia(el) {
+    const D = P.dados; const h = P.hojeISO(); const verFin = P.pode("ver_financeiro");
+    const alunos = D.acad_alunos || []; const sit = (s) => alunos.filter((a) => a.situacao === s); const ativos = sit("ativo");
+    const novas = alunos.filter((a) => a.situacao !== "experimental" && a.inicio && a.inicio <= h && noPeriodo(a.inicio)).length;
+    const planoDe = (a) => P.porId("acad_planos", a.plano_id);
+    const mensal = ativos.reduce((s, a) => { const p = planoDe(a); return s + (p ? Number(p.valor) / p.meses : 0); }, 0); // mesma conta da tela Planos
+    const rec = (D.recebiveis || []).filter((r) => r.situacao !== "cancelado");
+    const recebido = rec.filter((r) => r.situacao === "recebido" && noPeriodo(r.recebido_em)).reduce((s, r) => s + Number(r.valor_recebido ?? r.valor ?? 0), 0);
+    const venc = rec.filter((r) => r.vencimento && r.vencimento < h && noPeriodo(r.vencimento)); const atras = venc.filter((r) => r.situacao === "aberto");
+    const tot = (l) => l.reduce((s, r) => s + Number(r.valor || 0), 0);
+    // frequência: presenças em aula + treinos marcados, por aluno ativo, nos últimos 30 dias
+    const d30 = P.somarDias(h, -29); const no30 = (d) => d >= d30 && d <= h; const idsAt = new Set(ativos.map((a) => a.id));
+    const pres = [ ...(D.acad_reservas || []).filter((r) => r.situacao === "presente"), ...(D.acad_treino_registros || []) ].filter((r) => no30(r.data) && idsAt.has(r.aluno_id));
+    const dias30 = new Set(pres.map((r) => r.aluno_id + r.data)); const vieram = new Set(pres.map((r) => r.aluno_id)).size;
+    const fichas = (D.acad_treinos || []).filter((t) => t.ativo && t.validade && t.validade < h && idsAt.has(t.aluno_id)).length;
+    // ocupação: aulas com algum aluno registrado nos últimos 30 dias (lugares usados ÷ vagas dessas aulas)
+    const turmas = (D.acad_turmas || []).filter((t) => t.ativo).map((t) => {
+      const rs = (D.acad_reservas || []).filter((r) => r.turma_id === t.id && no30(r.data) && [ "presente", "faltou", "reservado" ].includes(r.situacao));
+      const aulas = new Set(rs.map((r) => r.data)).size; const passadas = rs.filter((r) => [ "presente", "faltou" ].includes(r.situacao));
+      return { t, aulas, media: aulas ? rs.length / aulas : null, ocup: aulas ? Math.round(100 * rs.length / (aulas * t.vagas)) : null, falta: passadas.length ? Math.round(100 * passadas.filter((r) => r.situacao === "faltou").length / passadas.length) : null };
+    }).sort((a, b) => (b.ocup ?? -1) - (a.ocup ?? -1));
+    const porPlano = contar(ativos, (a) => planoDe(a)?.nome || "Sem plano");
+    el.innerHTML = `${seletorPeriodo()}
+      <div class="numeros">${[ numero("Alunos ativos", ativos.length), numero("Em aula experimental", sit("experimental").length), numero("Trancados", sit("trancado").length),
+        numero("Começaram no período", novas), numero("Cancelados (total)", sit("cancelado").length), numero("Fichas de treino vencidas", fichas, fichas) ].join("")}</div>
+      ${verFin ? cartao("Mensalidades", "Receita mensal prevista = valor do plano de cada aluno ativo dividido pelos meses dele. Inadimplência = parcelas vencidas no período e ainda abertas ÷ todas as que venceram no período.", [
+        numero("Receita mensal prevista", P.moeda(mensal)), numero("Valor médio por aluno", ativos.length ? P.moeda(mensal / ativos.length) : "—"), numero("Recebido no período", P.moeda(recebido)),
+        numero("Vencido em aberto", P.moeda(tot(atras)), atras.length), numero("Inadimplência", pct(tot(atras), tot(venc)), atras.length) ]) : ""}
+      <div class="grade-2">
+        ${cartao("Frequência (últimos 30 dias)", "Dias em que o aluno ativo teve presença em aula ou marcou o treino.", [
+          numero("Vieram pelo menos 1 vez", `${vieram} de ${ativos.length}`), numero("Dias por aluno ativo", ativos.length ? P.numero(Math.round(10 * dias30.size / ativos.length) / 10) : "—"), numero("Não vieram", ativos.length - vieram, ativos.length - vieram) ])}
+        ${cartao("Alunos ativos por plano", "Situação de hoje.", [], porPlano.length ? linhas(porPlano, (v) => v + (v === 1 ? " aluno" : " alunos")) : P.vazio("Nenhum aluno ativo."))}
+      </div>
+      <div class="cartao"><h3>Ocupação das turmas (últimos 30 dias)</h3><p class="ajuda">Só as aulas em que houve reserva ou presença registrada. Ocupação = lugares usados ÷ vagas dessas aulas.</p>
+        ${turmas.length ? `<div class="tabela-rol"><table class="tabela ind-tabela"><thead><tr><th>Turma</th><th>Ocupação</th><th>Alunos por aula</th><th>Aulas</th><th>Faltas</th></tr></thead><tbody>
+        ${turmas.map((x) => `<tr><td>${esc(x.t.nome)}</td><td>${x.ocup == null ? "—" : barra(Math.min(100, x.ocup), 100, x.ocup + "%")}</td><td>${x.media == null ? "—" : esc(P.numero(Math.round(x.media * 10) / 10)) + " de " + x.t.vagas}</td><td>${x.aulas}</td><td>${x.falta == null ? "—" : x.falta + "%"}</td></tr>`).join("")}</tbody></table></div>` : P.vazio("Nenhuma turma ativa.")}</div>`;
+    el.querySelector("#indPeriodo").onchange = (e) => { periodo = e.target.value; render(el); };
+  }
+
   function render(el) {
-    const D = P.dados; const h = P.hojeISO();
+    if (P.segAcademia()) return renderAcademia(el);
+    const D = P.dados; const h = P.hojeISO(); const agri = P.segAgri();
     const servPorId = new Map((D.servicos || []).map((s) => [ s.id, s ]));
     // ---- órgãos: protocolado → resposta (saiu de "em análise")
     const porOrgao = new Map();
@@ -27,7 +126,7 @@
       const o = porOrgao.get(nome);
       if (pr.respondido_em && noPeriodo(pr.respondido_em)) { o.respondidos.push(dias(pr.protocolado_em, pr.respondido_em)); o.total++; if ([ "deferido", "registrado" ].includes(pr.situacao)) o.deferidos++; }
       if (pr.situacao === "em_analise") o.aguardando.push(dias(pr.protocolado_em, h));
-      o.exig += (D.exigencias || []).filter((x) => x.protocolo_id === pr.id && noPeriodo(x.recebida_em || x.created_at)).length;
+      o.exig += (D.exigencias || []).filter((x) => x.protocolo_id === pr.id && noPeriodo(x.recebida_em || P.diaDe(x.created_at))).length;
     }
     const orgaos = [ ...porOrgao.values() ].filter((o) => o.respondidos.length || o.aguardando.length).sort((a, b) => (media(b.respondidos) || 0) - (media(a.respondidos) || 0));
     const maxOrg = Math.max(1, ...orgaos.map((o) => media(o.respondidos) || 0));
@@ -35,7 +134,7 @@
     const porTipo = new Map();
     for (const s of D.servicos || []) {
       if (s.situacao !== "concluido" || !s.concluido_em || !noPeriodo(s.concluido_em)) continue;
-      const ini = s.iniciado_em || String(s.created_at).slice(0, 10);
+      const ini = s.iniciado_em || P.diaDe(s.created_at);
       const t = P.R.tipoServico[s.tipo] || s.tipo;
       if (!porTipo.has(t)) porTipo.set(t, []);
       porTipo.get(t).push(Math.max(0, dias(ini, s.concluido_em)));
@@ -80,9 +179,7 @@
     const maxRec = Math.max(1, ...receita.map((x) => x[1]));
     const num = (v, suf = " dias") => v == null ? "—" : `${v}${suf}`;
 
-    el.innerHTML = `<div class="barra-filtros"><select id="indPeriodo">${[ [ "90d", "Últimos 90 dias" ], [ "12m", "Últimos 12 meses" ], [ "ano", "Este ano" ], [ "tudo", "Desde o início" ] ]
-        .map(([ v, t ]) => `<option value="${v}" ${v === periodo ? "selected" : ""}>${t}</option>`).join("")}</select>
-      <span class="sub">Contas feitas com o que está registrado no sistema: quanto mais completo o cadastro, mais certo o número.</span></div>
+    el.innerHTML = `${seletorPeriodo()}
       <div class="numeros">
         <div class="numero"><span>Processos em andamento</span><strong>${ativos.length}</strong></div>
         <div class="numero"><span>Concluídos no período</span><strong>${concl.length}</strong></div>
@@ -90,13 +187,14 @@
         <div class="numero ${parados.length ? "alerta" : ""}"><span>Parados (${P.limiteParado()}+ dias)</span><strong>${parados.length}</strong></div>
         ${verFin ? `<div class="numero"><span>Recebido no período</span><strong>${esc(P.moeda(totalRec))}</strong></div><div class="numero"><span>A receber</span><strong>${esc(P.moeda(aReceber))}</strong></div>` : ""}
       </div>
-      <div class="grade-2">
-        <div class="cartao"><h3>Quanto cada órgão demora</h3><p class="ajuda">Do protocolo até a resposta (deferido, exigência, registro…). Aprovado = deferido ou registrado. "Aguardando": protocolos ainda em análise hoje.</p>
+      ${agri ? "" : cartoesDoRamo(h, verFin)}
+      <div class="${agri ? "grade-2" : ""}">
+        ${agri ? `<div class="cartao"><h3>Quanto cada órgão demora</h3><p class="ajuda">Do protocolo até a resposta (deferido, exigência, registro…). Aprovado = deferido ou registrado. "Aguardando": protocolos ainda em análise hoje.</p>
           ${orgaos.length ? `<div class="tabela-rol"><table class="tabela ind-tabela"><thead><tr><th>Órgão / cartório</th><th>Tempo médio</th><th>Respostas</th><th>Exigências</th><th>Aguardando</th></tr></thead><tbody>
           ${orgaos.map((o) => `<tr><td>${esc(o.nome)}</td><td>${o.respondidos.length ? barra(media(o.respondidos), maxOrg, esc(num(media(o.respondidos)))) : "—"}</td>
             <td>${o.total}${o.total ? ` <small>(${Math.round(100 * o.deferidos / o.total)}% aprovado)</small>` : ""}</td><td>${o.exig}</td>
             <td>${o.aguardando.length ? `${o.aguardando.length} <small>(o mais antigo há ${Math.max(...o.aguardando)} dias)</small>` : "—"}</td></tr>`).join("")}</tbody></table></div>`
-          : P.vazio("Ainda sem protocolos com data de resposta. A data é registrada sozinha quando o protocolo sai de \"Em análise\".")}</div>
+          : P.vazio("Ainda sem protocolos com data de resposta. A data é registrada sozinha quando o protocolo sai de \"Em análise\".")}</div>` : ""}
         <div class="cartao"><h3>Tempo por tipo de serviço</h3><p class="ajuda">Do início até a conclusão do serviço (mediana: metade terminou antes disso).</p>
           ${tipos.length ? `<div class="tabela-rol"><table class="tabela ind-tabela"><thead><tr><th>Serviço</th><th>Média</th><th>Mediana</th><th>Concluídos</th></tr></thead><tbody>
           ${tipos.map((x) => `<tr><td>${esc(x.t)}</td><td>${barra(x.mea, maxTipo, esc(num(x.mea)))}</td><td>${esc(num(x.med))}</td><td>${x.n}</td></tr>`).join("")}</tbody></table></div>`

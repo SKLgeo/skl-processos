@@ -30,12 +30,28 @@
     [ "acad_registro_aluno", "Aluno lança resultados pelo app", "Nas modalidades (cross, corrida…), o aluno lança o resultado do WOD, recordes e treinos; o professor vê e corrige." ],
     [ "maquininha", "Relatório da maquininha de cartão", "Lê o relatório de vendas da maquininha (CSV ou Excel), dá baixa nas parcelas pagas no cartão, guarda taxa e líquido e reconhece o depósito no extrato." ],
   ];
+  // descrição própria do ramo, quando a geral fala de cartório, imóvel ou licença
+  const DESC_RAMO = {
+    cobrar_whatsapp: "Botão com a mensagem pronta para cobrar cliente ou fornecedor pelo que está pendente.",
+    importar: "Cadastra clientes e processos de uma planilha de uma vez.",
+    documentos: "Cada serviço traz a lista do que o cliente precisa enviar (recebido / pendente).",
+    indicadores: "Orçamentos aprovados, andamento, prazos e quanto entra por tipo de serviço.",
+  };
+  const DESC_ACADEMIA = {
+    portal: "App do aluno por link pessoal, sem senha: treino do dia, aulas, evolução e pagamentos.",
+    portal_financeiro: "Mostra no app do aluno as mensalidades a pagar e as já pagas.",
+    recibo: "Recibo em PDF das mensalidades recebidas.",
+    extrato: "Lê o extrato (OFX ou CSV) e dá baixa nas mensalidades que casam.",
+    maquininha: "Lê o relatório de vendas da maquininha (CSV ou Excel) e dá baixa nas mensalidades pagas no cartão.",
+    indicadores: "Alunos ativos, receita dos planos, inadimplência, frequência e ocupação das turmas.",
+  };
+  const descFuncao = (k, d) => (P.segAgri() ? d : (P.segAcademia() && DESC_ACADEMIA[k]) || DESC_RAMO[k] || d);
   P.renderConfigFuncoes = (el) => {
     const f = P.estado.escritorio.funcoes || {};
     el.innerHTML = `<div class="cartao"><h3>Funções do sistema</h3>
       <p class="ajuda">Desligue o que o escritório não usa: some da tela de todos. Dá para ligar de novo quando quiser, nada se perde.</p>
-      <ul class="lista-funcoes">${FUNCOES.filter(([ k ]) => (k !== "cerimonial" || P.segmentoDe?.(P.estado.escritorio) === "eventos") && (!k.startsWith("acad_") || !!P.segAcademia?.())).map(([ k, t, d ]) => `<li><label class="check"><input type="checkbox" data-funcao="${k}" ${f[k] === false ? "" : "checked"}>
-        <span><strong>${esc(t)}</strong><small>${esc(d)}</small></span></label></li>`).join("")}</ul></div>`;
+      <ul class="lista-funcoes">${FUNCOES.filter(([ k ]) => P.funcaoDoRamo(k)).map(([ k, t, d ]) => `<li><label class="check"><input type="checkbox" data-funcao="${k}" ${f[k] === false ? "" : "checked"}>
+        <span><strong>${esc(t)}</strong><small>${esc(descFuncao(k, d))}</small></span></label></li>`).join("")}</ul></div>`;
     el.onchange = async (e) => {
       const c = e.target.closest("[data-funcao]"); if (!c) return;
       const { data, error } = await P.sb.rpc("proc_configurar_funcoes", { p_escritorio: P.estado.escritorio.id, p_funcoes: { [c.dataset.funcao]: c.checked } });

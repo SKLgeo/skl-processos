@@ -79,7 +79,7 @@
           const p = P.porId("projetos", s.projeto_id); const at = P.etapaAtual(s.id); const pr = P.progresso(s.id);
           return `<div class="card-serv ${P.areaDoServico(s)}" ${podeMover ? 'draggable="true"' : ""} data-servico="${s.id}" data-projeto="${s.projeto_id}">
             <div>${P.selo(p?.codigo || "")}<strong>${esc(s.titulo)}</strong></div>
-            <div class="sub">${esc(p?.titulo || "")}</div>
+            ${P.iguais(p?.titulo, s.titulo) ? "" : `<div class="sub">${esc(p?.titulo || "")}</div>`}
             ${at && c !== "concluido" ? `<div class="sub">Etapa: ${esc(at.nome)}${pr ? ` (${pr.feitas}/${pr.total})` : ""}</div>` : ""}
             <div class="sub">${esc(P.nomeUsuario(s.responsavel_id))}</div>
             ${podeMover ? `<select class="mover" data-mover="${s.id}" aria-label="Mudar situação">${COLUNAS.concat("cancelado").map((o) => `<option value="${o}" ${o === s.situacao ? "selected" : ""}>${esc(P.R.sitServico[o])}</option>`).join("")}</select>` : ""}
@@ -103,7 +103,7 @@
         <input type="search" id="pfBusca" placeholder="Filtrar por código, cliente, imóvel, serviço…" value="${esc(filtro.busca)}">
         <select id="pfSit"><option value="">Todas as situações</option>${P.opcoes(P.R.sitProjeto).map(([ v, l ]) => `<option value="${v}" ${filtro.situacao === v ? "selected" : ""}>${l}</option>`).join("")}</select>
         <select id="pfArea" ${P.segAgri() ? "" : "hidden"}><option value="">Agrimensura e ambiental</option><option value="agrimensura" ${filtro.area === "agrimensura" ? "selected" : ""}>Só agrimensura</option><option value="ambiental" ${filtro.area === "ambiental" ? "selected" : ""}>Só ambiental</option></select>
-        <select id="pfTipo"><option value="">Rural e urbano</option><option value="rural" ${filtro.tipoImovel === "rural" ? "selected" : ""}>Rural</option><option value="urbano" ${filtro.tipoImovel === "urbano" ? "selected" : ""}>Urbano</option></select>
+        <select id="pfTipo" ${P.segAgri() ? "" : "hidden"}><option value="">Rural e urbano</option><option value="rural" ${filtro.tipoImovel === "rural" ? "selected" : ""}>Rural</option><option value="urbano" ${filtro.tipoImovel === "urbano" ? "selected" : ""}>Urbano</option></select>
         <label class="check"><input type="checkbox" id="pfMeus" ${filtro.meus ? "checked" : ""}> Só os meus</label>
         <span class="espaco"></span>
         <div class="alternar"><button type="button" data-visao="lista" class="${filtro.visao === "lista" ? "ativo" : ""}">Lista</button><button type="button" data-visao="quadro" class="${filtro.visao === "quadro" ? "ativo" : ""}">Quadro</button></div>
@@ -130,21 +130,21 @@
   }
 
   // ======================= NOVO / EDITAR PROJETO =======================
-  const opModelos = () => (P.dados.modelos || []).filter((m) => m.ativo).sort((a, b) => (a.area + a.nome).localeCompare(b.area + b.nome, "pt-BR"))
+  const opModelos = () => P.modelosDoRamo().sort((a, b) => (a.area + a.nome).localeCompare(b.area + b.nome, "pt-BR"))
     .map((m) => [ m.id, P.segAgri() ? `${m.area === "ambiental" ? "Ambiental" : "Agrimensura"} — ${m.nome}` : m.nome ]);
   const camposProjeto = (novo) => [
-    { id: "titulo", rotulo: "Título do processo", obrig: true, largura: "inteira", placeholder: "Ex.: Fazenda Boa Vista — Georreferenciamento" },
+    { id: "titulo", rotulo: "Título do processo", obrig: true, largura: "inteira", placeholder: P.ex("titulo") },
     { id: "cliente_id", rotulo: "Cliente (contratante)", tipo: "select", opcoes: () => [ [ "__nova", "+ Cadastrar nova pessoa…" ], ...P.opPessoas() ] },
-    ...(novo ? [ { id: "imovel_id", rotulo: "Imóvel", tipo: "select", dependeDe: "cliente_id", opcoesPor: imoveisDoCliente,
+    ...(novo && !P.segOculta("imoveis") ? [ { id: "imovel_id", rotulo: "Imóvel", tipo: "select", dependeDe: "cliente_id", opcoesPor: imoveisDoCliente,
       ajuda: "Aparecem os imóveis do cliente escolhido; para outro, use \"Mostrar todos…\"." } ] : []),
     { id: "responsavel_id", rotulo: "Responsável", tipo: "select", opcoes: P.opEquipe },
-    ...(novo ? [ { id: "modelo_id", rotulo: "Primeiro serviço (modelo de etapas)", tipo: "select", opcoes: opModelos, vazio: "Nenhum por enquanto" } ] : []),
+    ...(novo && opModelos().length ? [ { id: "modelo_id", rotulo: "Primeiro serviço (modelo de etapas)", tipo: "select", opcoes: opModelos, vazio: "Nenhum por enquanto" } ] : []),
     ...(!novo ? [ { id: "situacao", rotulo: "Situação", tipo: "select", opcoes: P.opcoes(P.R.sitProjeto), vazio: false } ] : []),
     { id: "contrato_em", rotulo: "Data do contrato", tipo: "date" },
     { id: "previsao", rotulo: "Previsão de entrega", tipo: "date" },
     ...(P.pode("ver_financeiro") ? [ { id: "valor_contratado", rotulo: "Valor contratado (R$)", tipo: "number", passo: "0.01" } ] : []),
     { id: "codigo", rotulo: "Código", ajuda: novo ? "Em branco = automático (ano-número)" : "" },
-    { id: "pasta", rotulo: "Pasta do processo", largura: "inteira", ajuda: "Só o nome da pasta dentro da pasta raiz (ex.: 2026-031 Fazenda Santa Luzia) ou o caminho completo." },
+    { id: "pasta", rotulo: "Pasta do processo", largura: "inteira", ajuda: `Só o nome da pasta dentro da pasta raiz (ex.: ${P.ex("pasta")}) ou o caminho completo.` },
     { id: "observacoes", rotulo: "Observações", tipo: "textarea" },
   ];
   async function resolverNovos(v) {
@@ -157,6 +157,7 @@
     if (v.imovel_id === "__todos") v.imovel_id = null;
   }
   P.novoProjeto = async (pre = {}) => {
+    if (P.segCerimonial?.()) return P.novoEvento(pre); // no cerimonial, "novo" é sempre a ficha do evento (com data, local e checklist)
     const r = await P.form({
       titulo: "Novo processo", campos: camposProjeto(true),
       valores: { responsavel_id: P.estado.usuario.id, contrato_em: P.hojeISO(), ...pre },
@@ -273,7 +274,7 @@
 
   async function anotar(p) {
     const r = await P.form({ titulo: "Anotar no histórico", subtitulo: p.codigo + " · " + p.titulo, campos: [
-      { id: "texto", rotulo: "O que aconteceu", tipo: "textarea", obrig: true, linhas: 4, placeholder: "Ex.: Liguei no cartório, retorno dia 28." },
+      { id: "texto", rotulo: "O que aconteceu", tipo: "textarea", obrig: true, linhas: 4, placeholder: P.ex("anotacao") },
       { id: "servico_id", rotulo: "Serviço (opcional)", tipo: "select", opcoes: () => P.servicosDoProjeto(p.id).map((s) => [ s.id, s.titulo ]) },
     ], salvarTexto: "Anotar", aoSalvar: (v) => P.anotar(p.id, v.texto, v.servico_id) });
     if (r) { P.toast("Anotado."); if (P.estado.param?.aba === "historico") P.redesenhar(); }
@@ -293,7 +294,7 @@
     const novo = !s;
     const av = await P.avisosIniciais("servicos", s?.id, "vence");
     const campos = [
-      ...(novo ? [ { id: "modelo_id", rotulo: "Modelo de etapas", tipo: "select", opcoes: opModelos, vazio: "Sem modelo (etapas à mão)" } ] : []),
+      ...(novo && opModelos().length ? [ { id: "modelo_id", rotulo: "Modelo de etapas", tipo: "select", opcoes: opModelos, vazio: "Sem modelo (etapas à mão)" } ] : []),
       { id: "titulo", rotulo: "Nome do serviço", obrig: !novo, ajuda: novo ? "Em branco = nome do modelo" : "" },
       { id: "tipo", rotulo: "Tipo", tipo: "select", opcoes: P.opcoes(P.R.tipoServico), vazio: novo ? "Do modelo" : false },
       { id: "imovel_id", rotulo: "Imóvel", tipo: "select", opcoes: () => {
@@ -611,7 +612,7 @@
   P.formRecebivel = async (projetoId, x) => { const av = await P.avisosIniciais("recebiveis", x?.id, "dia"); return P.form({
     titulo: x ? "Editar parcela" : "Nova parcela a receber", campos: [
       ...(projetoId ? [] : [ { id: "projeto_id", rotulo: "Processo", tipo: "select", obrig: true, opcoes: () => (P.dados.projetos || []).map((p) => [ p.id, `${p.codigo} · ${p.titulo}` ]) } ]),
-      { id: "descricao", rotulo: "Descrição (marco)", obrig: true, placeholder: "Ex.: Entrada, Entrega da planta, Certificação" },
+      { id: "descricao", rotulo: "Descrição (marco)", obrig: true, placeholder: P.ex("parcelaMarco") },
       { id: "valor", rotulo: "Valor (R$)", tipo: "number", passo: "0.01", obrig: true },
       { id: "vencimento", rotulo: "Vencimento", tipo: "date" },
       { id: "programado_para", rotulo: "Cliente prometeu pagar em", tipo: "date" },
@@ -665,7 +666,7 @@
     titulo: x ? "Editar custa" : "Nova custa / despesa do processo", campos: [
       ...(projetoId ? [ { id: "servico_id", rotulo: "Serviço", tipo: "select", opcoes: () => P.servicosDoProjeto(projetoId).map((s) => [ s.id, s.titulo ]) } ]
         : [ { id: "projeto_id", rotulo: "Processo", tipo: "select", obrig: true, opcoes: () => (P.dados.projetos || []).map((p) => [ p.id, `${p.codigo} · ${p.titulo}` ]) } ]),
-      { id: "descricao", rotulo: "Descrição", obrig: true, placeholder: "Ex.: Prenotação, ART, taxa do órgão, combustível" },
+      { id: "descricao", rotulo: "Descrição", obrig: true, placeholder: P.ex("custa") },
       { id: "tipo", rotulo: "Tipo", tipo: "select", opcoes: P.opcoes(P.R.tipoCusta), vazio: false },
       { id: "valor", rotulo: "Valor (R$)", tipo: "number", passo: "0.01", obrig: true },
       { id: "pago_por", rotulo: "Quem pagou", tipo: "select", opcoes: [ [ "escritorio", "Escritório (adiantou)" ], [ "cliente", "Cliente (pagou direto)" ] ], vazio: false },

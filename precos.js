@@ -73,23 +73,23 @@
     let corpo = "";
     if (aba === "produtos") {
       const lista = prods.filter((p) => P.contem(p.nome + " " + (p.categoria || ""), busca)); const cf = lista.some((p) => p.foto);
-      corpo = lista.length ? `<table class="tabela"><thead><tr><th>Produto</th><th>Cobra por</th><th class="num">Preço (1 unid.)</th>${vc ? `<th class="num">Custo</th><th class="num">Lucro</th>` : ""}<th>Itens da fórmula</th></tr></thead><tbody>
+      corpo = lista.length ? `<div class="tabela-rol"><table class="tabela"><thead><tr><th>Produto</th><th>Cobra por</th><th class="num">Preço (1 unid.)</th>${vc ? `<th class="num">Custo</th><th class="num">Lucro</th>` : ""}<th>Itens da fórmula</th></tr></thead><tbody>
         ${lista.map((p) => { const c = P.Calc.linha({ produto_id: p.id, medida: 1, quantidade: 1 }, { convidados: 1 });
           const luc = c.preco ? Math.round(100 * (c.preco - c.custo) / c.preco) : 0;
           return `<tr class="clicavel ${p.ativo ? "" : "inativo"}" data-a="prod" data-id="${p.id}"><td><div class="com-foto">${cf ? P.miniFoto(p.foto) : ""}<div><strong>${esc(p.nome)}</strong>${p.categoria ? `<br><small class="sub">${esc(p.categoria)}</small>` : ""}${p.ativo ? "" : " " + P.selo("inativo")}</div></div></td>
             <td>${esc(P.R.unidadeItem[p.unidade] || p.unidade)}</td><td class="num">${esc(P.moeda(c.preco))}</td>
             ${vc ? `<td class="num">${esc(P.moeda(c.custo))}</td><td class="num ${luc < 20 ? "txt-alerta" : ""}">${luc}%</td>` : ""}
-            <td><small>${esc((p.componentes || []).map((x) => P.porId("catalogo", x.item_id)?.nome).filter(Boolean).join(" · ")) || "—"}</small></td></tr>`; }).join("")}</tbody></table>`
+            <td><small>${esc((p.componentes || []).map((x) => P.porId("catalogo", x.item_id)?.nome).filter(Boolean).join(" · ")) || "—"}</small></td></tr>`; }).join("")}</tbody></table></div>`
         : P.vazio(prods.length ? "Nada com essa busca." : "Nenhum produto ainda. Cadastre primeiro os itens (materiais, mão de obra) e depois o produto com a fórmula.");
     } else {
       const lista = itens.filter((i) => i.tipo === aba && P.contem(i.nome + " " + (i.categoria || "") + " " + (i.codigo || ""), busca)); const cf = lista.some((i) => i.foto);
       const alu = aba === "aluguel"; if (alu && !dataPecas) dataPecas = P.hojeISO();
       const livres = (i) => { const oc = P.Calc.ocupacao(i.id, dataPecas, dataPecas); const l = Number(i.estoque || 0) - oc.reservado;
         return `<span class="${l > 0 ? "livres-ok" : "livres-falta"}">${l > 0 ? l : 0}</span>${oc.proposta ? `<br><small class="sub">+${oc.proposta} em proposta</small>` : ""}`; };
-      corpo = lista.length ? `<table class="tabela"><thead><tr><th>Item</th><th>Unidade</th>${vc ? `<th class="num">Custo</th>` : ""}<th class="num">Preço de venda</th>${alu ? `<th class="num">Peças</th><th class="num">Livres em ${esc(P.dataBR(dataPecas))}</th>` : `<th class="num">Perda</th>`}</tr></thead><tbody>
+      corpo = lista.length ? `<div class="tabela-rol"><table class="tabela"><thead><tr><th>Item</th><th>Unidade</th>${vc ? `<th class="num">Custo</th>` : ""}<th class="num">Preço de venda</th>${alu ? `<th class="num">Peças</th><th class="num">Livres em ${esc(P.dataBR(dataPecas))}</th>` : `<th class="num">Perda</th>`}</tr></thead><tbody>
         ${lista.map((i) => `<tr class="clicavel ${i.ativo ? "" : "inativo"}" data-a="item" data-id="${i.id}"><td><div class="com-foto">${cf ? P.miniFoto(i.foto) : ""}<div>${i.codigo ? P.selo(i.codigo, "codigo") : ""}<strong>${esc(i.nome)}</strong>${i.categoria ? `<br><small class="sub">${esc(i.categoria)}</small>` : ""}${i.ativo ? "" : " " + P.selo("inativo")}</div></div></td>
           <td>${esc(P.R.unidadeItem[i.unidade] || i.unidade)}</td>${vc ? `<td class="num">${esc(P.moeda(i.custo))}</td>` : ""}<td class="num">${esc(P.moeda(i.preco))}</td>
-          <td class="num">${alu ? esc(P.numero(i.estoque ?? 0, 0)) : esc(P.numero(i.perda_pct, 1)) + "%"}</td>${alu ? `<td class="num">${livres(i)}</td>` : ""}</tr>`).join("")}</tbody></table>`
+          <td class="num">${alu ? esc(P.numero(i.estoque ?? 0, 0)) : esc(P.numero(i.perda_pct, 1)) + "%"}</td>${alu ? `<td class="num">${livres(i)}</td>` : ""}</tr>`).join("")}</tbody></table></div>`
         : P.vazio("Nenhum item aqui ainda.");
       if (alu) corpo += agendaPecas();
     }
@@ -197,9 +197,9 @@
     const mostrarSim = () => {
       const { med, c } = simular();
       const luc = c.preco ? Math.round(100 * (c.preco - c.custo) / c.preco) : 0;
-      d.querySelector("#simRes").innerHTML = `<table class="tabela compacta"><thead><tr><th>Item</th><th class="num">Qtd</th><th class="num">Preço</th>${vc ? `<th class="num">Custo</th>` : ""}</tr></thead><tbody>
+      d.querySelector("#simRes").innerHTML = `<div class="tabela-rol"><table class="tabela compacta"><thead><tr><th>Item</th><th class="num">Qtd</th><th class="num">Preço</th>${vc ? `<th class="num">Custo</th>` : ""}</tr></thead><tbody>
         ${c.componentes.map((k) => `<tr><td>${esc(k.nome)}</td><td class="num">${esc(P.numero(k.qtd))} ${esc(P.R.unidadeItem[k.unidade] || k.unidade)}</td><td class="num">${esc(P.moeda(k.preco))}</td>${vc ? `<td class="num">${esc(P.moeda(k.custo))}</td>` : ""}</tr>`).join("")}</tbody>
-        <tfoot><tr><th>Total para ${esc(P.numero(med))} ${esc(P.R.unidadeItem[v.unidade] || v.unidade)}</th><th></th><th class="num">${esc(P.moeda(c.preco))}</th>${vc ? `<th class="num">${esc(P.moeda(c.custo))}</th>` : ""}</tr></tfoot></table>
+        <tfoot><tr><th>Total para ${esc(P.numero(med))} ${esc(P.R.unidadeItem[v.unidade] || v.unidade)}</th><th></th><th class="num">${esc(P.moeda(c.preco))}</th>${vc ? `<th class="num">${esc(P.moeda(c.custo))}</th>` : ""}</tr></tfoot></table></div>
         ${vc && c.preco ? `<p class="sub">Lucro: <strong>${esc(P.moeda(c.preco - c.custo))}</strong> (${luc}%)</p>` : ""}`;
     };
     const ler = () => {

@@ -26,7 +26,7 @@
     (P.dados.exigencias || []).forEach((l) => { if (pids.has(l.protocolo_id)) ver(l); });
     return max;
   };
-  P.diasParado = (pid) => { const u = P.ultimoMov(pid); return u ? Math.max(0, -P.diasAte(u.slice(0, 10))) : 0; };
+  P.diasParado = (pid) => { const u = P.ultimoMov(pid); return u ? Math.max(0, -P.diasAte(u)) : 0; };
   P.limiteParado = () => Number(P.estado.escritorio?.config?.dias_parado) || 15;
   P.clienteDe = (proj) => P.porId("pessoas", proj?.cliente_id);
   P.imoveisDoProjeto = (pid) => (P.dados.projeto_imoveis || []).filter((x) => x.projeto_id === pid).map((x) => P.porId("imoveis", x.imovel_id)).filter(Boolean);
@@ -50,7 +50,7 @@
       .sort((a, b) => (a.conferir_em || "0") .localeCompare(b.conferir_em || "0"));
     const protAtivos = new Map((D.protocolos || []).map((p) => [ p.id, p ]));
     const exig = (D.exigencias || []).filter((x) => x.situacao === "aberta").sort((a, b) => (a.prazo || "9").localeCompare(b.prazo || "9"));
-    const comp = (D.compromissos || []).filter((c) => c.situacao === "agendado" && c.inicio.slice(0, 10) >= h && c.inicio.slice(0, 10) <= sem && meu(c.responsavel_id))
+    const comp = (D.compromissos || []).filter((c) => c.situacao === "agendado" && P.diaDe(c.inicio) >= h && P.diaDe(c.inicio) <= sem && meu(c.responsavel_id))
       .sort((a, b) => a.inicio.localeCompare(b.inicio));
     const vencendo = (D.servicos || []).filter((s) => s.vence_em && P.diasAte(s.vence_em) <= 90).sort((a, b) => a.vence_em.localeCompare(b.vence_em));
     const parados = (D.projetos || []).filter((p) => p.situacao === "ativo" && meu(p.responsavel_id))
@@ -75,7 +75,7 @@
       const d = new Date(c.inicio); const proj = P.porId("projetos", c.projeto_id);
       return `<li data-projeto="${c.projeto_id || ""}" class="${c.projeto_id ? "clicavel" : ""}"><div><div class="titulo">${esc(c.titulo)}</div>
         <div class="sub">${P.selo(P.R.tipoComp[c.tipo] || c.tipo)}${proj ? P.linhaProjeto(proj) + " · " : ""}${esc(c.local || "")} · ${esc(P.nomeUsuario(c.responsavel_id))}</div></div>
-        <div class="quando">${esc(d.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }))} ${esc(d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }))}</div></li>`;
+        <div class="quando">${esc(d.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: P.fuso() }))} ${esc(P.horaBR(c.inicio))}</div></li>`;
     };
     const itemVence = (s) => {
       const proj = P.porId("projetos", s.projeto_id); const d = P.diasAte(s.vence_em);

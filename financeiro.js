@@ -4,6 +4,9 @@
   const P = window.SKLProc; const { esc } = P;
   let aba = "resumo"; const filtro = { rec: "aberto", custas: "acobrar", busca: "" };
   P.abrirFinanceiro = (rec, qual) => { aba = qual || "receber"; filtro.rec = rec || "aberto"; filtro.busca = ""; P.ir("financeiro"); };
+  // nome do cliente só quando o título do processo ainda não diz quem é
+  const chave = (t) => P.semAcento(String(t || "")).toLowerCase().replace(/\s+/g, " ").trim();
+  const clienteSeFalta = (id) => { const p = P.porId("projetos", id); const n = P.clienteDe(p)?.nome || ""; return n && !chave(p?.titulo).includes(chave(n)) ? n : ""; };
   const nomeProj = (id) => { const p = P.porId("projetos", id); return p ? `${p.codigo} · ${p.titulo}` : "—"; };
   const soma = (arr, f) => arr.reduce((s, x) => s + Number(f(x) || 0), 0);
 
@@ -29,7 +32,7 @@
         <div class="numero ${aCobrar.length ? "alerta" : ""}"><span>Custas a cobrar do cliente</span><strong>${esc(P.moeda(soma(aCobrar, (c) => c.valor)))}</strong></div>
       </div>
       <div class="cartao"><h3>Recebido nos últimos 6 meses</h3><div class="barras">${porMes.map((x) => `<div class="barra-col"><div class="barra" data-altura="${Math.round(100 * x.v / max)}" title="${esc(P.moeda(x.v))}"></div><small>${esc(x.m.slice(5) + "/" + x.m.slice(2, 4))}</small><small>${esc(P.moeda(x.v).replace(/,\d\d$/, ""))}</small></div>`).join("")}</div></div>
-      <div class="cartao"><h3>Vencidas</h3>${vencido.length ? `<ul class="lista-itens">${vencido.sort((a, b) => a.vencimento.localeCompare(b.vencimento)).map((r) => `<li class="clicavel" data-proc="${r.projeto_id}"><div><div class="titulo">${esc(r.descricao)} · ${esc(P.moeda(r.valor))}</div><div class="sub">${esc(nomeProj(r.projeto_id))} · ${esc(P.clienteDe(P.porId("projetos", r.projeto_id))?.nome || "")}</div></div><div class="quando atrasado">${esc(P.quando(r.vencimento).txt)}${r.programado_para ? `<br><small>prometido ${esc(P.dataBR(r.programado_para))}</small>` : ""}</div></li>`).join("")}</ul>` : P.vazio("Nada vencido.")}</div>`;
+      <div class="cartao"><h3>Vencidas</h3>${vencido.length ? `<ul class="lista-itens">${vencido.sort((a, b) => a.vencimento.localeCompare(b.vencimento)).map((r) => `<li class="clicavel" data-proc="${r.projeto_id}"><div><div class="titulo">${esc(r.descricao)} · ${esc(P.moeda(r.valor))}</div><div class="sub">${esc([ nomeProj(r.projeto_id), clienteSeFalta(r.projeto_id) ].filter(Boolean).join(" · "))}</div></div><div class="quando atrasado">${esc(P.quando(r.vencimento).txt)}${r.programado_para ? `<br><small>prometido ${esc(P.dataBR(r.programado_para))}</small>` : ""}</div></li>`).join("")}</ul>` : P.vazio("Nada vencido.")}</div>`;
   }
   function aReceber() {
     const hoje = P.hojeISO();
@@ -41,7 +44,7 @@
       <span class="espaco"></span><strong>Total: ${esc(P.moeda(soma(lista, (r) => r.situacao === "recebido" ? (r.valor_recebido ?? r.valor) : r.valor)))}</strong>
       ${gerir ? `<button type="button" class="botao-principal" data-a="novaParcela">+ Parcela</button>` : ""}</div>
       <div class="cartao"><div class="tabela-rol"><table class="tabela"><thead><tr><th>Processo / cliente</th><th>Descrição</th><th>Vencimento</th><th>Valor</th><th>Situação</th><th></th></tr></thead><tbody>
-      ${lista.map((r) => `<tr><td><a href="#" data-a="proc" data-id="${r.projeto_id}">${esc(nomeProj(r.projeto_id))}</a><br><small>${esc(P.clienteDe(P.porId("projetos", r.projeto_id))?.nome || "")}</small></td>
+      ${lista.map((r) => `<tr><td><a href="#" data-a="proc" data-id="${r.projeto_id}">${esc(nomeProj(r.projeto_id))}</a>${clienteSeFalta(r.projeto_id) ? `<br><small>${esc(clienteSeFalta(r.projeto_id))}</small>` : ""}</td>
         <td>${esc(r.descricao)}</td><td class="${r.situacao === "aberto" && r.vencimento && r.vencimento < P.hojeISO() ? "txt-alerta" : ""}">${esc(P.dataBR(r.vencimento))}</td><td>${esc(P.moeda(r.valor))}</td>
         <td>${r.situacao === "recebido" ? `Recebido ${esc(P.dataBR(r.recebido_em))}${r.forma || r.pagamento_info ? `<br><small>${esc([ P.nomeForma ? P.nomeForma(r.forma) : r.forma, window.SKLPagamento && r.pagamento_info ? window.SKLPagamento.resumo(r.pagamento_info) : "" ].filter(Boolean).join(" · "))}</small>` : ""}` : esc(r.situacao === "aberto" ? "A receber" : "Cancelado")}</td>
         <td>${gerir ? `${r.situacao === "aberto" ? `<button type="button" class="botao pequeno" data-a="baixar" data-id="${r.id}">✓ Recebi</button> ` : `<button type="button" class="link-botao" data-a="detPag" data-id="${r.id}">detalhes</button> `}<button type="button" class="link-botao" data-a="editarParcela" data-id="${r.id}">editar</button>` : ""}${P.extRecebivel ? P.extRecebivel(r) : ""}</td></tr>`).join("") || `<tr><td colspan="6">${P.vazio("Nada aqui.")}</td></tr>`}

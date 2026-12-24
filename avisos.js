@@ -45,7 +45,7 @@
           d = new Date(base);
           if (chave === "1d") d.setDate(d.getDate() - 1); else d.setMinutes(d.getMinutes() - (MINUTOS[chave] || 0));
         } else {
-          d = new Date(`${String(base).slice(0, 10)}T${valor.hora || "08:00"}:00`);
+          d = new Date(P.deLocal(`${String(base).slice(0, 10)}T${valor.hora || "08:00"}`));
           const dias = chave === "dia" ? 0 : parseInt(chave, 10) || 0;
           d.setDate(d.getDate() - dias);
         }
@@ -177,7 +177,7 @@
       : sit.inscrito && sit.permissao === "granted" ? "✅ Ligado neste aparelho." : "Desligado neste aparelho.";
     el.innerHTML = `
       <div class="cartao"><h3>📱 Alerta neste aparelho</h3>
-        <p class="ajuda">Cada pendência, compromisso, exigência, etapa ou vencimento tem o campo "Avisar no celular": quem cadastra escolhe quando ser avisado.
+        <p class="ajuda">Cada pendência, compromisso, ${P.segAgri() ? "exigência, " : ""}etapa ou vencimento tem o campo "Avisar no celular": quem cadastra escolhe quando ser avisado.
         Na hora marcada aparece o alerta na tela do aparelho de quem é responsável. Ligue em cada aparelho que você usa (celular, computador).</p>
         <p><strong>${esc(txtAparelho)}</strong></p>
         <div class="acoes">
@@ -189,12 +189,12 @@
       </div>
       <div class="cartao"><h3>✉️ E-mail do dia</h3>
         <p class="ajuda">Todo dia útil às 7h sai um e-mail por <strong>setor</strong>, com o que cada pessoa do setor tem para o dia (pendências, compromissos,
-        exigências, etapas e vencimentos; o setor marcado como Financeiro recebe também as parcelas a receber). Setor com e-mail próprio recebe uma vez
+        ${P.segAgri() ? "exigências, " : ""}etapas e vencimentos; o setor marcado como Financeiro recebe também as parcelas a receber). Setor com e-mail próprio recebe uma vez
         nesse endereço; sem e-mail, cada pessoa do setor recebe o resumo do setor.</p>
         ${indivLiberado ? `<label class="check"><input type="checkbox" id="avIndiv" ${pref.resumo_individual ? "checked" : ""}> Quero receber também o meu resumo individual</label>`
           : `<p class="sub">Resumo individual por pessoa: opcional (fale com a SKL).</p>`}
         ${pode ? `<p class="${emailLigado ? "" : "aviso"}">${emailLigado ? "✅ Envio de e-mail ligado." : "O envio de e-mail ainda não foi ligado pela SKL. A prévia abaixo já mostra o que sairá."}</p>
-          <div class="linha"><input type="email" id="avRespEmail" placeholder="E-mail para respostas (ex.: contato@seuescritorio.com.br)" value="${esc(E.config?.email_contato || "")}">
+          <div class="linha"><input type="email" id="avRespEmail" placeholder="E-mail para respostas (ex.: contato@suaempresa.com.br)" value="${esc(E.config?.email_contato || "")}">
             <button type="button" class="botao" data-c="salvarResp">Salvar</button></div>
           <div class="acoes"><button type="button" class="botao" data-c="previa">Ver o resumo de hoje (${(previa?.envios || []).length})</button>
             ${emailLigado ? `<button type="button" class="botao" data-c="teste">Enviar o resumo de hoje para um e-mail de teste</button>` : ""}</div>
@@ -205,7 +205,7 @@
           return `<li class="${s.ativo ? "" : "feito"}"><div><div class="titulo">${esc(s.nome)} ${s.financeiro ? P.selo("Financeiro") : ""}</div>
             <div class="sub">${esc(ms.join(", ") || "sem pessoas")}</div><div class="sub">${s.email ? "E-mail do setor: " + esc(s.email) : "Sem e-mail próprio: cada pessoa recebe o resumo do setor"}</div></div>
             <div class="quando">${pode ? `<button type="button" class="link-botao" data-c="editarSetor" data-id="${s.id}">editar</button>` : ""}</div></li>`; }).join("")}</ul>`
-          : P.vazio("Nenhum setor. Crie os setores (ex.: Geo, Ambiental, Financeiro) para o e-mail do dia sair.")}
+          : P.vazio(`Nenhum setor. Crie os setores (${P.ex("setor").replace("Ex.", "ex.")}) para o e-mail do dia sair.`)}
       </div>`;
 
     el.querySelector("#avPadrao").onchange = async (e) => { await salvarPref({ celular_padrao: e.target.checked }); };
@@ -239,7 +239,7 @@
         if (c === "novoSetor" || c === "editarSetor") {
           const s = setores.find((x) => x.id === b.dataset.id);
           const r = await P.form({ titulo: s ? `Setor ${s.nome}` : "Novo setor", campos: [
-            { id: "nome", rotulo: "Nome do setor", obrig: true, placeholder: "Ex.: Geo, Ambiental, Financeiro" },
+            { id: "nome", rotulo: "Nome do setor", obrig: true, placeholder: P.ex("setor") },
             { id: "email", rotulo: "E-mail do setor (opcional)", tipo: "email", ajuda: "Se tiver (ex.: geo@escritorio.com.br), o resumo vai uma vez só para ele." },
             { id: "financeiro", rotulo: "Financeiro", tipo: "checkbox", texto: "Recebe também as parcelas a receber do escritório" },
             { id: "ativo", rotulo: "Situação", tipo: "checkbox", texto: "Setor ativo (recebe o e-mail do dia)" },

@@ -9,8 +9,38 @@
   function camadas(L, mapa) {
     const sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Esri" });
     const ruas = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" });
+    acompanhar(L, mapa, { "Satélite": sat, "Ruas": ruas });
     sat.addTo(mapa);
     L.control.layers({ "Satélite": sat, "Ruas": ruas }, null, { position: "topright" }).addTo(mapa);
+  }
+  // Mostra o estado do fundo do mapa: carregando → (some quando pronto) → falhou, com "Tentar de novo" e a outra camada.
+  // Os marcadores e o perímetro não dependem disso: continuam no lugar com ou sem a imagem.
+  const ESPERA = 15000; // sem nenhuma imagem depois disso, trata como falha (rede muito lenta ou bloqueada)
+  function acompanhar(L, mapa, bases) {
+    const aviso = L.control({ position: "topright" }); let caixa = null; let ativa = null; let ok = 0, falhas = 0, relogio = null;
+    aviso.onAdd = () => { caixa = L.DomUtil.create("div", "mapa-aviso"); caixa.setAttribute("role", "status"); L.DomEvent.disableClickPropagation(caixa); return caixa; };
+    aviso.addTo(mapa);
+    const nomeDe = (c) => Object.keys(bases).find((n) => bases[n] === c); const outra = () => Object.keys(bases).find((n) => bases[n] !== ativa);
+    const mostrar = (estado) => {
+      if (!caixa) return; caixa.hidden = estado === "pronto"; caixa.className = "mapa-aviso " + estado;
+      if (estado === "carregando") caixa.textContent = `Carregando o mapa (${nomeDe(ativa)})…`;
+      else if (estado !== "pronto") caixa.innerHTML = `<span>${estado === "parcial" ? "Parte da imagem do mapa não carregou." : `A imagem de ${esc(nomeDe(ativa))} não carregou. Os pontos continuam certos.`}</span>
+        <button type="button" class="botao pequeno" data-m="de-novo">Tentar de novo</button><button type="button" class="botao pequeno" data-m="outra">Usar ${esc(outra())}</button>`;
+    };
+    const comecar = () => { ok = 0; falhas = 0; mostrar("carregando"); clearTimeout(relogio); relogio = setTimeout(() => { if (!ok) mostrar("falhou"); }, ESPERA); };
+    const terminar = () => { clearTimeout(relogio); mostrar(!falhas ? "pronto" : ok ? "parcial" : "falhou"); };
+    for (const c of Object.values(bases)) {
+      c.on("loading", () => { ativa = c; comecar(); });
+      c.on("tileload", () => { ok++; if (caixa?.classList.contains("falhou")) mostrar("carregando"); });
+      c.on("tileerror", () => { falhas++; });
+      c.on("load", () => { if (ativa === c) terminar(); });
+    }
+    caixa.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-m]"); if (!b || !ativa) return;
+      if (b.dataset.m === "de-novo") { comecar(); ativa.redraw(); return; }
+      const nova = bases[outra()]; mapa.removeLayer(ativa); nova.addTo(mapa);
+    });
+    mapa.on("unload", () => { clearTimeout(relogio); caixa = null; });
   }
   const pontoDe = (i) => {
     if (i.latitude != null && i.longitude != null) return { lat: Number(i.latitude), lng: Number(i.longitude) };
@@ -115,7 +145,7 @@
       <div id="mapaGeral" class="mapa-geral"></div>
       <p class="legenda-mapa"><span class="ponto ativo"></span>Processo em andamento <span class="ponto concluido"></span>Só processos concluídos <span class="ponto outro"></span>Sem processo</p>`;
     el.querySelector("#mapaFiltro").onchange = (e) => { filtro = e.target.value; render(el); };
-    if (!window.L) return;
+    if (!window.L) { el.querySelector("#mapaGeral").innerHTML = P.vazio("O mapa não abriu neste aparelho. Recarregue a página."); return; }
     if (mapaGeral) { mapaGeral.remove(); mapaGeral = null; }
     const L = window.L; mapaGeral = L.map(el.querySelector("#mapaGeral")); camadas(L, mapaGeral);
     const grupo = L.featureGroup(); // entra no mapa só depois de o mapa ter posição
@@ -131,7 +161,7 @@
     if (lista.length) mapaGeral.fitBounds(grupo.getBounds(), { padding: [ 30, 30 ], maxZoom: 15 });
     else { const c = centroPadrao(); mapaGeral.setView([ c.lat, c.lng ], 8); }
     grupo.addTo(mapaGeral);
-    setTimeout(() => mapaGeral && mapaGeral.invalidateSize(), 80);
+    const este = mapaGeral; for (const ms of [ 80, 600 ]) setTimeout(() => mapaGeral === este && este.invalidateSize(), ms);
     el.onclick = (e) => { const a = e.target.closest("[data-imovel-mapa]"); if (a) { e.preventDefault(); P.abrirImovel(a.dataset.imovelMapa); } };
   }
   P.pagina("mapa", { titulo: "Mapa", render });

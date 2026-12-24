@@ -49,11 +49,12 @@
     if (data) { P.aplicarMarca(data); gravarLocal(CHAVE, JSON.stringify(data)); }
   })().catch(() => {});
 
-  document.addEventListener("skl-proc-entrou", () => {
-    const E = P.estado.escritorio; const m = E?.config?.marca || null;
-    P.aplicarMarca(m, E?.nome);
-    const sub = $("nomeEscritorio"); if (sub) sub.textContent = "Gestão de processos";
-    gravarLocal(CHAVE, JSON.stringify({ ...(m || {}), nome: m?.nome || E?.nome }));
-  });
+  // chamado pelo app.js ao começar a abrir a empresa (antes de qualquer dado) e antes de recarregar para outro ramo
+  P.guardarMarca = (E) => { const m = E?.config?.marca || null; gravarLocal(CHAVE, JSON.stringify({ ...(m || {}), nome: m?.nome || E?.nome })); };
+  P.prepararMarca = (E) => {
+    P.aplicarMarca(E?.config?.marca || null, E?.nome);
+    const sub = $("nomeEscritorio"); if (sub) sub.textContent = P.SEGMENTOS?.[P.segmentoDe?.(E)]?.sub || "Gestão de processos";
+    P.guardarMarca(E);
+  };
 
 })();

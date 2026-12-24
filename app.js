@@ -3,7 +3,7 @@
 // configuracoes.js, tutoriais.js, busca.js) e se registra com P.pagina(...).
 (() => {
   "use strict";
-  const APP_VERSION = "1.8.1";
+  const APP_VERSION = "1.8.2";
   const CFG = window.SKL_PROC_CONFIG;
   const NO_PC = !!window.sklDesktop;
   const LINK = CFG.link || "";
@@ -68,11 +68,24 @@
     const t = $("toast"); t.textContent = msg; t.hidden = false;
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, ms);
   };
-  P.hojeISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  // O dia ("hoje", atraso, vencimento) é o da empresa, não o do aparelho: config.fuso no banco, senão Cuiabá.
+  // mesmo texto (sem ligar para maiúscula, acento e espaço): evita repetir título e nome do cliente na mesma linha
+  const chaveTxt = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  P.iguais = (a, b) => !!chaveTxt(a) && chaveTxt(a) === chaveTxt(b);
+  P.fuso = () => P.estado.escritorio?.config?.fuso || "America/Cuiaba";
+  P.diaDe = (ts) => { // dia civil (AAAA-MM-DD) de um horário gravado; data sem horário volta como está
+    if (typeof ts === "string" && /^\d{4}-\d{2}-\d{2}$/.test(ts)) return ts;
+    try { return new Date(ts).toLocaleDateString("sv-SE", { timeZone: P.fuso() }); } catch { return new Date(ts).toLocaleDateString("sv-SE", { timeZone: "America/Cuiaba" }); }
+  };
+  P.hojeISO = () => P.diaDe(new Date());
   P.somarDias = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
-  P.dataBR = (iso) => { if (!iso) return ""; const [ a, m, d ] = String(iso).slice(0, 10).split("-"); return `${d}/${m}/${a}`; };
-  P.dataHoraBR = (ts) => { if (!ts) return ""; const d = new Date(ts); return d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
-  P.diasAte = (iso) => Math.round((new Date(String(iso).slice(0, 10) + "T12:00:00") - new Date(P.hojeISO() + "T12:00:00")) / 86400000);
+  // data e hora digitadas/mostradas são sempre as da empresa, mesmo num aparelho com outro fuso
+  P.paraLocal = (ts) => new Date(ts).toLocaleString("sv-SE", { timeZone: P.fuso() }).slice(0, 16).replace(" ", "T"); // "AAAA-MM-DDTHH:MM"
+  P.deLocal = (txt) => { const u = Date.parse(txt.slice(0, 16) + ":00Z"); return new Date(2 * u - Date.parse(P.paraLocal(u) + ":00Z")).toISOString(); };
+  P.horaBR = (ts) => P.paraLocal(ts).slice(11);
+  P.dataBR = (iso) => { if (!iso) return ""; const [ a, m, d ] = (String(iso).length > 10 ? P.diaDe(iso) : String(iso)).split("-"); return `${d}/${m}/${a}`; };
+  P.dataHoraBR = (ts) => (ts ? P.dataBR(P.diaDe(ts)) + " " + P.horaBR(ts) : "");
+  P.diasAte = (iso) => Math.round((new Date((String(iso).length > 10 ? P.diaDe(iso) : iso) + "T12:00:00") - new Date(P.hojeISO() + "T12:00:00")) / 86400000);
   P.quando = (iso) => {
     if (!iso) return { txt: "sem data", atrasado: true };
     const dias = P.diasAte(iso);
@@ -89,7 +102,8 @@
   P.nomeUsuario = (uid) => (uid && P.estado.equipe.find((u) => u.usuario_id === uid)?.nome) || (uid ? "—" : "");
   P.pode = (chave) => !!P.estado.perm?.[chave];
   // função do escritório ligada? (chave ausente = ligada; o escritório desliga em Configurações → Funções)
-  P.funcao = (chave) => (P.estado.escritorio?.funcoes || {})[chave] !== false;
+  // e a função precisa existir no ramo da empresa (segmentos.js; o banco confere a mesma regra em proc_funcao)
+  P.funcao = (chave) => (P.funcaoDoRamo ? P.funcaoDoRamo(chave) : true) && (P.estado.escritorio?.funcoes || {})[chave] !== false;
   P.zap = (numero) => { const n = String(numero || "").replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, ""); return n.length >= 10 ? "55" + n : ""; };
   P.abrirWhatsApp = (numero, texto) => {
     const url = `https://wa.me/${P.zap(numero)}?text=${encodeURIComponent(texto || "")}`;
@@ -159,6 +173,7 @@
   // tabela com coluna que o programa não pode ler (o token do link): pede só as liberadas
   const COLUNAS = { orcamento_links: "id,escritorio_id,orcamento_id,created_at,revogado_em,acessos,visto_em,ultimo_acesso_em,resposta,respondido_em,respondente_nome,mensagem,conteudo_hash" };
   const usaTabela = (n) => (n.startsWith("acad_") ? !!P.segAcademia?.() : n.startsWith("equipamento") ? !!P.segRefrig?.() : n.startsWith("i3d_") ? !!P.segI3D?.() : true);
+  let abertura = 0; // muda a cada troca de empresa: resposta atrasada da anterior é ignorada
   const FINANCEIRAS = new Set([ "contas", "notas", "recebiveis" ]);
   async function lerTabela(nome) {
     if (FINANCEIRAS.has(nome) && !P.pode("ver_financeiro")) return [];
@@ -174,8 +189,10 @@
     return todos;
   }
   P.carregar = async (nomes) => {
+    const vez = abertura;
     const lista = (nomes || Object.keys(TABELAS)).filter(usaTabela);
     const res = await Promise.all(lista.map(lerTabela));
+    if (vez !== abertura) return; // a empresa mudou enquanto a resposta vinha: não mistura os dados
     lista.forEach((n, i) => { P.dados[n] = res[i]; });
     indexar();
   };
@@ -262,7 +279,7 @@
       } else if (c.tipo === "checkbox") entrada = `<span class="check"><input type="checkbox" name="${c.id}" ${v ? "checked" : ""}> ${esc(c.texto || "")}</span>`;
       else if (c.tipo === "foto") entrada = P.campoFotoHtml(c.id, v);
       else if (c.tipo === "datetime") {
-        let vv = ""; if (v) { const dt = new Date(v); dt.setMinutes(dt.getMinutes() - dt.getTimezoneOffset()); vv = dt.toISOString().slice(0, 16); }
+        let vv = ""; if (v) vv = P.paraLocal(v);
         entrada = `<input type="datetime-local" name="${c.id}" value="${vv}" ${req}>`;
       } else entrada = `<input type="${c.tipo === "number" ? "number" : c.tipo || "text"}" ${c.tipo === "number" ? `step="${c.passo || "any"}"` : ""} name="${c.id}" value="${esc(c.tipo === "date" ? String(v).slice(0, 10) : v)}" ${req} ${c.placeholder ? `placeholder="${esc(c.placeholder)}"` : ""}>`;
       const tag = c.tipo === "avisos" || c.tipo === "checks" || c.tipo === "foto" ? "div" : "label";
@@ -317,7 +334,7 @@
         }
         if (c.tipo === "checkbox") out[c.id] = el.checked;
         else if (c.tipo === "number") out[c.id] = el.value === "" ? null : Number(el.value);
-        else if (c.tipo === "datetime") out[c.id] = el.value ? new Date(el.value).toISOString() : null;
+        else if (c.tipo === "datetime") out[c.id] = el.value ? P.deLocal(el.value) : null;
         else out[c.id] = el.value.trim() === "" ? null : el.value.trim();
       }
       const bt = d.querySelector('[data-f="salvar"]'); bt.disabled = true; erro.hidden = true;
@@ -398,6 +415,7 @@
     aparelhos: [ "Aparelhos", "agenda", "__academia" ], planos: [ "Planos", "financeiro", "__academia" ], loja: [ "Loja e estoque", "financeiro", "__academia:acad_loja" ] };
   P.pagina = (nome, def) => { P.paginas[nome] = def; };
   function montarMenu() {
+    P.$("buscaBotao").textContent = `Buscar ${P.ex("busca").replace(/^./, (l) => l.toLowerCase())}`;
     const itens = [];
     for (const it of MENU) {
       itens.push(it);
@@ -410,6 +428,7 @@
   P.remontarMenu = () => { montarMenu(); P.ir(P.estado.pagina, P.estado.param, { historico: false }); };
   $("menu").addEventListener("click", (e) => { const p = e.target.closest("[data-pagina]")?.dataset.pagina; if (p) P.ir(p); });
   P.ir = (pagina, param = null, { historico = true } = {}) => {
+    if (P.estado.carregando) { P.estado.irDepois = [ pagina, param ]; return; } // ainda abrindo: vai para lá quando terminar
     if (!P.paginas[pagina] || !$("page-" + pagina)) pagina = "hoje";
     P.estado.pagina = pagina; P.estado.param = param;
     for (const b of $("menu").querySelectorAll("[data-pagina]")) b.classList.toggle("ativo", b.dataset.pagina === pagina);
@@ -420,6 +439,7 @@
     window.scrollTo(0, 0);
   };
   P.redesenhar = () => {
+    if (P.estado.carregando) return;
     const pg = P.estado.pagina; const def = P.paginas[pg]; const el = $("page-" + pg);
     if (!def || !el) return;
     try { const r = def.render(el, P.estado.param); if (r?.catch) r.catch((e) => { el.innerHTML = P.vazio("Erro: " + P.msgErro(e)); }); }
@@ -516,10 +536,18 @@
     await entrar();
   });
 
-  async function sair() {
+  // solta tudo da empresa aberta (dados, tela, tempo real) antes de abrir outra ou sair
+  function fecharEmpresa() {
+    abertura++; clearTimeout(timerRt); pendenteRt = false;
     if (canal) { sb.removeChannel(canal); canal = null; }
+    document.querySelectorAll("dialog[open]").forEach((d) => { d.close(); d.remove(); });
+    P.dados = {}; indexar(); P.estado.perm = {}; P.estado.equipe = []; P.estado.param = null; P.estado.pagina = "hoje"; P.estado.irDepois = null; P.estado.carregando = false;
+    $("menu").innerHTML = ""; $("paginas").innerHTML = ""; $("nomeUsuario").textContent = ""; $("sinoConta").hidden = true;
+  }
+  async function sair() {
+    fecharEmpresa();
     await sb.auth.signOut({ scope: "local" }).catch(() => {});
-    P.estado.usuario = null; P.estado.escritorio = null; P.dados = {};
+    P.estado.usuario = null; P.estado.escritorio = null;
     try { sessionStorage.removeItem("skl_proc_vitrine_aberto"); } catch { /* */ }
     document.dispatchEvent(new CustomEvent("skl-proc-saiu"));
     mostrar("loginView");
@@ -528,7 +556,8 @@
   document.addEventListener("click", (e) => {
     const a = e.target.closest("[data-acao]")?.dataset.acao;
     if (a === "sair") sair();
-    if (a === "trocar") { gravarLocal("skl_proc_escritorio", ""); try { sessionStorage.removeItem("skl_proc_vitrine_aberto"); } catch { /* */ } mostrarEscolha(); }
+    if (a === "reabrir" && P.estado.escritorio) abrirEscritorio(P.estado.escritorio);
+    if (a === "trocar") { fecharEmpresa(); gravarLocal("skl_proc_escritorio", ""); try { sessionStorage.removeItem("skl_proc_vitrine_aberto"); } catch { /* */ } mostrarEscolha(); }
   });
 
   async function entrar() {
@@ -570,27 +599,44 @@
     if (x) abrirEscritorio(x);
   });
   P.recarregarEquipe = async () => {
-    const { data } = await sb.rpc("proc_equipe", { p_escritorio: P.estado.escritorio.id });
+    const vez = abertura;
+    const { data, error } = await sb.rpc("proc_equipe", { p_escritorio: P.estado.escritorio.id });
+    if (vez !== abertura) return;
+    if (error) throw error;
     P.estado.equipe = data || [];
   };
   async function abrirEscritorio(x) {
     if (P.aplicarSegmento && P.aplicarSegmento(x) === false) return; // troca de segmento: a página recarrega
-    P.estado.escritorio = x;
+    // nome, cores, menu, dados e permissões mudam juntos: o menu só aparece com tudo carregado
+    fecharEmpresa(); const vez = abertura;
+    P.estado.escritorio = x; P.estado.carregando = true;
+    P.prepararMarca?.(x);
     gravarLocal("skl_proc_escritorio", x.id);
     try { sessionStorage.setItem("skl_proc_vitrine_aberto", x.id); } catch { /* */ }
-    $("nomeEscritorio").textContent = x.nome;
+    $("tituloPagina").textContent = "Abrindo…";
     $("botaoTrocar").hidden = P.estado.escritorios.length < 2;
     $("paginas").innerHTML = P.vazio("Carregando…");
     mostrar("appView");
-    const { data: perm } = await sb.rpc("proc_minhas_permissoes", { p_escritorio: x.id });
-    P.estado.perm = perm || {};
-    await P.recarregarEquipe();
+    try {
+      const { data: perm, error } = await sb.rpc("proc_minhas_permissoes", { p_escritorio: x.id });
+      if (vez !== abertura) return;
+      if (error) throw error;
+      P.estado.perm = perm || {};
+      await P.recarregarEquipe(); if (vez !== abertura) return;
+      await P.carregar(); if (vez !== abertura) return;
+    } catch (e) {
+      if (vez !== abertura) return;
+      $("tituloPagina").textContent = "Não abriu";
+      $("paginas").innerHTML = `${P.vazio("Não carregou os dados: " + P.msgErro(e))}<p class="acoes"><button type="button" class="botao-principal" data-acao="reabrir">Tentar de novo</button></p>`;
+      return;
+    }
     const eu = P.estado.equipe.find((u) => u.usuario_id === P.estado.usuario.id);
     $("nomeUsuario").textContent = `${eu?.nome || P.estado.usuario.email} · ${P.R.papel[P.estado.perm.papel] || ""}`;
     montarMenu();
-    try { await P.carregar(); } catch (e) { $("paginas").innerHTML = P.vazio("Não carregou os dados: " + P.msgErro(e)); return; }
     ligarTempoReal();
-    P.ir("hoje");
+    const [ pg, prm ] = P.estado.irDepois || [ "hoje", null ];
+    P.estado.carregando = false; P.estado.irDepois = null;
+    P.ir(pg, prm);
     document.dispatchEvent(new CustomEvent("skl-proc-entrou"));
     // aberto por um alerta do celular (…/?projeto=<id>): vai direto ao processo
     try {

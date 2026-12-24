@@ -1064,7 +1064,7 @@
         <button type="button" class="botao" data-a="turmas">${mostrarTurmas ? "Ver a semana" : "⚙️ Turmas e horários"}</button>
         ${podeEditar() ? `<button type="button" class="botao-principal" data-a="novaTurma">+ Nova turma</button>` : ""}</div>
       ${mostrarTurmas ? `<div class="ac-cartao tabela-rol"><table class="tabela"><thead><tr><th>Turma</th><th>Dias e hora</th><th>Professor</th><th>Vagas</th><th>Sala</th><th></th></tr></thead><tbody>
-          ${turmas.map((t) => `<tr class="${t.ativo ? "" : "inativo"}"><td><span class="ac-chip" data-cor="${esc(t.cor || "#EEF0F3")}">&nbsp;</span> <strong>${esc(t.nome)}</strong><br><small class="ac-sub">${esc((t.modalidade_id && P.porId("acad_modalidades", t.modalidade_id)?.nome) || t.modalidade || "")}${t.lugares ? ` · ${t.lugares} lugares` : ""}</small></td>
+          ${turmas.map((t) => `<tr class="${t.ativo ? "" : "inativo"}"><td><span class="ac-chip" data-cor="${esc(t.cor || "#EEF0F3")}">&nbsp;</span> <strong>${esc(t.nome)}</strong><br><small class="ac-sub">${esc((t.modalidade_id && P.porId("acad_modalidades", t.modalidade_id)?.nome) || t.modalidade || "")}${t.lugares ? ` · ${t.lugares} lugares` : ""}</small>${conflitosTurma(t).map((c) => `<br><small class="${t.conflito_motivo || c.o.conflito_motivo ? "ac-sub" : "txt-alerta"}">⚠ ${esc(textoConflito(c))}${t.conflito_motivo ? ` — de propósito: ${esc(t.conflito_motivo)}` : c.o.conflito_motivo ? " — aceito na outra turma" : ""}</small>`).join("")}</td>
             <td>${esc((t.dias || []).map((x) => DIAS[x]).join(", "))} · ${esc(hora(t.hora))} (${t.duracao_min} min)</td><td>${esc(P.nomeUsuario(t.professor_id))}</td><td>${t.vagas}</td><td>${esc(t.sala || "")}</td>
             <td>${podeEditar() ? `<button type="button" class="link-botao" data-a="editarTurma" data-id="${t.id}">editar</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="6">Nenhuma turma.</td></tr>`}
         </tbody></table></div>`
@@ -1073,6 +1073,7 @@
             ${ts.map((t) => { const rs = reservasDa(t.id, d); const o = ocupadas(rs); const esp = rs.filter((r) => r.situacao === "espera").length; const pres = rs.filter((r) => r.situacao === "presente").length;
               return `<button type="button" class="ac-aula" data-aula="${t.id}" data-dia="${d}" data-borda="${esc(t.cor || "#999")}"><strong>${esc(hora(t.hora))} ${esc(t.nome)}</strong>
                 <small>${esc(P.nomeUsuario(t.professor_id))}${t.sala ? " · " + esc(t.sala) : ""}</small>
+                ${conflitosTurma(t).length && !t.conflito_motivo && !conflitosTurma(t).every((c) => c.o.conflito_motivo) ? `<small class="txt-alerta">⚠ conflito de horário</small>` : ""}
                 <small>${o}/${t.vagas} vagas${esp ? ` · ${esp} na espera` : ""}${d < hoje() ? ` · ${pres} presente${pres === 1 ? "" : "s"}` : ""}</small>
                 <div class="ac-ocup ${o >= t.vagas ? "cheia" : ""}"><i data-largura="${Math.min(100, Math.round(o / t.vagas * 100))}"></i></div></button>`; }).join("") || `<span class="ac-sub">sem aulas</span>`}</div>`; }).join("")}</div>`}
     </div>`;
@@ -1089,6 +1090,17 @@
       paginaAulas(el);
     };
   }
+  // turmas ativas que se cruzam com esta: mesmo professor ou mesma sala, no mesmo dia da semana. Terminar às 20h e outra começar
+  // às 20h não é conflito. O banco confere a mesma regra ao gravar (_proc_acad_turma_conflito).
+  const minutos = (h) => { const [ a, b ] = hora(h).split(":").map(Number); return a * 60 + (b || 0); };
+  const salaIgual = (a, b) => !!String(a || "").trim() && String(a).trim().toLowerCase() === String(b || "").trim().toLowerCase();
+  function conflitosTurma(v) {
+    if (v.ativo === false || !v.hora) return [];
+    const ini = minutos(v.hora), fim = ini + Number(v.duracao_min || 50); const dias = (v.dias || []).map(Number);
+    return D("acad_turmas").filter((o) => o.ativo && o.id !== v.id && (o.dias || []).some((x) => dias.includes(x)) && minutos(o.hora) < fim && ini < minutos(o.hora) + o.duracao_min)
+      .map((o) => ({ o, prof: !!v.professor_id && o.professor_id === v.professor_id, sala: salaIgual(v.sala, o.sala) })).filter((x) => x.prof || x.sala);
+  }
+  const textoConflito = ({ o, prof, sala }) => `${prof && sala ? "mesmo professor e mesma sala" : prof ? "mesmo professor" : "mesma sala"} de “${o.nome}” (${(o.dias || []).map((x) => DIAS[x]).join(", ")} às ${hora(o.hora)}, ${o.duracao_min} min)`;
   async function formTurma(t) {
     await P.form({
       titulo: t ? "Editar turma" : "Nova turma", campos: [
@@ -1104,6 +1116,8 @@
         { id: "sala", rotulo: "Sala" },
         { id: "cor", rotulo: "Cor na agenda", tipo: "color" },
         { id: "descricao", rotulo: "Descrição (aparece no app do aluno)", tipo: "textarea" },
+        { id: "conflito_motivo", rotulo: "Motivo para manter dois horários ao mesmo tempo", largura: "inteira", placeholder: "Ex.: aula compartilhada; a outra turma fica com o professor substituto",
+          ajuda: "Só preencha se o sistema avisar que o professor ou a sala já está ocupado e isso for de propósito." },
         { id: "ativo", rotulo: "Situação", tipo: "checkbox", texto: "Turma ativa" },
       ],
       valores: t ? { ...t, hora: hora(t.hora) } : { duracao_min: 50, vagas: 12, cor: "#2563EB", ativo: true, dias: [ 1, 3, 5 ] },
@@ -1112,6 +1126,10 @@
         const mod = v.modalidade_id ? P.porId("acad_modalidades", v.modalidade_id) : null;
         const lugares = v.lugares ? Math.round(Number(v.lugares)) : null;
         if (lugares && lugares < Number(v.vagas || 0)) throw new Error("Com lugares numerados, as vagas não podem passar do número de bikes/lugares.");
+        const choques = conflitosTurma({ ...v, dias, id: t?.id });
+        if (v.conflito_motivo && v.conflito_motivo.length < 3) throw new Error("Escreva o motivo com um pouco mais de detalhe.");
+        if (choques.length && !v.conflito_motivo) throw new Error(`Conflito de horário: ${choques.map(textoConflito).join("; ")}. Mude o horário, o professor ou a sala. Se for de propósito, escreva o motivo no campo “Motivo para manter dois horários ao mesmo tempo”.`);
+        if (!choques.length) v.conflito_motivo = null;
         return P.salvar("acad_turmas", { ...v, dias, lugares, modalidade: mod ? mod.nome : (t?.modalidade_id ? null : t?.modalidade ?? null), id: t?.id, version: t?.version });
       },
       aoExcluir: t ? () => P.excluir("acad_turmas", t.id, [ "acad_turmas", "acad_reservas" ]) : null,

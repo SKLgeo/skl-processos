@@ -226,6 +226,7 @@ details summary { cursor: pointer; color: var(--mata); font-weight: 600; margin-
 /* orçamentos */
 dialog.orc-dialog { width: min(900px, 97vw); }
 .orc-linha:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.6fr) 130px 30px; gap: 6px; margin: 6px 0; align-items: center; }
+.orc-linha.sem-modelo [data-c=descricao] { grid-column: span 2; }
 .orc-linha.parc:not([hidden]) { grid-template-columns: minmax(0, 2fr) 130px 150px 30px; }
 .orc-linha .x, .x { border: 0; background: none; color: var(--terra); font-size: 20px; cursor: pointer; line-height: 1; }
 .orc-total { text-align: right; margin: 6px 0 0; font-size: 15px; }
@@ -241,6 +242,8 @@ dialog.orc-dialog { width: min(900px, 97vw); }
 .legenda-mapa { font-size: 13px; color: var(--texto-suave); margin: 8px 0 0; }
 .legenda-mapa .ponto { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin: 0 4px 0 10px; vertical-align: -1px; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
 .ponto.ativo { background: #D9A21B; } .ponto.concluido { background: #2F7D32; } .ponto.outro { background: #8A8F82; }
+.mapa-aviso:not([hidden]) { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; max-width: 300px; padding: 8px 12px; border-radius: 8px; background: rgba(255,255,255,.95); color: #222; font-size: 13px; box-shadow: 0 1px 6px rgba(0,0,0,.3); }
+.mapa-aviso.falhou, .mapa-aviso.parcial { border-left: 4px solid var(--terra); }
 .popup-procs { margin: 6px 0 0; padding-left: 16px; font-size: 12.5px; }
 .leaflet-container { font-family: var(--fonte); }
 
@@ -252,7 +255,7 @@ dialog.orc-dialog { width: min(900px, 97vw); }
 .ind-tabela td, .ind-tabela th { vertical-align: middle; }
 .ind-tabela small { color: var(--texto-suave); white-space: nowrap; }
 .ind-tabela td { min-width: 60px; }
-.ind-linha:not([hidden]) { display: grid; grid-template-columns: minmax(140px, 240px) minmax(0, 1fr); gap: 10px; align-items: center; padding: 5px 0; }
+.ind-linha:not([hidden]) { display: grid; grid-template-columns: minmax(0, 2fr) minmax(130px, 3fr); gap: 10px; align-items: center; padding: 5px 0; }
 
 /* importar planilha */
 .imp-mapa:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 14px; }

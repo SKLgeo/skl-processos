@@ -9,7 +9,7 @@
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const dataBR = (iso) => { if (!iso) return ""; const [ a, m, d ] = String(iso).slice(0, 10).split("-"); return `${d}/${m}/${a}`; };
   const moeda = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-  const hoje = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  const hoje = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Cuiaba" }); // dia da empresa (o mesmo do banco), não o do aparelho
   const diasAte = (iso) => Math.round((new Date(String(iso).slice(0, 10) + "T12:00:00") - new Date(hoje() + "T12:00:00")) / 86400000);
   const SIT_PROJ = { ativo: "Em andamento", pausado: "Pausado", concluido: "Concluído" };
   const SIT_SERV = { nao_iniciado: "Ainda não iniciado", em_andamento: "Em andamento", aguardando: "Aguardando", concluido: "Concluído" };

@@ -6,7 +6,7 @@
   // ======================= IMÓVEIS =======================
   const camposImovel = () => [
     { id: "tipo", rotulo: "Tipo", tipo: "select", opcoes: [ [ "rural", "Rural" ], [ "urbano", "Urbano" ] ], vazio: false },
-    { id: "denominacao", rotulo: "Denominação", obrig: true, placeholder: "Ex.: Fazenda Boa Vista / Lote 12 Qd 04 - Jd. Primavera", largura: "inteira" },
+    { id: "denominacao", rotulo: "Denominação", obrig: true, placeholder: P.ex("local_nome"), largura: "inteira" },
     { id: "municipio", rotulo: "Município" }, { id: "uf", rotulo: "UF", padrao: "MT" }, { id: "comarca", rotulo: "Comarca" },
     { id: "area_valor", rotulo: "Área", tipo: "number", passo: "any" },
     { id: "area_unidade", rotulo: "Unidade", tipo: "select", opcoes: P.opcoes(P.R.unidade), vazio: false },
@@ -174,7 +174,7 @@
       && (!filtroPe.papel || papeisDaPessoa(p.id).includes(filtroPe.papel))).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
     el.innerHTML = `<div class="barra-filtros">
         <input type="search" id="peBusca" placeholder="Nome, apelido, CPF/CNPJ, telefone…" value="${esc(filtroPe.busca)}">
-        <select id="pePapel"><option value="">Todos</option>${[ "Cliente", "Proprietário", "Confrontante", "Prestador" ].map((x) => `<option ${filtroPe.papel === x ? "selected" : ""}>${x}</option>`).join("")}</select>
+        <select id="pePapel"><option value="">Todos</option>${(P.segAgri() ? [ "Cliente", "Proprietário", "Confrontante", "Prestador" ] : [ "Cliente", "Prestador" ]).map((x) => `<option ${filtroPe.papel === x ? "selected" : ""}>${x}</option>`).join("")}</select>
         <span class="espaco"></span>${P.pode("editar_processos") ? `<button type="button" class="botao-principal" id="peNova">+ Nova pessoa</button>` : ""}</div>
       <div class="cartao"><ul class="lista-itens">${lista.map((p) => `<li class="clicavel" data-pessoa="${p.id}"><div><div class="titulo">${esc(p.nome)}${p.apelido ? ` <small>(${esc(p.apelido)})</small>` : ""}</div>
         <div class="sub">${papeisDaPessoa(p.id).map((x) => P.selo(x)).join("")}${esc([ p.documento, p.celular ].filter(Boolean).join(" · "))}</div></div></li>`).join("") || `<li>${P.vazio("Ninguém encontrado.")}</li>`}</ul></div>`;

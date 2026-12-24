@@ -25,7 +25,7 @@
       desc: "Projeto, orçamento por ambiente calculado pela sua tabela de preços, produção, entrega e montagem.",
       processo: [ "pedido", "pedidos" ], calculo: true,
       exemplo: "Ex.: Cozinha e dormitório — Apto 302",
-      tipos: { cozinha: "Cozinha", dormitorio: "Dormitório", banheiro: "Banheiro", sala: "Sala", escritorio_amb: "Escritório", area_servico: "Área de serviço", outro: "Outro" },
+      tipos: { cozinha: "Cozinha", dormitorio: "Dormitório", banheiro: "Banheiro", sala: "Sala", escritorio_amb: "Home office", area_servico: "Área de serviço", outro: "Outro" },
     },
     eventos: {
       titulo: "Decoração e eventos", icone: "🎉", sub: "Gestão de festas e eventos",
@@ -64,25 +64,71 @@
   P.segAgri = () => P.segmentoDe(P.estado.escritorio) === "agrimensura";
   P.segAcademia = () => P.segmentoDe(P.estado.escritorio) === "academia";
 
+  // ---------------- o que existe em cada ramo ----------------
+  // Função fora desta lista vale para todos os ramos. O banco tem a mesma regra (_proc_funcao_do_ramo, usada em proc_funcao):
+  // desligar/ligar em Configurações só vale para o que o ramo tem.
+  const SO_NO_RAMO = { mapa: [ "agrimensura" ], renovacao: [ "agrimensura" ], cerimonial: [ "eventos" ] };
+  const FORA_DO_RAMO = { documentos: [ "academia" ], importar: [ "academia" ], cobrar_whatsapp: [ "academia" ] };
+  P.funcaoDoRamo = (chave) => { const r = P.segmentoDe(P.estado.escritorio);
+    if (chave.startsWith("acad_")) return r === "academia";
+    return (!SO_NO_RAMO[chave] || SO_NO_RAMO[chave].includes(r)) && !FORA_DO_RAMO[chave]?.includes(r); };
+
+  // modelos de etapas do ramo: fora da agrimensura, os de georreferenciamento, CAR, outorga… não aparecem
+  // (os já usados num serviço antigo continuam no histórico: isto só filtra as listas de escolha)
+  P.modelosDoRamo = ({ inativos = false } = {}) => (P.dados.modelos || []).filter((m) => (inativos || m.ativo)
+    && (P.segAgri() || !m.tipo || !(m.tipo in R0.tipoServico) || m.tipo in P.seg().tipos))
+    .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+
+  // exemplos dos campos, por ramo; ramo ou chave sem exemplo próprio cai no texto neutro
+  const EXEMPLOS = {
+    neutro: { busca: "Cliente, telefone, local, código…", titulo: "Ex.: Nome do cliente — serviço contratado", pasta: "2026-031 Nome do cliente", prazo: "Ex.: 15 dias após a aprovação", local: "Ex.: Rua das Flores, 120 — Centro",
+      local_nome: "Ex.: Rua das Flores, 120 — Centro", compromisso: "Ex.: Visita ao cliente, reunião, entrega", parcela: "Ex.: Entrada, Entrega", anotacao: "Ex.: Liguei para o cliente, retorno dia 28.",
+      parcelaMarco: "Ex.: Entrada, Na entrega, Saldo", custa: "Ex.: Material, frete, combustível", setor: "Ex.: Atendimento, Produção, Financeiro", raiz: "Ex.: G:\\Meu Drive\\CLIENTES" },
+    agrimensura: { busca: "Fazenda, proprietário, matrícula, protocolo, CPF…", titulo: "Ex.: Fazenda Boa Vista — Georreferenciamento", pasta: "2026-031 Fazenda Santa Luzia", prazo: "Ex.: 60 dias após os documentos", local: "Ex.: Sítio São José, Juscimeira",
+      local_nome: "Ex.: Fazenda Boa Vista / Lote 12 Qd 04 - Jd. Primavera", compromisso: "Ex.: Campo GNSS, ida ao cartório, reunião com o cliente", parcela: "Ex.: Entrada, Entrega da planta",
+      anotacao: "Ex.: Liguei no cartório, retorno dia 28.", parcelaMarco: "Ex.: Entrada, Entrega da planta, Certificação", custa: "Ex.: Prenotação, ART, taxa do órgão, combustível", setor: "Ex.: Geo, Ambiental, Financeiro", raiz: "Ex.: G:\\Meu Drive\\PROCESSOS" },
+    calhas: { pasta: "2026-031 Residência Jardim Atlântico", prazo: "Ex.: 10 dias após a medição", compromisso: "Ex.: Medição na obra, instalação das calhas", parcela: "Ex.: Entrada, Na instalação" },
+    planejados: { pasta: "2026-031 Apto 302 — Cozinha", prazo: "Ex.: 40 dias após a aprovação do projeto", compromisso: "Ex.: Medição do ambiente, montagem da cozinha", parcela: "Ex.: Entrada, Na entrega, Na montagem" },
+    eventos: { busca: "Evento, cliente, local, telefone…", pasta: "2026-031 Casamento Júlia e Rafael", prazo: "Ex.: Montagem até 4 horas antes do evento", local: "Ex.: Salão Primavera, Centro", compromisso: "Ex.: Visita ao salão, prova de decoração, montagem", parcela: "Ex.: Sinal, Uma semana antes do evento", anotacao: "Ex.: O salão confirmou a entrada às 14h.", custa: "Ex.: Flores, frete, diária da equipe", setor: "Ex.: Cerimonial, Decoração, Financeiro" },
+    refrigeracao: { pasta: "2026-031 Clínica Sorriso Pleno", prazo: "Ex.: 2 dias úteis após a aprovação", compromisso: "Ex.: Limpeza dos aparelhos, visita técnica", parcela: "Ex.: Na conclusão do serviço", custa: "Ex.: Capacitor, fluido, combustível", setor: "Ex.: Técnicos, Atendimento, Financeiro" },
+    impressao3d: { pasta: "2026-031 Chaveiros Escola Girassol", prazo: "Ex.: 5 dias após a aprovação da arte", compromisso: "Ex.: Reunião sobre o modelo, entrega das peças", parcela: "Ex.: Entrada, Na retirada", custa: "Ex.: Filamento, embalagem, frete" },
+    academia: { busca: "Nome do aluno, telefone, CPF…", titulo: "Ex.: Matrícula — Ana Souza", pasta: "2026-031 Ana Souza", compromisso: "Ex.: Aula experimental, avaliação física, reunião da equipe", parcela: "Ex.: Mensalidade de janeiro", anotacao: "Ex.: Aluno avisou que volta na segunda.", parcelaMarco: "Ex.: Mensalidade de janeiro", custa: "Ex.: Produto de limpeza, manutenção de esteira", setor: "Ex.: Professores, Recepção, Financeiro", raiz: "Ex.: G:\\Meu Drive\\ACADEMIA" },
+  };
+  P.ex = (chave) => { const r = P.segmentoDe(P.estado.escritorio);
+    return EXEMPLOS[r]?.[chave] || (chave === "titulo" && SEG[r].exemplo) || EXEMPLOS.neutro[chave] || ""; };
+
   // ---------------- palavras da tela ----------------
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   const ANTES = "(?<![A-Za-zÀ-ÿ])", DEPOIS = "(?![A-Za-zÀ-ÿ])";
   const rx = (t, f = "g") => new RegExp(ANTES + t + DEPOIS, f);
+  // palavra que vira feminina ("processo" → "matrícula", "escritório" → "empresa") leva junto artigo, contração e adjetivo:
+  // "do processo parado" → "da matrícula parada"; "Novo processo" → "Nova matrícula"; "ao processo" → "à matrícula".
+  const PRE = { ao: "à", aos: "às", um: "uma", uns: "umas", num: "numa", nenhum: "nenhuma", algum: "alguma", alguns: "algumas", seu: "sua", seus: "suas", meu: "minha", meus: "minhas", nosso: "nossa", nossos: "nossas",
+    este: "esta", estes: "estas", deste: "desta", destes: "destas", neste: "nesta", nestes: "nestas", esse: "essa", esses: "essas", desse: "dessa", desses: "dessas", nesse: "nessa", nesses: "nessas" };
+  for (const q of [ "o", "do", "no", "pelo", "novo", "outro", "todo", "mesmo", "primeiro", "segundo", "próximo", "último", "quanto", "muito", "pouco", "vário" ]) { PRE[q] = q.slice(0, -1) + "a"; PRE[q + "s"] = q.slice(0, -1) + "as"; }
+  const POS = "nov|parad|ativ|abert|concluíd|arquivad|cancelad|criad|salv|encerrad|atrasad|suspens|vinculad|escolhid|selecionad|antig|encontrad|cadastrad|excluíd|relacionad|contratad";
+  const comCaixa = (de, para) => (de.length > 1 && de === de.toUpperCase() ? para.toUpperCase() : de[0] !== de[0].toLowerCase() ? cap(para) : para);
+  function feminino(base, um, varios) {
+    const pre = Object.keys(PRE).sort((a, b) => b.length - a.length).join("|");
+    return [ new RegExp(`${ANTES}((?:(?:${pre})\\s+)*)(${base}s?)((?:\\s+(?:${POS})os?)?)${DEPOIS}`, "gi"), (m, antes, w, depois) =>
+      antes.replace(/[^\s]+/g, (x) => comCaixa(x, PRE[x.toLowerCase()])) + comCaixa(w, /s$/i.test(w) ? varios : um) + depois.replace(/o(s?)$/, "a$1").replace(/O(S?)$/, "A$1") ];
+  }
+  const FEMININAS = new Set([ "matrícula" ]);
   function regras(s) {
     const [ um, varios ] = s.processo;
     return [
+      ...(FEMININAS.has(um) ? [ feminino("processo", um, varios) ] : []),
+      feminino("escritório", "empresa", "empresas"),
       [ rx("PROCESSOS"), varios.toUpperCase() ], [ rx("PROCESSO"), um.toUpperCase() ],
       [ rx("Processos"), cap(varios) ], [ rx("processos"), varios ], [ rx("Processo"), cap(um) ], [ rx("processo"), um ],
-      [ rx("([Dd])este escritório"), "$1esta empresa" ], [ rx("([Dd])o escritório"), "$1a empresa" ], [ rx("([Nn])o escritório"), "$1a empresa" ],
-      [ rx("([Ee])ste escritório"), "$1sta empresa" ], [ rx("([Ss])eu escritório"), "$1ua empresa" ], [ rx("([Oo]) escritório"), (m, o) => (o === "O" ? "A" : "a") + " empresa" ],
-      [ rx("Escritórios"), "Empresas" ], [ rx("escritórios"), "empresas" ], [ rx("Escritório"), "Empresa" ], [ rx("escritório"), "empresa" ],
       [ rx("Imóveis"), "Locais" ], [ rx("imóveis"), "locais" ], [ rx("Imóvel"), "Local" ], [ rx("imóvel"), "local" ],
-      [ /, matrícula…/g, "…" ], [ /Ex\.: Georreferenciamento e CAR — Fazenda Boa Vista/g, s.exemplo || "" ],
-      [ /Ex\.: Sítio São José, Juscimeira/g, "Ex.: Rua das Flores, 120 — Centro" ],
+      ...(FEMININAS.has(um) ? [] : [ [ /, matrícula…/g, "…" ] ]),
     ];
   }
   let ativas = null;
-  const trocar = (t) => { let r = t; for (const [ a, b ] of ativas) r = r.replace(a, b); return r; };
+  // endereço da internet, e-mail e o nome do produto nunca mudam de palavra
+  const INTACTO = /(https?:\/\/\S+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|[\w-]+(?:\.[\w-]+)*\.(?:com|io|br|net|org)\S*|SKL Processos(?: e Gestão)?)/;
+  const trocar = (t) => t.split(INTACTO).map((x, i) => { if (i % 2) return x; let r = x; for (const [ a, b ] of ativas) r = r.replace(a, b); return r; }).join("");
   const PULAR = new Set([ "SCRIPT", "STYLE", "TEXTAREA" ]);
   function passar(no) {
     if (!ativas || !no) return;
@@ -110,7 +156,7 @@
   const R0 = JSON.parse(JSON.stringify({ tipoServico: P.R.tipoServico, tipoComp: P.R.tipoComp, quemAge: P.R.quemAge, tipoCusta: P.R.tipoCusta, papel: P.R.papel }));
   P.aplicarSegmento = (E) => {
     const chave = P.segmentoDe(E);
-    if (aplicado && aplicado !== chave) { P.gravarLocal("skl_proc_escritorio", E.id); try { sessionStorage.setItem("skl_proc_vitrine_aberto", E.id); } catch { /* */ } location.reload(); return false; }
+    if (aplicado && aplicado !== chave) { P.guardarMarca?.(E); P.gravarLocal("skl_proc_escritorio", E.id); try { sessionStorage.setItem("skl_proc_vitrine_aberto", E.id); } catch { /* */ } location.reload(); return false; }
     aplicado = chave;
     const s = SEG[chave];
     document.body.dataset.segmento = chave;
@@ -141,7 +187,6 @@
       || (P.segAcademia() && [ "processos", "pessoas" ].includes(nome))); // na academia: as matrículas ficam na tela Alunos
 
   document.addEventListener("skl-proc-entrou", () => {
-    const sub = document.getElementById("nomeEscritorio"); if (sub) sub.textContent = P.seg().sub;
     const bt = document.getElementById("botaoTrocar"); if (bt && CFG.vitrine) bt.textContent = "Trocar de sistema";
   });
 

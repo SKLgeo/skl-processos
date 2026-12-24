@@ -6,7 +6,7 @@
 
   P.formCompromisso = async (c, pre = {}) => { const av = await P.avisosIniciais("compromissos", c?.id, "hora"); return P.form({
     titulo: c ? "Editar compromisso" : "Novo compromisso", campos: [
-      { id: "titulo", rotulo: "O que é", obrig: true, largura: "inteira", placeholder: "Ex.: Campo GNSS, ida ao cartório, reunião com o cliente" },
+      { id: "titulo", rotulo: "O que é", obrig: true, largura: "inteira", placeholder: P.ex("compromisso") },
       { id: "tipo", rotulo: "Tipo", tipo: "select", opcoes: P.opcoes(P.R.tipoComp), vazio: false },
       { id: "inicio", rotulo: "Início", tipo: "datetime", obrig: true },
       { id: "fim", rotulo: "Fim", tipo: "datetime" },
@@ -21,10 +21,10 @@
     aoSalvar: async (v) => {
       const { _avisos, ...d } = v;
       const r = await P.salvar("compromissos", { ...d, id: c?.id, version: c?.version, servico_id: c?.servico_id && d.projeto_id === c.projeto_id ? c.servico_id : null });
-      const pj = P.porId("projetos", r.projeto_id); const ini = new Date(r.inicio);
+      const pj = P.porId("projetos", r.projeto_id); 
       if (r.situacao === "agendado") await P.salvarAvisos({ tabela: "compromissos", registroId: r.id, tipo: "hora", base: r.inicio, valor: _avisos,
         usuarioId: r.responsavel_id, titulo: `${P.R.tipoComp[r.tipo] || "Compromisso"}: ${r.titulo}`,
-        corpo: `${ini.toLocaleDateString("pt-BR")} ${ini.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}${r.local ? " — " + r.local : ""}${pj ? " · " + pj.codigo : ""}` });
+        corpo: `${P.dataHoraBR(r.inicio)}${r.local ? " — " + r.local : ""}${pj ? " · " + pj.codigo : ""}` });
       return r;
     },
     aoExcluir: c ? () => P.excluir("compromissos", c.id, [ "compromissos" ]) : null,
@@ -37,7 +37,7 @@
     const out = [];
     const add = (data, o) => { if (data && data >= ini && data <= fim) out.push({ data: data.slice(0, 10), ...o }); };
     for (const c of D.compromissos || []) if (c.situacao !== "cancelado" && meu(c.responsavel_id))
-      add(new Date(c.inicio).toLocaleDateString("sv-SE"), { tipo: "comp", hora: new Date(c.inicio).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), titulo: c.titulo, sub: `${P.R.tipoComp[c.tipo]}${c.local ? " · " + c.local : ""} · ${P.nomeUsuario(c.responsavel_id)}`, projeto: c.projeto_id, id: c.id, aberto: c.situacao === "agendado" });
+      add(P.diaDe(c.inicio), { tipo: "comp", hora: P.horaBR(c.inicio), titulo: c.titulo, sub: `${P.R.tipoComp[c.tipo]}${c.local ? " · " + c.local : ""} · ${P.nomeUsuario(c.responsavel_id)}`, projeto: c.projeto_id, id: c.id, aberto: c.situacao === "agendado" });
     for (const x of D.pendencias || []) if (x.situacao === "aberta" && ativos.has(x.projeto_id) && meu(x.acompanha_id)) {
       if (x.conferir_em) add(x.conferir_em, { tipo: "pend", titulo: "Conferir: " + x.descricao, sub: "Quem age: " + P.quemAgeTexto(x), projeto: x.projeto_id, aba: "pendencias", aberto: true });
       if (x.prazo && x.prazo !== x.conferir_em) add(x.prazo, { tipo: "prazo", titulo: "Prazo: " + x.descricao, sub: "Quem age: " + P.quemAgeTexto(x), projeto: x.projeto_id, aba: "pendencias", aberto: true });

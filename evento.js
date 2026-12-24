@@ -380,6 +380,8 @@
 
   // ======================= PAINEL DE EVENTOS =======================
   const filtroPn = { periodo: "proximos", tipo: "", status: "", resp: "", mes: "" };
+  // a data já passou e o evento (ou o projeto dele) ainda não foi encerrado: some dos "próximos", então ganha aviso próprio
+  const passouAberto = (e, p) => !!e.data_evento && e.data_evento < P.hojeISO() && !FORA.has(e.status) && (e.status !== "concluido" || p.situacao === "ativo");
   function render(el) {
     if (!P.segCerimonial()) { el.innerHTML = P.vazio("Painel disponível só para empresas de eventos."); return; }
     const hoje = P.hojeISO(); const em30 = addDias(hoje, 30);
@@ -388,8 +390,10 @@
       && (!filtroPn.resp || p.responsavel_id === filtroPn.resp || (e.equipe || []).includes(filtroPn.resp)));
     if (filtroPn.periodo === "proximos") lista = lista.filter(({ e }) => !e.data_evento || e.data_evento >= hoje).filter(({ e }) => !FORA.has(e.status));
     else if (filtroPn.periodo === "30") lista = lista.filter(({ e }) => e.data_evento && e.data_evento >= hoje && e.data_evento <= em30 && !FORA.has(e.status));
+    else if (filtroPn.periodo === "abertos") lista = lista.filter(({ e, p }) => passouAberto(e, p));
     else if (filtroPn.periodo === "passados") lista = lista.filter(({ e }) => e.data_evento && e.data_evento < hoje);
-    lista.sort((a, b) => filtroPn.periodo === "passados" ? (b.e.data_evento || "").localeCompare(a.e.data_evento || "")
+    const vencidos = todos.filter(({ e, p }) => passouAberto(e, p));
+    lista.sort((a, b) => [ "passados", "abertos" ].includes(filtroPn.periodo) ? (b.e.data_evento || "").localeCompare(a.e.data_evento || "")
       : (a.e.data_evento || "9999").localeCompare(b.e.data_evento || "9999"));
     const futuros = todos.filter(({ e }) => e.data_evento && e.data_evento >= hoje && !FORA.has(e.status));
     const prox30 = futuros.filter(({ e }) => e.data_evento <= em30);
@@ -411,7 +415,7 @@
     };
     el.innerHTML = `
       <div class="barra-filtros">
-        <select data-pn="periodo">${[ [ "proximos", "Próximos" ], [ "30", "Próximos 30 dias" ], [ "passados", "Já realizados" ], [ "todos", "Todos" ] ]
+        <select data-pn="periodo">${[ [ "proximos", "Próximos" ], [ "30", "Próximos 30 dias" ], [ "abertos", "Passados ainda em aberto" ], [ "passados", "Já realizados" ], [ "todos", "Todos" ] ]
           .map(([ k, t ]) => `<option value="${k}" ${filtroPn.periodo === k ? "selected" : ""}>${t}</option>`).join("")}</select>
         <select data-pn="tipo"><option value="">Todos os tipos</option>${Object.entries(TIPOS).map(([ k, t ]) => `<option value="${k}" ${filtroPn.tipo === k ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
         <select data-pn="status"><option value="">Todas as situações</option>${Object.entries(STATUS).map(([ k, t ]) => `<option value="${k}" ${filtroPn.status === k ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
@@ -423,12 +427,14 @@
         <button type="button" class="numero" data-pnir="30"><span>Eventos nos próximos 30 dias</span><strong>${prox30.length}</strong></button>
         <button type="button" class="numero" data-pnir="confirmados"><span>Confirmados a realizar</span><strong>${confirmados.length}</strong></button>
         <button type="button" class="numero ${atrasadas.length ? "alerta" : ""}" data-pnir="atrasadas"><span>Tarefas atrasadas</span><strong>${atrasadas.length}</strong></button>
+        ${vencidos.length ? `<button type="button" class="numero alerta" data-pnir="abertos"><span>Já passaram e estão em aberto</span><strong>${vencidos.length}</strong></button>` : ""}
         <button type="button" class="numero ${semCk.length ? "alerta" : ""}" data-pnir="proximos"><span>Eventos sem checklist</span><strong>${semCk.length}</strong></button>
         ${fin ? `<button type="button" class="numero" data-pnir="proximos"><span>Contratado (a realizar)</span><strong>${esc(P.moeda(contratado))}</strong></button>
           <button type="button" class="numero" data-pnir="receber"><span>A receber desses eventos</span><strong>${esc(P.moeda(aReceber))}</strong></button>` : ""}
       </div>
       <div class="ev-painel">
-        <div class="cartao"><h2>${filtroPn.periodo === "passados" ? "Eventos realizados" : "Eventos"} <span class="contador">${lista.length}</span></h2>
+        <div class="cartao"><h2>${{ passados: "Eventos realizados", abertos: "Passaram da data e ainda estão em aberto" }[filtroPn.periodo] || "Eventos"} <span class="contador">${lista.length}</span></h2>
+          ${filtroPn.periodo === "abertos" ? `<p class="ajuda">Abra cada um e mude a situação para Concluído (ou Cancelado), ou corrija a data se ele foi remarcado.</p>` : ""}
           ${lista.length ? `<ul class="lista-itens ev-lista-eventos">${lista.map(linha).join("")}</ul>` : P.vazio("Nenhum evento neste filtro.")}</div>
         <div class="cartao" id="evCalendario"></div>
       </div>
@@ -473,7 +479,11 @@
       <p class="ajuda">Dia com mais de um evento fica marcado: confira equipe e peças.</p>`;
   }
 
-  async function novoEvento() {
+  // único cadastro de evento novo: Painel, Eventos, Hoje, ficha do cliente e Preços caem todos aqui (P.novoProjeto)
+  P.novoEvento = novoEvento;
+  async function novoEvento(pre = {}) {
+    const servicos = P.modelosDoRamo(); const fin = P.pode("ver_financeiro") !== false;
+    const feito = {}; // se um passo falhar e a pessoa salvar de novo, continua de onde parou (não cria outro evento)
     const modelos = (P.dados.evento_modelos || []).filter((m) => m.ativo);
     const r = await P.form({ titulo: "Novo evento", salvarTexto: "Criar evento",
       campos: [
@@ -488,15 +498,30 @@
         { id: "responsavel_id", rotulo: "Responsável", tipo: "select", opcoes: P.opEquipe },
         ...(modelos.length ? [ { id: "modelo", rotulo: "Checklist", tipo: "select", vazio: "Escolher depois", opcoes: modelos.map((m) => [ m.id, m.nome ]),
           ajuda: "As tarefas entram com prazo calculado pela data do evento." } ] : []),
+        { tipo: "titulo", rotulo: "Contrato e organização (opcional)" },
+        ...(servicos.length ? [ { id: "servico_modelo", rotulo: "Primeiro serviço (modelo de etapas)", tipo: "select", opcoes: servicos.map((m) => [ m.id, m.nome ]), vazio: "Nenhum por enquanto" } ] : []),
+        ...(fin ? [ { id: "valor_contratado", rotulo: "Valor contratado (R$)", tipo: "number", passo: "0.01" } ] : []),
+        { id: "contrato_em", rotulo: "Data do contrato", tipo: "date" },
+        { id: "codigo", rotulo: "Código", ajuda: "Em branco = automático (ano-número)" },
+        { id: "pasta", rotulo: "Pasta do evento", largura: "inteira", ajuda: `Só o nome da pasta dentro da pasta raiz (ex.: ${P.ex("pasta")}) ou o caminho completo.` },
+        { id: "observacoes", rotulo: "Observações", tipo: "textarea" },
       ],
-      valores: { tipo_evento: "casamento", status: "confirmado", responsavel_id: P.estado.usuario.id },
+      valores: { tipo_evento: "casamento", status: "confirmado", responsavel_id: P.estado.usuario.id, contrato_em: P.hojeISO(), ...pre },
       aoSalvar: async (v) => {
         if (v.cliente_id === "__nova") { const c = await P.novaPessoa(); if (!c) throw new Error("Cadastre o cliente ou escolha outro."); v.cliente_id = c.id; }
-        const proj = await P.salvar("projetos", { titulo: v.titulo, cliente_id: v.cliente_id, responsavel_id: v.responsavel_id, situacao: "ativo", contrato_em: P.hojeISO() });
-        const ev = await P.salvar("eventos", limpar({ projeto_id: proj.id, tipo_evento: v.tipo_evento, status: v.status, data_evento: v.data_evento,
+        const dp = { titulo: v.titulo, cliente_id: v.cliente_id, responsavel_id: v.responsavel_id, situacao: "ativo", contrato_em: v.contrato_em, pasta: v.pasta, observacoes: v.observacoes };
+        if (v.codigo) dp.codigo = v.codigo;
+        if (fin) dp.valor_contratado = v.valor_contratado;
+        const de = (x) => (x ? { id: x.id, version: x.version } : {});
+        const proj = feito.proj = await P.salvar("projetos", { ...dp, ...de(feito.proj) });
+        const ev = feito.ev = await P.salvar("eventos", limpar({ ...de(feito.ev), projeto_id: proj.id, tipo_evento: v.tipo_evento, status: v.status, data_evento: v.data_evento,
           hora_inicio: v.hora_inicio, convidados_previstos: v.convidados_previstos, locais: v.local ? [ { nome: v.local, tipo: "recepcao" } ] : [] }));
-        if (v.modelo) { const { error } = await P.sb.rpc("proc_evento_aplicar_checklist", { p_evento: ev.id, p_modelo: v.modelo }); if (error) throw new Error(P.msgErro(error)); }
-        await P.carregar([ "pendencias" ]);
+        if (v.modelo) { const { error } = await P.sb.rpc("proc_evento_aplicar_checklist", { p_evento: ev.id, p_modelo: v.modelo }); if (error) throw new Error(P.msgErro(error)); } // não repete tarefa igual
+        if (v.servico_modelo && !feito.servico) {
+          const { error } = await P.sb.rpc("proc_abrir_servico", { p_projeto: proj.id, p_dados: { modelo_id: v.servico_modelo, responsavel_id: v.responsavel_id, situacao: "nao_iniciado" } });
+          if (error) throw new Error(P.msgErro(error)); feito.servico = true;
+        }
+        await P.carregar([ "pendencias", "servicos", "servico_etapas" ]);
         return proj;
       } });
     if (r?.id) { P.toast(`Evento ${r.codigo || ""} criado.`); P.abrirProjeto(r.id, "evento"); }

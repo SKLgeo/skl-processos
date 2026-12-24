@@ -31,10 +31,10 @@
     lista.onclick = (e) => { const b = e.target.closest("[data-i]"); if (b) abrirResultado(todos[Number(b.dataset.i)]); };
   }
   P.abrirBusca = () => {
-    if (!P.estado.escritorio) return;
+    if (!P.estado.escritorio || P.estado.carregando) return;
     d?.remove();
     d = document.createElement("dialog"); d.className = "busca-dialog";
-    d.innerHTML = `<div class="busca-corpo"><input type="search" id="buscaTexto" placeholder="Fazenda, proprietário, matrícula, protocolo, CPF…" autocomplete="off">
+    d.innerHTML = `<div class="busca-corpo"><input type="search" id="buscaTexto" placeholder="${P.ex("busca")}" autocomplete="off">
       <ul id="buscaLista" class="busca-lista"></ul><p class="ajuda">Enter abre o primeiro · Esc fecha</p></div>`;
     document.body.appendChild(d);
     const inp = d.querySelector("#buscaTexto"); const lista = d.querySelector("#buscaLista");

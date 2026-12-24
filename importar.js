@@ -101,7 +101,10 @@
   function baixarModelo() {
     const X = window.XLSX;
     const cab = COLUNAS.map(([ , r ]) => r.replace(" *", ""));
-    const ex = [
+    const ex = !P.segAgri() ? [
+      [ P.ex("titulo").replace(/^Ex\.: /, ""), "Maria Souza", "123.456.789-09", "(66) 99999-0000", "maria@exemplo.com", "", "Rondonópolis", "MT", "", "", "",
+        "", "", "", "", P.modelosDoRamo()[0]?.nome || "", "", "Ativo", "2026-001", "1.800,00", "10/11/2026", "28/11/2026", "", "Exemplo: apague esta linha" ],
+    ] : [
       [ "Georreferenciamento Fazenda Boa Vista", "João da Silva", "123.456.789-09", "(66) 99999-0000", "joao@exemplo.com", "Fazenda Boa Vista", "Rondonópolis", "MT", "Rural", "152,35", "ha",
         "", "", "12.345", "1º Ofício de Rondonópolis", "Georreferenciamento", "", "Ativo", "2026-001", "8.500,00", "10/11/2026", "28/02/2027", "", "Exemplo: apague esta linha" ],
       [ "CAR Sítio Água Limpa", "Maria Souza", "", "(66) 98888-1111", "", "Sítio Água Limpa", "Juscimeira", "MT", "Rural", "38", "ha",
