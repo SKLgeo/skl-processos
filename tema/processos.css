@@ -1,0 +1,91 @@
+/* SKL Processos no visual novo. Dia = nasce das duas cores da marca da empresa (--mata e --dourado, postas pelo marca.js). Noite = escuro com dourado. */
+html[data-visual=novo]{--fonte:"Segoe UI Variable Text","Segoe UI Variable",-apple-system,"SF Pro Text",Roboto,"Segoe UI",Arial,sans-serif;--fonte-t:"Segoe UI Variable Display","Segoe UI Variable",-apple-system,"SF Pro Display",Roboto,"Segoe UI",Arial,sans-serif;--raio:16px;--lapidado:linear-gradient(112deg,rgba(255,255,255,0) 46%,rgba(255,255,255,.2) 46.5%,rgba(255,255,255,.05) 68%,rgba(255,255,255,0) 68.5%)}
+html[data-tema=dia]{color-scheme:light;--creme:color-mix(in srgb,var(--mata) 4%,#fff);--trigo-claro:color-mix(in srgb,var(--mata) 8%,#fff);--trigo:color-mix(in srgb,var(--mata) 15%,#fff);--borda:color-mix(in srgb,var(--mata) 14%,#fff);--texto:color-mix(in srgb,var(--mata) 42%,#0b1220);--texto-suave:color-mix(in srgb,var(--mata) 26%,#5b6675);--branco:#fff;--terra:#b8412b;
+ --t-btn:var(--lapidado),linear-gradient(135deg,var(--mata),color-mix(in srgb,var(--mata) 72%,#35d07f));--t-on:#fff;--t-lateral:linear-gradient(180deg,#fff,color-mix(in srgb,var(--mata) 7%,#fff));--t-lat:color-mix(in srgb,var(--mata) 50%,#46525f);--t-ativo:var(--t-btn);--t-ativo-txt:#fff;--t-sombra:0 1px 2px color-mix(in srgb,var(--mata) 8%,transparent),0 14px 32px -18px color-mix(in srgb,var(--mata) 45%,transparent)}
+html[data-tema=noite]{color-scheme:dark;--mata:#ecd096!important;--mata-escuro:#c79a4b!important;--campo:#5fd09b!important;--dourado:#d9b465!important;--creme:#0a1424;--branco:#111f36;--trigo:#2a3f5e;--trigo-claro:#1b2d49;--borda:#22344f;--texto:#eef3fa;--texto-suave:#a3b3c9;--terra:#ff9a91;
+ --t-btn:linear-gradient(135deg,#c79a4b,#f3dca6 52%,#d3a758);--t-on:#1d1503;--t-lateral:#070f1c;--t-lat:#b4c2d6;--t-ativo:linear-gradient(90deg,rgba(236,208,150,.19),rgba(236,208,150,.03));--t-ativo-txt:#f3dca6;--t-sombra:inset 0 1px 0 rgba(255,255,255,.05),0 16px 34px -20px #000}
+.ico-c{font-style:normal;display:inline-flex;vertical-align:-.17em;line-height:1}
+.ico{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ico-c .ico-t{font-size:0!important;width:0!important;height:0!important;overflow:hidden;display:inline-block!important}
+html[data-visual=novo] body{background:var(--creme)}
+:where(html[data-visual=novo]) :is(h1,h2,h3,h4){font-family:var(--fonte-t);font-weight:700;letter-spacing:-.012em;color:var(--texto)}
+html[data-visual=novo] :is(.cartao,.numero,.card-serv,.docs-cliente){box-shadow:var(--t-sombra);border-color:var(--borda)}
+html[data-visual=novo] :is(input,select,textarea){border-radius:12px}
+html[data-visual=novo] :is(input,select,textarea):focus{outline:0;border-color:var(--mata);box-shadow:0 0 0 3px color-mix(in srgb,var(--mata) 20%,transparent)}
+html[data-visual=novo] input:is([type=checkbox],[type=radio]){accent-color:var(--mata)}
+html[data-visual=novo] .botao-principal{background:var(--t-btn);color:var(--t-on);border:0;border-radius:12px;padding:10px 18px;font-weight:700;box-shadow:0 9px 18px -10px color-mix(in srgb,var(--mata) 80%,transparent)}
+html[data-visual=novo] .botao-principal:hover{filter:brightness(1.07)}
+html[data-visual=novo] .botao{border-color:var(--borda);color:var(--texto);border-radius:12px;font-weight:600}
+html[data-visual=novo] .link-botao{text-decoration:none;font-weight:600}
+/* menu */
+html[data-visual=novo] .lateral{background:var(--t-lateral);color:var(--texto);border-right:1px solid var(--borda)}
+html[data-visual=novo] :is(.lateral-marca,.lateral-pe){border-color:var(--borda)}
+html[data-visual=novo] .lateral-marca img{border-radius:13px;box-shadow:var(--t-sombra)}
+html[data-visual=novo] .lateral-marca strong{font-family:var(--fonte-t);line-height:1.2}
+html[data-visual=novo] :is(.lateral-marca span,.lateral-pe small){color:var(--texto-suave)}
+html[data-visual=novo] .link-botao.claro{color:var(--mata);text-align:left}
+html[data-visual=novo] .menu button{color:var(--t-lat);font-weight:600;font-size:14.5px;border-radius:12px;display:flex;align-items:center;gap:11px}
+html[data-visual=novo] .menu button .ico{width:19px;height:19px}
+html[data-visual=novo] .menu button:hover{background:var(--trigo-claro);color:var(--texto)}
+html[data-visual=novo] .menu button.ativo{background:var(--t-ativo);color:var(--t-ativo-txt);font-weight:700}
+html[data-tema=dia] .menu button.ativo{box-shadow:0 9px 18px -11px var(--mata)}
+html[data-tema=noite] .menu button.ativo{box-shadow:inset 2px 0 0 #ecd096;border-radius:0 12px 12px 0}
+/* topo, números e listas */
+html[data-visual=novo] .topo{border-bottom:1px solid var(--borda)}
+html[data-visual=novo] .topo h1{font-size:27px}
+html[data-visual=novo] .busca-botao{border-radius:13px}
+html[data-visual=novo] .sino{color:var(--mata);border-radius:13px;display:inline-flex;align-items:center;justify-content:center}
+html[data-visual=novo] .numero{border-top-width:1px;position:relative;padding:16px 18px;--m:var(--campo)}
+html[data-visual=novo] .numero.alerta{--m:var(--terra)}
+html[data-visual=novo] .numero::after{content:"";position:absolute;right:16px;top:20px;width:10px;height:10px;border-radius:50%;background:var(--m);box-shadow:0 0 0 5px color-mix(in srgb,var(--m) 16%,transparent)}
+html[data-visual=novo] .numero span{padding-right:22px}
+html[data-visual=novo] .numero strong{font-family:var(--fonte-t);color:var(--texto);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+html[data-visual=novo] .numero.alerta strong{color:var(--terra)}
+html[data-visual=novo] .abas button.ativo{background:var(--t-btn);color:var(--t-on)}
+html[data-visual=novo] .selo{border-radius:99px;padding:3px 10px;font-weight:600}
+html[data-visual=novo] .toast{background:#0d2140;color:#fff}
+/* escolha do sistema */
+html[data-visual=novo] .escolha-view{background:radial-gradient(90% 70% at 80% 0,color-mix(in srgb,#1f8bf0 26%,transparent),transparent 70%),linear-gradient(160deg,#0b2a5c,#061127 75%)}
+html[data-visual=novo] .escolha-cartao{background:#fff;border:0;border-radius:26px;padding:30px 32px;box-shadow:0 40px 90px -30px #000;width:min(980px,100%)}
+html[data-tema=noite] .escolha-cartao{background:#111f36}
+html[data-visual=novo] .escolha-cartao h2{font-size:27px;color:var(--texto)}
+html[data-visual=novo] .escolha-lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;margin:20px 0}
+html[data-visual=novo] .escolha-lista .vitrine-cartao{border-radius:18px;border:1px solid #dbe5f1;background:#f4f8fd;padding:18px;transition:transform .16s,box-shadow .16s;color:#0d2140}
+html[data-tema=noite] .escolha-lista .vitrine-cartao{background:#0a1424;border-color:#22344f;color:#eef3fa}
+html[data-visual=novo] .escolha-lista .vitrine-cartao:hover{transform:translateY(-3px);box-shadow:0 18px 34px -20px rgba(13,79,192,.7);border-color:#1f8bf0}
+html[data-tema=noite] .escolha-lista .vitrine-cartao:hover{border-color:#ecd096}
+html[data-visual=novo] .vitrine-icone{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;font-size:23px;color:#fff;background:var(--lapidado),linear-gradient(135deg,#0d4fc0,#1f8bf0 60%,#45bdf5)}
+html[data-tema=noite] .vitrine-icone{background:linear-gradient(135deg,#c79a4b,#f3dca6 52%,#d3a758);color:#1d1503}
+html[data-visual=novo] .escolha-lista .vitrine-cartao :is(strong,b){color:inherit;font-family:var(--fonte-t)}
+html[data-tema=noite] .escolha-lista .vitrine-cartao :is(small,span:not(.vitrine-icone)){color:#a3b3c9}
+/* botão Dia/Noite */
+html[data-tema=dia] .tema-botao .ico-sol,html[data-tema=noite] .tema-botao .ico-lua{display:none}
+@media(max-width:820px){html[data-visual=novo] .lateral{border-right:0;border-bottom:1px solid var(--borda)}html[data-visual=novo] .menu button{background:var(--trigo-claro);padding:9px 13px}html[data-visual=novo] .menu{gap:6px;scrollbar-width:none}html[data-visual=novo] .menu button.ativo{border-radius:12px;background:var(--t-ativo)}html[data-tema=noite] .menu button.ativo{box-shadow:inset 0 0 0 1px #ecd096}html[data-visual=novo] .topo h1{font-size:22px}html[data-visual=novo] .escolha-cartao{padding:22px 18px}}
+html[data-visual=novo] .vitrine-cartao{grid-template-columns:48px minmax(0,1fr);column-gap:14px}html[data-visual=novo] .vitrine-icone{flex:none;min-width:48px}
+/* janelas */
+html[data-visual=novo] dialog::backdrop{background:rgba(8,15,28,.62)}
+html[data-visual=novo] :is(dialog.form-dialog,dialog.busca-dialog,.ac-dialogo){border-radius:20px}
+html[data-visual=novo] .form-corpo header{background:linear-gradient(135deg,var(--mata),var(--mata-escuro));color:#fff}
+html[data-visual=novo] .form-corpo header h2{color:#fff}
+html[data-visual=novo] .form-corpo header .ajuda{color:rgba(255,255,255,.85)}
+/* blocos de destaque: à Noite, azul profundo com dourado (nunca texto claro sobre dourado) */
+html[data-tema=noite] :is(.form-corpo header,.ac-hero,.ev-data:not(.perto,.hoje,.passou)){background:linear-gradient(135deg,#1b3152,#0d1a30);color:#eef3fa}
+html[data-tema=noite] .form-corpo header{border-bottom:1px solid #2a3f5e}
+html[data-tema=noite] .form-corpo header .ajuda{color:#b4c2d6}
+html[data-tema=noite] :is(.ac-hero,.ev-data:not(.perto,.hoje,.passou)){border:1px solid #2a3f5e}
+html[data-tema=noite] .ac-hero::after{opacity:.3}
+html[data-tema=noite] .ev-data.perto{color:#2a0b08}html[data-tema=noite] .ev-data.perto em{color:#2a0b08}html[data-tema=noite] .ev-data.hoje{color:#1d1503}html[data-tema=noite] .ev-data.hoje em{color:#1d1503}html[data-tema=noite] .ev-data.passou{background:#2a3f5e;color:#eef3fa}
+html[data-tema=noite] .ac-graf .eixo{stroke:#2a3f5e}
+html[data-tema=noite] .ac-graf text{fill:#a3b3c9}
+/* escolha da aparência */
+.tema-cartao{margin-bottom:14px}
+.tema-opcoes{display:grid;grid-template-columns:repeat(3,minmax(0,150px));gap:10px;margin-top:10px}
+.tema-opcoes button{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:7px;padding:8px 8px 11px;border-radius:14px;border:2px solid var(--borda);background:var(--branco);color:var(--texto);font:inherit;font-weight:600;font-size:14px;min-width:0;cursor:pointer}
+.tema-opcoes button[aria-pressed=true]{border-color:var(--mata)}
+.tema-amostra{flex:0 0 100%;height:52px;border-radius:8px;background:linear-gradient(90deg,#1f8bf0 24%,#f1f6fc 24%)}
+.tema-amostra.noite{background:linear-gradient(90deg,#ecd096 24%,#0a1424 24%)}
+.tema-amostra.auto{background:linear-gradient(115deg,#f1f6fc 50%,#0a1424 50%)}
+html[data-visual=novo] .ac-dialogo{background:var(--creme);color:var(--texto)}
+html[data-visual=novo] :is(#cfgCorpo>.cartao+.cartao:not(.tema-cartao+.cartao),#acAba>.ac-cartao+.ac-cartao){margin-top:14px}
+html[data-visual=novo] input[type=time]{width:100%;padding:10px 12px;border:1px solid var(--borda);border-radius:12px;background:var(--branco);color:var(--texto);font:inherit}
+html[data-visual=novo] :is(.ac-corpo,.form-campos):focus-visible{outline:0}

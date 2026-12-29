@@ -1,0 +1,89 @@
+/* GERADO por ferramentas/gerar_tema.js — não editar aqui */
+:where(html[data-tema=dia]) body{background:var(--fundo);color:var(--texto)}
+:where(html[data-tema=dia]) .topo{background:var(--cor);color:#fff;border-bottom:4px solid var(--destaque)}
+:where(html[data-tema=dia]) .topo img{background:#fff}
+:where(html[data-tema=dia]) .carregando{color:var(--suave)}
+:where(html[data-tema=dia]) .cartao{background:var(--branco);border:1px solid var(--borda)}
+:where(html[data-tema=dia]) .cartao.aviso h2{color:var(--cor)}
+:where(html[data-tema=dia]) .proc-cab h2{color:var(--cor-escura)}
+:where(html[data-tema=dia]) .proc-cab small{color:var(--suave)}
+:where(html[data-tema=dia]) .selo{background:var(--cor-clara);color:var(--cor-escura)}
+:where(html[data-tema=dia]) .selo.concluido{background:#e3f1e3;color:#1f6b2a}
+:where(html[data-tema=dia]) .selo.pausado,:where(html[data-tema=dia]) .selo.aguardando{background:#fff1d6;color:var(--atencao)}
+:where(html[data-tema=dia]) .sub{color:var(--suave)}
+:where(html[data-tema=dia]) .alerta{color:var(--alerta)}
+:where(html[data-tema=dia]) .atencao{color:var(--atencao)}
+:where(html[data-tema=dia]) .servico{border-top:1px solid var(--borda)}
+:where(html[data-tema=dia]) .barra{background:#eee6d2}
+:where(html[data-tema=dia]) .barra span{background:var(--cor)}
+:where(html[data-tema=dia]) .progresso small{color:var(--suave)}
+:where(html[data-tema=dia]) details summary{color:var(--cor)}
+:where(html[data-tema=dia]) .etapas li{color:var(--suave)}
+:where(html[data-tema=dia]) .etapas li.concluida{color:#1f6b2a}
+:where(html[data-tema=dia]) .etapas li.andamento{color:var(--texto)}
+:where(html[data-tema=dia]) .faltam{background:#fff7e6;border:1px solid #f0d9a4}
+:where(html[data-tema=dia]) ul.ok{color:#1f6b2a}
+:where(html[data-tema=dia]) .parcelas{border-top:1px solid var(--borda)}
+:where(html[data-tema=dia]) .parcelas td{border-bottom:1px solid #f0e8d4}
+:where(html[data-tema=dia]) .parcelas tr.vencida td{color:var(--alerta)}
+:where(html[data-tema=dia]) .concluidos .processo{border:0;border-top:1px solid var(--borda)}
+:where(html[data-tema=dia]) footer{color:var(--suave)}
+:where(html[data-tema=dia]) .oc-cab h2{color:var(--cor-escura)}
+:where(html[data-tema=dia]) .oc-item{border-top:1px solid var(--borda)}
+:where(html[data-tema=dia]) .oc-item:first-of-type{border-top:0}
+:where(html[data-tema=dia]) .oc-fotos button{border:0;background:none}
+:where(html[data-tema=dia]) .oc-fotos img{background:#f1f3f5}
+:where(html[data-tema=dia]) .oc-tot.final{border-top:2px solid var(--cor);color:var(--cor-escura)}
+:where(html[data-tema=dia]) h3{color:var(--cor-escura)}
+:where(html[data-tema=dia]) .oc-ok{background:#e3f1e3;border-color:#a9d3ae}
+:where(html[data-tema=dia]) .oc-ok h2{color:#1f6b2a}
+:where(html[data-tema=dia]) .oc-acoes button,:where(html[data-tema=dia]) .oc-form button{border:1px solid var(--cor);background:#fff;color:var(--cor-escura)}
+:where(html[data-tema=dia]) .oc-acoes .p,:where(html[data-tema=dia]) .oc-form .p{background:var(--cor);color:#fff}
+:where(html[data-tema=dia]) .oc-acoes .l{border:0;background:none}
+:where(html[data-tema=dia]) .oc-form input[type=text],:where(html[data-tema=dia]) .oc-form textarea{border:1px solid #b9b19a;background:#fff}
+:where(html[data-tema=dia]) dialog.oc-ver{border:0;background:#000}
+:where(html[data-tema=dia]) dialog.oc-ver button{border:0;background:#fff}
+:where(html[data-tema=noite]) body{background:var(--fundo);color:var(--texto)}
+:where(html[data-tema=noite]) .topo{background:var(--cor);color:#1d1503;border-bottom:4px solid var(--destaque)}
+:where(html[data-tema=noite]) .topo img{background:#111f36}
+:where(html[data-tema=noite]) .carregando{color:var(--suave)}
+:where(html[data-tema=noite]) .cartao{background:var(--branco);border:1px solid var(--borda)}
+:where(html[data-tema=noite]) .cartao.aviso h2{color:var(--cor)}
+:where(html[data-tema=noite]) .proc-cab h2{color:var(--cor-escura)}
+:where(html[data-tema=noite]) .proc-cab small{color:var(--suave)}
+:where(html[data-tema=noite]) .selo{background:var(--cor-clara);color:var(--cor-escura)}
+:where(html[data-tema=noite]) .selo.concluido{background:#233824;color:#8ed692}
+:where(html[data-tema=noite]) .selo.pausado,:where(html[data-tema=noite]) .selo.aguardando{background:#3f2f0b;color:var(--atencao)}
+:where(html[data-tema=noite]) .sub{color:var(--suave)}
+:where(html[data-tema=noite]) .alerta{color:var(--alerta)}
+:where(html[data-tema=noite]) .atencao{color:var(--atencao)}
+:where(html[data-tema=noite]) .servico{border-top:1px solid var(--borda)}
+:where(html[data-tema=noite]) .barra{background:#3c3012}
+:where(html[data-tema=noite]) .barra span{background:var(--cor)}
+:where(html[data-tema=noite]) .progresso small{color:var(--suave)}
+:where(html[data-tema=noite]) details summary{color:var(--cor)}
+:where(html[data-tema=noite]) .etapas li{color:var(--suave)}
+:where(html[data-tema=noite]) .etapas li.concluida{color:#8ed692}
+:where(html[data-tema=noite]) .etapas li.andamento{color:var(--texto)}
+:where(html[data-tema=noite]) .faltam{background:#3c3016;border:1px solid #5b4b24}
+:where(html[data-tema=noite]) ul.ok{color:#8ed692}
+:where(html[data-tema=noite]) .parcelas{border-top:1px solid var(--borda)}
+:where(html[data-tema=noite]) .parcelas td{border-bottom:1px solid #5a4b24}
+:where(html[data-tema=noite]) .parcelas tr.vencida td{color:var(--alerta)}
+:where(html[data-tema=noite]) .concluidos .processo{border:0;border-top:1px solid var(--borda)}
+:where(html[data-tema=noite]) footer{color:var(--suave)}
+:where(html[data-tema=noite]) .oc-cab h2{color:var(--cor-escura)}
+:where(html[data-tema=noite]) .oc-item{border-top:1px solid var(--borda)}
+:where(html[data-tema=noite]) .oc-item:first-of-type{border-top:0}
+:where(html[data-tema=noite]) .oc-fotos button{border:0;background:none}
+:where(html[data-tema=noite]) .oc-fotos img{background:#1a283c}
+:where(html[data-tema=noite]) .oc-tot.final{border-top:2px solid var(--cor);color:var(--cor-escura)}
+:where(html[data-tema=noite]) h3{color:var(--cor-escura)}
+:where(html[data-tema=noite]) .oc-ok{background:#233824;border-color:#35563a}
+:where(html[data-tema=noite]) .oc-ok h2{color:#8ed692}
+:where(html[data-tema=noite]) .oc-acoes button,:where(html[data-tema=noite]) .oc-form button{border:1px solid var(--cor);background:#111f36;color:var(--cor-escura)}
+:where(html[data-tema=noite]) .oc-acoes .p,:where(html[data-tema=noite]) .oc-form .p{background:var(--cor);color:#1d1503}
+:where(html[data-tema=noite]) .oc-acoes .l{border:0;background:none}
+:where(html[data-tema=noite]) .oc-form input[type=text],:where(html[data-tema=noite]) .oc-form textarea{border:1px solid #b9b19a;background:#111f36}
+:where(html[data-tema=noite]) dialog.oc-ver{border:0;background:#000}
+:where(html[data-tema=noite]) dialog.oc-ver button{border:0;background:#111f36}

@@ -1,0 +1,30 @@
+/* Páginas que o cliente final abre (portal, orçamento, app do aluno, QR do aparelho) no visual novo.
+   Dia = cores da marca da empresa (--cor/--destaque, postas pelo .js da página). Noite = azul profundo com dourado. */
+.ico-c{font-style:normal;display:inline-flex;vertical-align:-.17em;line-height:1}
+.ico{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ico-c .ico-t{font-size:0!important;width:0!important;height:0!important;overflow:hidden;display:inline-block!important}
+.tema-botao{display:none}
+html[data-visual=novo] .tema-botao{display:inline-grid;place-items:center;margin-left:auto;flex:none;width:42px;height:42px;padding:0;border-radius:13px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;font-size:18px;cursor:pointer}
+html[data-tema=dia] .tema-botao .ico-sol,html[data-tema=noite] .tema-botao .ico-lua{display:none}
+html[data-visual=novo]{--fonte-t:"Segoe UI Variable Display","Segoe UI Variable",-apple-system,"SF Pro Display",Roboto,"Segoe UI",Arial,sans-serif;--lapidado:linear-gradient(112deg,rgba(255,255,255,0) 46%,rgba(255,255,255,.16) 46.3%,rgba(255,255,255,.05) 63%,rgba(255,255,255,0) 63.3%)}
+html[data-tema=dia]{color-scheme:light;--fundo:color-mix(in srgb,var(--cor) 4%,#fff);--borda:color-mix(in srgb,var(--cor) 14%,#fff);--texto:color-mix(in srgb,var(--cor) 38%,#0b1220);--suave:color-mix(in srgb,var(--cor) 26%,#566170)}
+html[data-tema=noite]{color-scheme:dark;--cor:#ecd096!important;--cor-escura:#f3dca6!important;--cor-clara:#1b2d49!important;--destaque-claro:#2b2a2c!important;--fundo:#0a1424;--branco:#111f36;--borda:#22344f;--texto:#eef3fa;--suave:#a3b3c9;--alerta:#ff9a91;--atencao:#f0c169;--verde:#5fd09b;--vermelho:#ff9a91;--roxo:#c4b1fb;--azul:#8fc0ff}
+html[data-visual=novo] body{background:var(--fundo)}
+html[data-visual=novo] :is(h1,h2,h3){font-family:var(--fonte-t);letter-spacing:-.012em}
+/* topo e blocos de destaque */
+html[data-tema=dia] :is(.topo,.al-topo,.ap-topo){background:var(--lapidado),linear-gradient(135deg,var(--cor),var(--cor-escura));color:#fff}
+html[data-visual=novo] .topo{border-bottom-width:3px;padding:16px}
+html[data-tema=noite] :is(.topo,.al-topo,.ap-topo){background:var(--lapidado),linear-gradient(135deg,#1b3152,#0d1a30);color:#eef3fa}
+html[data-tema=noite] :is(.al-treino-hero,.al-pag-hero:not(.atraso,.ok)){background:radial-gradient(circle at 100% 0,color-mix(in srgb,var(--destaque) 40%,transparent),transparent 55%),linear-gradient(135deg,#1b3152,#0d1a30);color:#eef3fa;border:1px solid #2a3f5e}
+html[data-tema=noite] .al-pag-hero:is(.atraso,.ok){color:#fff}
+/* cartões e botões */
+html[data-visual=novo] :is(.cartao,.al-cartao,.ap-cartao){border-radius:20px;border:1px solid var(--borda);box-shadow:0 1px 2px rgba(10,20,40,.05),0 16px 32px -24px rgba(10,20,40,.4)}
+html[data-tema=noite] :is(.cartao,.al-cartao,.ap-cartao){box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 16px 34px -20px #000}
+html[data-tema=dia] :is(.oc-acoes .p,.oc-form .p){background:var(--lapidado),linear-gradient(135deg,var(--cor),color-mix(in srgb,var(--cor) 72%,#35d07f));border-color:transparent;color:#fff}
+html[data-tema=noite] :is(.oc-acoes .p,.oc-form .p){background:linear-gradient(135deg,#c79a4b,#f3dca6 52%,#d3a758);border-color:transparent;color:#1d1503}
+html[data-visual=novo] .al-nav i{display:grid;place-items:center;font-style:normal}
+html[data-visual=novo] .al-nav .ico{width:23px;height:23px}
+/* laranja da marca com letra branca: um tom mais fechado para ler bem */
+html[data-visual=novo] .al-bt:not(.secundario,.perigo){background:color-mix(in srgb,var(--destaque) 80%,#4a1200);color:#fff}
+html[data-tema=dia] .ap-eyebrow{color:color-mix(in srgb,var(--destaque) 72%,#4a1200)}
+html[data-tema=dia] em.bom{color:#15803d}

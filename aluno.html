@@ -13,9 +13,15 @@
   <link rel="icon" href="icone.png">
   <link rel="apple-touch-icon" href="icone-512.png">
   <link rel="stylesheet" href="aluno.css">
+  <script src="config.js"></script>
+  <script src="tema/marca-visual.js"></script>
+  <script src="tema/tema.js"></script>
+  <link rel="stylesheet" href="tema/cores-aluno.css">
+  <link rel="stylesheet" href="tema/publico.css">
+  <script src="tema/icones.js" defer></script>
 </head>
 <body>
-  <header class="al-topo">
+  <header class="al-topo" data-tema-lugar>
     <img id="logo" src="icone.png" alt="">
     <div class="al-topo-txt"><span id="nomeAcademia">Academia</span><strong id="saudacao">Olá!</strong></div>
     <button type="button" id="btInstalar" class="al-instalar" hidden>Instalar</button>
@@ -30,7 +36,6 @@
   </nav>
   <div id="toast" class="al-toast" hidden></div>
   <div id="areaRecibo"></div>
-  <script src="config.js"></script>
   <script src="aluno.js"></script>
 </body>
 </html>

@@ -3,6 +3,7 @@
 // A chave abaixo é a pública (anon) — segura para ir no programa. NUNCA colocar a service_role aqui.
 window.SKL_PROC_CONFIG = {
   nome: "SKL Processos e Gestão",
+  visual: "novo", // temas Dia e Noite + ícones (tema/); cliente só recebe se o json dele pedir
   link: "https://sklgeo.github.io/skl-processos/", // endereço do sistema na internet (celular / "Esqueci minha senha")
   // Link de demonstração: a escolha mostra um cartão por sistema, nesta ordem (segmento de cada escritório = config.segmento no banco).
   // A versão própria de um cliente (gerar_cliente.js) não leva isto: abre direto no escritório dele.
